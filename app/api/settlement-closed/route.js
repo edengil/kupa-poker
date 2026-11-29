@@ -5,6 +5,7 @@ import { updateGroupCas } from "@/lib/groupCas";
 import { sendToGroup } from "@/lib/whatsapp";
 import { recordWaSend } from "@/lib/wa/healthServer";
 import { reportError } from "@/lib/monitor";
+import { classifyWhapiSendFailure } from "@/lib/whapiErrors";
 import { allTransfersPaid, buildSettlementClosedText } from "@/lib/settlementClosed";
 import { siteUrlFromEnv } from "@/lib/paymentReminder";
 
@@ -81,7 +82,13 @@ export async function POST(request) {
     await recordWaSend({ supabase, groupId: row.id, ok: true, where: "settlement-closed", quotaChat: "group" });
   } catch (e) {
     await recordWaSend({ supabase, groupId: row.id, ok: false, error: e, where: "settlement-closed", quotaChat: "group" });
-    await reportError(e, `settlement-closed/${sessionId}`);
+    /* כשל מכסה לא מדווח (גל Whapi 1): ה־recordWaSend שמעל כבר פתח
+       פרק מכסה ושלח את מייל הפרק — reportError היה מייצר מייל כפול.
+       זהו נתיב ידני של המשתמש, ולכן אין כאן שער מפסק: הניסיון עצמו
+       תמיד רץ; רק הדיווח הכפול מדוכא. */
+    if (classifyWhapiSendFailure(e?.message || String(e)).code !== "whapi_quota") {
+      await reportError(e, `settlement-closed/${sessionId}`);
+    }
     return NextResponse.json({ error: "send failed" }, { status: 502 });
   }
 

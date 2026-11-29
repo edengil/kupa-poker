@@ -201,6 +201,30 @@ describe("POST /api/settlement-closed", () => {
     expect(res.status).toBe(500);
     expect(h.reportError).toHaveBeenCalled();
   });
+
+  it("כשל מכסה בשליחה — 502 בלי reportError (מייל הפרק של המפסק מכסה)", async () => {
+    asUser();
+    h.sendToGroup.mockRejectedValueOnce(new Error("Whapi send failed (402): trial version limit"));
+    const res = await settlementClosedPOST(
+      authedRequest(url, { body: { slug: "kupa", sessionId: "night-1" } })
+    );
+    expect(res.status).toBe(502);
+    /* הכשל עדיין נרשם ב־recordWaSend — רק הדיווח הכפול מדוכא */
+    expect(h.recordWaSend).toHaveBeenCalledWith(
+      expect.objectContaining({ ok: false, where: "settlement-closed" })
+    );
+    expect(h.reportError).not.toHaveBeenCalled();
+  });
+
+  it("כשל אחר בשליחה — 502 עם reportError כרגיל", async () => {
+    asUser();
+    h.sendToGroup.mockRejectedValueOnce(new Error("Whapi send failed (404): not found"));
+    const res = await settlementClosedPOST(
+      authedRequest(url, { body: { slug: "kupa", sessionId: "night-1" } })
+    );
+    expect(res.status).toBe(502);
+    expect(h.reportError).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("POST /api/notify-start", () => {
