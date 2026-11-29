@@ -6,6 +6,8 @@ import { envValue } from "@/lib/env";
 import { sendToGroup, maybeRemindPending, maybeRemindBitIdle } from "@/lib/whatsapp";
 import { trackWaSend } from "@/lib/wa/healthServer";
 import { shouldSkipNudge } from "@/lib/wa/quota";
+import { isQuotaBreakerOpen } from "@/lib/wa/breaker";
+import { classifyWhapiSendFailure } from "@/lib/whapiErrors";
 import { reminderKind, writeReminderStamp } from "@/lib/wa/reminderWrite";
 import { resolveEffectiveSlug } from "@/lib/groupSlug";
 
@@ -44,6 +46,9 @@ export async function GET(request) {
       .single();
     if (error || !row) return NextResponse.json({ ok: true, skipped: "no group" });
     if (!row.config?.botOn) return NextResponse.json({ ok: true, skipped: "bot off" });
+    /* מפסק מכסה (גל Whapi 1): מכסה מתה החודש — דילוג שקט לגמרי:
+       בלי ניסיון שליחה, בלי reportError, בלי מייל. */
+    if (isQuotaBreakerOpen(row.config)) return NextResponse.json({ ok: true, skipped: "quota dead" });
 
     const live = row.live || null;
     const now = Date.now();
@@ -74,7 +79,11 @@ export async function GET(request) {
       } catch (e) {
         dmOutcome = false;
         console.warn(`${kind} remind dm failed:`, e.message);
-        await reportError(e, `wa-reminders/${kind}-dm-send`);
+        /* כשל מכסה לא מדווח — הוא כבר מתועד ב־botHealth, ב־diag
+           ובמייל הפרק היחיד של המפסק; reportError היה מייצר מייל נוסף. */
+        if (classifyWhapiSendFailure(e?.message || String(e)).code !== "whapi_quota") {
+          await reportError(e, `wa-reminders/${kind}-dm-send`);
+        }
       }
     }
     /* גל 5 (5.6): נדנוד קבוצתי לא־חיוני מדלג כשהמכסה קרובה לקיר —
@@ -90,7 +99,9 @@ export async function GET(request) {
       } catch (e) {
         groupOutcome = false;
         console.warn(`${kind} remind group failed:`, e.message);
-        await reportError(e, `wa-reminders/${kind}-group-send`);
+        if (classifyWhapiSendFailure(e?.message || String(e)).code !== "whapi_quota") {
+          await reportError(e, `wa-reminders/${kind}-group-send`);
+        }
       }
     }
     const sendFailed = dmOutcome === false || groupOutcome === false;
@@ -119,7 +130,9 @@ export async function GET(request) {
       ...(nudgeQuotaBlocked ? { nudgeSkipped: "quota" } : {}),
     });
   } catch (err) {
-    await reportError(err, "wa-reminders");
+    if (classifyWhapiSendFailure(err?.message || String(err)).code !== "whapi_quota") {
+      await reportError(err, "wa-reminders");
+    }
     return NextResponse.json({ error: "internal" }, { status: 500 });
   }
 }

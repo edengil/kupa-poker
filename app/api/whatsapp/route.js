@@ -12,6 +12,7 @@ import { knownPlayerNames } from "@/lib/poker/personalHighlights";
 import { appendAction } from "@/lib/liveActionLog";
 import { trackWaSend, recordGateSwallow } from "@/lib/wa/healthServer";
 import { shouldSkipNudge } from "@/lib/wa/quota";
+import { isQuotaBreakerOpen } from "@/lib/wa/breaker";
 import { casWriteGroup, updateGroupCas } from "@/lib/groupCas";
 import { reminderKind, writeReminderStamp } from "@/lib/wa/reminderWrite";
 import { resolveEffectiveSlug } from "@/lib/groupSlug";
@@ -207,6 +208,10 @@ export async function POST(request) {
   const cmds = parseCommands(msg.text, live?.addAmt || row.config?.defaultBuyin || DEFAULT_BUYIN, gameActive);
 
   const remindIfDue = async () => {
+    /* מפסק מכסה (גל Whapi 1): רק נתיב הנדנוד הזה מדלג — תשובות
+       לפקודות ושליטת־בוט לא עוברות כאן ולא נחסמות לעולם. דילוג שקט:
+       בלי ניסיון שליחה ובלי חותמת. */
+    if (isQuotaBreakerOpen(row.config)) return null;
     const now = Date.now();
     /* ממתינים לאישור קודמים לתזכורת ביט שקט — דחוף יותר, בלי ספאם כפול. */
     const reminded =
