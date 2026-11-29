@@ -65,7 +65,12 @@ export async function GET(request) {
       sendAlert: (text) =>
         trackWaSend(
           { supabase, groupId: row.id, where: "wa-reminders/watchdog", quotaChat: "group" },
-          () => sendToGroup(text, { token: envValue("WHAPI_TOKEN"), groupId: envValue("WHAPI_GROUP_ID") })
+          (presenceCtx) =>
+            sendToGroup(text, {
+              token: envValue("WHAPI_TOKEN"),
+              groupId: envValue("WHAPI_GROUP_ID"),
+              ...(presenceCtx ? { presenceCtx } : {}),
+            })
         ),
     });
     if (wd.action === "suspended") {
@@ -113,7 +118,8 @@ export async function GET(request) {
       try {
         await trackWaSend(
           { supabase, groupId: row.id, where: `wa-reminders/${kind}`, quotaChat: "dm" },
-          () => sendToGroup(reminded.ownerDm, { token, groupId: ownerPhone })
+          (presenceCtx) =>
+            sendToGroup(reminded.ownerDm, { token, groupId: ownerPhone, ...(presenceCtx ? { presenceCtx } : {}) })
         );
         dmOutcome = true;
       } catch (e) {
@@ -141,7 +147,8 @@ export async function GET(request) {
       try {
         await trackWaSend(
           { supabase, groupId: row.id, where: `wa-reminders/${kind}`, quotaChat: "group" },
-          () => sendToGroup(reminded.reply, { token, groupId })
+          (presenceCtx) =>
+            sendToGroup(reminded.reply, { token, groupId, ...(presenceCtx ? { presenceCtx } : {}) })
         );
         groupOutcome = true;
       } catch (e) {

@@ -167,10 +167,12 @@ describe("remindIfDue — בדיקת נתיב ישירה (מעקב גל 1 #6)", 
     };
     const res = await POST(makeReq());
     expect(res.body).toMatchObject({ ok: true, reminded: true });
-    expect(h.sendToGroup).toHaveBeenCalledWith("יש ממתינים לאישור", {
-      token: "tok",
-      groupId: "972500000000",
-    });
+    /* גל Whapi 3: אפשרויות השליחה נושאות גם presenceCtx (תפר ה־throttle
+       המתמיד) — הטענה על הטקסט והיעד כמו קודם. */
+    expect(h.sendToGroup).toHaveBeenCalledWith(
+      "יש ממתינים לאישור",
+      expect.objectContaining({ token: "tok", groupId: "972500000000" })
+    );
     /* חותמת האפיזודה נחתה על הלייב */
     const stamp = h.updates.find((u) => u.live?.pendingRemindCount === 1);
     expect(stamp).toBeTruthy();

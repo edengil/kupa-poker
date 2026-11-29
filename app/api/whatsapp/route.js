@@ -134,12 +134,6 @@ export async function POST(request) {
     isAllowed(msg, ownerPhone, "");
   if (groupId && msg.chatId !== groupId && !isOwnerDm) return ok({ skipped: "other chat" });
 
-  /* הודעה שעדן שלח מהטלפון = הוא היה "מחובר". איפוס נוכחות עם throttle
-     גלובלי ב־setPresenceOffline — Sandbox מוגבל ל־~1,000 קריאות API/חודש. */
-  if (isAllowed(msg, envValue("WHATSAPP_OWNER"), "")) {
-    await setPresenceOffline(envValue("WHAPI_TOKEN"));
-  }
-
   if (!isAllowed(msg, envValue("WHATSAPP_OWNER"), envValue("WHATSAPP_ALLOWED")))
     return ok({ skipped: "not allowed" });
 
@@ -154,6 +148,21 @@ export async function POST(request) {
   if (error || !row) {
     await reportError(error || "group not found", "whatsapp/group-lookup");
     return ok({ skipped: "no group" });
+  }
+
+  /* הודעה שעדן שלח מהטלפון = הוא היה "מחובר" — איפוס נוכחות.
+     גל Whapi 3 (צעד 3 בתוכנית החיסכון): האיפוס עבר לכאן, אחרי טעינת שורת
+     הקבוצה, ויורה רק כשהבוט דלוק. עד הגל הוא רץ לפני טעינת השורה ולפני
+     כל שער — על כל הודעת בעלים בקבוצה/ב־DM, 24/7, גם כשהבוט כבוי וגם על
+     הודעת שיחה רגילה — ושרף מכסת API מחוץ למשחק. כשהבוט כבוי: שקט
+     מוחלט (הארכת D5 של גל 2 גם לאיפוס), בלי יוצאים מן הכלל. כשהבוט דלוק
+     — אותה התנהגות כמו היום, בתוספת ה־throttle המתמיד במסד דרך
+     presenceCtx (ה־config של השורה שנקראה עובר כצילום; הסמכות היא
+     ה־CAS בתוך setPresenceOffline). */
+  if (row.config?.botOn && isAllowed(msg, envValue("WHATSAPP_OWNER"), "")) {
+    await setPresenceOffline(envValue("WHAPI_TOKEN"), {
+      presenceCtx: { supabase, groupId: row.id, config: row.config },
+    });
   }
 
   /* שליטה בבוט מתוך הקבוצה — רק הבעלים, לא רשימת המורשים.
@@ -194,7 +203,12 @@ export async function POST(request) {
           where: "whatsapp/bot-control",
           quotaChat: groupId && msg.chatId === groupId ? "group" : "dm",
         },
-        () => sendToGroup(reply, { token: envValue("WHAPI_TOKEN"), groupId: msg.chatId })
+        (presenceCtx) =>
+          sendToGroup(reply, {
+            token: envValue("WHAPI_TOKEN"),
+            groupId: msg.chatId,
+            ...(presenceCtx ? { presenceCtx } : {}),
+          })
       );
     } catch (e) {
       console.error(e.message);
@@ -237,10 +251,11 @@ export async function POST(request) {
       try {
         await trackWaSend(
           { supabase, groupId: row.id, where: `whatsapp/${kind}-remind`, quotaChat: "dm" },
-          () =>
+          (presenceCtx) =>
             sendToGroup(reminded.ownerDm, {
               token: envValue("WHAPI_TOKEN"),
               groupId: ownerPhone,
+              ...(presenceCtx ? { presenceCtx } : {}),
             })
         );
         dmOutcome = true;
@@ -264,10 +279,11 @@ export async function POST(request) {
       try {
         await trackWaSend(
           { supabase, groupId: row.id, where: `whatsapp/${kind}-remind`, quotaChat: "group" },
-          () =>
+          (presenceCtx) =>
             sendToGroup(reminded.reply, {
               token: envValue("WHAPI_TOKEN"),
               groupId,
+              ...(presenceCtx ? { presenceCtx } : {}),
             })
         );
         groupOutcome = true;
@@ -412,7 +428,8 @@ export async function POST(request) {
     try {
       await trackWaSend(
         { supabase, groupId: row.id, where: "whatsapp/owner-dm", quotaChat: "dm" },
-        () => sendToGroup(ownerDm, { token, groupId: ownerPhone })
+        (presenceCtx) =>
+          sendToGroup(ownerDm, { token, groupId: ownerPhone, ...(presenceCtx ? { presenceCtx } : {}) })
       );
     } catch (e) {
       console.warn("owner dm failed:", e.message);
@@ -423,7 +440,8 @@ export async function POST(request) {
     try {
       sent = await trackWaSend(
         { supabase, groupId: row.id, where: "whatsapp/reply", quotaChat: isOwnerDm ? "dm" : "group" },
-        () => sendToGroup(reply, { token, groupId: msg.chatId })
+        (presenceCtx) =>
+          sendToGroup(reply, { token, groupId: msg.chatId, ...(presenceCtx ? { presenceCtx } : {}) })
       );
     } catch (e) {
       console.error(e.message); // הנתונים כבר נשמרו — התשובה היא בונוס
@@ -435,7 +453,8 @@ export async function POST(request) {
       try {
         await trackWaSend(
           { supabase, groupId: row.id, where: "whatsapp/group-echo", quotaChat: "group" },
-          () => sendToGroup(reply, { token, groupId })
+          (presenceCtx) =>
+            sendToGroup(reply, { token, groupId, ...(presenceCtx ? { presenceCtx } : {}) })
         );
       } catch (e) {
         console.warn("group echo of approval failed:", e.message);

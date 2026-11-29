@@ -117,7 +117,12 @@ describe("wa-reminders route", () => {
     expect(healthWrite?.config?.botHealth).toMatchObject({ fails: 0 });
     expect(healthWrite?.config?.botHealth?.lastOkAt).toEqual(expect.any(Number));
     expect(h.sendToGroup).toHaveBeenCalledTimes(1);
-    expect(h.sendToGroup).toHaveBeenCalledWith("יש ממתינים", { token: "tok", groupId: "972500000000" });
+    /* גל Whapi 3: אפשרויות השליחה נושאות גם presenceCtx (תפר ה־throttle
+       המתמיד שמ־trackWaSend מעביר) — הטענה על הטקסט והיעד כמו קודם. */
+    expect(h.sendToGroup).toHaveBeenCalledWith(
+      "יש ממתינים",
+      expect.objectContaining({ token: "tok", groupId: "972500000000" })
+    );
   });
 
   it("שליחת התזכורת נכשלת — נחתמת רק חותמת ניסיון, לא הצלחה (גל 3ב)", async () => {
