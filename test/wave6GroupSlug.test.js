@@ -274,7 +274,7 @@ function openNight() {
 /* שורה אחרי סיבוב: ה־slug הנוכחי "rotated", ובקונפיג prevSlugs מכיל את
    ה־slug היוצא ("origin") — בדיוק מה שהסיבוב ב־ShareBar כותב. ה־env
    עדיין מצביע על "origin", והצרכנים חייבים למצוא את השורה דרך העוגן. */
-function groupRow(slug, config = {}) {
+function groupRow(slug, config = { botOn: true }) {
   return {
     id: "group-1",
     slug,
@@ -299,7 +299,7 @@ beforeEach(() => {
 describe("גל 6.1 — הצרכנים אחרי סיבוב (ה־env הוא עוגן ב־prevSlugs)", () => {
   beforeEach(() => {
     /* השורה סובבה מ־"origin" ל־"rotated"; הסיבוב שמר את היוצא בעוגנים. */
-    h.row = groupRow("rotated", { prevSlugs: ["origin"] });
+    h.row = groupRow("rotated", { botOn: true, prevSlugs: ["origin"] });
   });
 
   it("runPaymentReminders מוצא את הקבוצה המסובבת ושולח", async () => {
@@ -339,7 +339,7 @@ describe("גל 6.1 — הצרכנים אחרי סיבוב (ה־env הוא עוג
 
 describe("גל 6.1 — env בלבד, בלי שום override (התנהגות טרום־הגל)", () => {
   beforeEach(() => {
-    h.row = groupRow("origin", {});
+    h.row = groupRow("origin", { botOn: true });
   });
 
   it("runPaymentReminders עובד כרגיל", async () => {

@@ -161,6 +161,12 @@ export function LiveTab({
        הקודם הייתה נרשמת שוב בקופת הערב הבא, ו־applied ישן היה רוכב עליו. */
     setPotDraft("");
     liveMetaRef.current = {};
+    /* גל Whapi 2: כל נתיב שמנקה/מסיים את הלייב מהאפליקציה מכבה גם את
+       הבוט — כמו saveNight. עד הגל, משחק שבוטל השאיר בוט דלוק לנצח
+       (שורש שריפת המכסה). הכיבוי עובר דרך setConfig, שדוחף botOn
+       לשרת מיד (flush), לא דרך טיוטת הלייב. הממתינים חיים בתוך
+       liveMetaRef — הניקוי שלו כאן סוגר אותם עם הערב (הכרעת D2). */
+    if (getConfig().botOn) setConfig({ botOn: false });
   };
 
   /* יישום בלוב לייב מהחנות על כל פלחי המצב. ההידרציה בטעינה והאימוץ
@@ -498,6 +504,23 @@ export function LiveTab({
     });
   }
 
+  /* משחק מושעה (גל Whapi 2, כלב־השמירה): הלייב השמור חי ב־db תחת
+     suspendedLive — אותו אובייקט לייב בדיוק, לא צורה שנייה. ההמשך
+     מחזיר אותו ללייב דרך applyLiveBlob (עם שעון 6־שעות טרי ובוט
+     דולק); הסגירה מחזירה אותו ללייב בלי הדלקה, והערב נסגר בנתיב
+     החלוקה הרגיל (saveNight) אחרי השלמת היציאות — המשך־ואז־סגירה.
+     ניקוי החריץ הוא suspendedLive: null מפורש — מיזוג ה־flush שומר
+     מפתחות מרוחקים שחסרים מקומית, אז מחיקה בשקט לא הייתה מנקה. */
+  const suspendedLive =
+    db?.suspendedLive && typeof db.suspendedLive === "object" ? db.suspendedLive : null;
+  const resumeSuspended = ({ restartClock }) => {
+    if (!suspendedLive) return;
+    const { suspendedAt: _suspendedAt, ...blob } = suspendedLive;
+    applyLiveBlob(restartClock ? { ...blob, startedAt: nowMs() } : blob);
+    commit({ ...db, suspendedLive: null });
+    if (restartClock) setConfig({ botOn: true });
+  };
+
   /* פעולות הטיפים והמילוי הזוגי חולצו ל־live/liveTipActions (גל 8, 8.2) */
   const { doCoupleFill, addManualTip, deleteManualTip } = createLiveTipActions({
     players,
@@ -517,6 +540,74 @@ export function LiveTab({
   return (
     <div style={{ marginTop: 4 }}>
       <BotToggle on={!!cfg.botOn} onChange={(v) => setConfig({ botOn: v })} health={cfg.botHealth || null} quota={cfg.waQuota || null} />
+      {suspendedLive && players.length === 0 && (
+        <div
+          data-testid="suspended-game-card"
+          style={{
+            background: C.card,
+            border: `1px solid ${C.brass}66`,
+            borderRadius: 12,
+            padding: 13,
+            margin: "0 0 12px",
+            fontSize: 13.5,
+          }}
+        >
+          <div style={{ fontWeight: 700, marginBottom: 4 }}>⏸️ משחק מושעה — נשמר כמו שהוא</div>
+          <div style={{ color: C.dim, fontSize: 12.5, marginBottom: 8 }}>
+            המשחק היה פתוח 6 שעות בלי פעילות, אז כלב־השמירה השעה אותו ושמר את כל הנתונים.
+            {suspendedLive.suspendedAt
+              ? ` הושעה ב־${new Date(suspendedLive.suspendedAt).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}.`
+              : ""}
+          </div>
+          <div style={{ marginBottom: 4 }}>
+            ♠ שחקנים: {(suspendedLive.players || []).map((p) => p.name).join(", ") || "—"}
+          </div>
+          <div style={{ marginBottom: 4 }}>
+            💰 קופה: {fmt(r2((suspendedLive.players || []).reduce((s, p) => s + (+p.buyin || 0), 0)))}₪
+            {Array.isArray(suspendedLive.pendingApprovals) && suspendedLive.pendingApprovals.length > 0
+              ? ` · ⏳ ממתינים לאישור: ${suspendedLive.pendingApprovals.map((p) => p.name).join(", ")}`
+              : ""}
+          </div>
+          <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+            <button
+              type="button"
+              onClick={() => resumeSuspended({ restartClock: true })}
+              style={{
+                fontSize: 12.5,
+                padding: "6px 14px",
+                borderRadius: 8,
+                cursor: "pointer",
+                border: `1px solid ${C.brass}`,
+                background: "transparent",
+                color: C.brass,
+                fontFamily: "inherit",
+                fontWeight: 700,
+              }}
+            >
+              ▶️ המשך משחק
+            </button>
+            <button
+              type="button"
+              onClick={() => resumeSuspended({ restartClock: false })}
+              style={{
+                fontSize: 12.5,
+                padding: "6px 14px",
+                borderRadius: 8,
+                cursor: "pointer",
+                border: `1px solid ${C.line}`,
+                background: "transparent",
+                color: C.dim,
+                fontFamily: "inherit",
+              }}
+            >
+              🏁 סגירת ערב מהנתונים השמורים
+            </button>
+          </div>
+          <div style={{ color: C.dim, fontSize: 12, marginTop: 6 }}>
+            «סגירת ערב» מחזירה את הנתונים לשולחן — משלימים יציאות וסוגרים ב«סיום ערב» כרגיל.
+          </div>
+        </div>
+      )}
       {/* הזמנה לקבוצה (תאריך / מיקום / אישורי הגעה) — תמיד זמינה בלייב, לא תלויה בשולחן */}
       <PlanCard
         db={db}

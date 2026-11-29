@@ -144,7 +144,9 @@ function groupRow({ data, config } = {}) {
     id: "group-1",
     slug: "kupa",
     data: data ?? { sessions: [openNight()], roster: ["קובי סעדה", "אופיר סנה"], aliases: {} },
-    config: config ?? {},
+    /* גל Whapi 2 (D1): מריצי הבוקר־שאחרי רצים רק כשהבוט דולק — ברירת
+       המחדל של הפיקסצ'ר היא בוט דולק, ובדיקות ה"כבוי" קובעות במפורש. */
+    config: config ?? { botOn: true },
   };
 }
 
@@ -198,6 +200,38 @@ describe("runPaymentReminders (אמיתי)", () => {
     h.row = null;
     const out = await runPaymentReminders({ force: true });
     expect(out).toEqual({ ok: false, error: "no group" });
+  });
+
+  /* גל Whapi 2 (D1 + מעקב גל 1 #6): שער botOn ישיר על המריץ */
+  it("בוט כבוי — דילוג שקט bot off, בלי שליחה ובלי חותמת", async () => {
+    h.row = groupRow({ config: { botOn: false } });
+    const out = await runPaymentReminders({ force: true });
+    expect(out).toMatchObject({ ok: true, skipped: "bot off", results: [] });
+    expect(h.sendToGroup).not.toHaveBeenCalled();
+    expect(h.casPatches).toHaveLength(0);
+  });
+
+  /* גל Whapi 2 (מעקב גל 1 #1): כשל מכסה בשליחה הראשונה פותח את
+     המפסק באמצע הריצה — שאר השליחות של הריצה לא מנוסות כלל. */
+  it("כשל מכסה באמצע לולאה עוצר את שאר הריצה", async () => {
+    const night2 = { ...openNight(), id: "night-2", iso: "2026-10-29", d: 29 };
+    h.row = groupRow({
+      data: { sessions: [openNight(), night2], roster: ["קובי סעדה", "אופיר סנה"], aliases: {} },
+    });
+    /* Once בלבד — mockImplementation קבוע היה דולף לבדיקות הבאות בקובץ */
+    h.sendToGroup.mockImplementationOnce(async () => {
+      throw new Error("Whapi send failed (402): trial version limit");
+    });
+    const out = await runPaymentReminders({ force: true });
+    expect(out.ok).toBe(true);
+    expect(h.sendToGroup).toHaveBeenCalledTimes(1);
+    expect(out.results).toHaveLength(1);
+    expect(out.results[0].error).toContain("402");
+    /* כשל מכסה לא מדווח ב־reportError — מייל הפרק מכסה אותו */
+    expect(h.reportError).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringContaining("payment-reminders/send")
+    );
   });
 });
 
@@ -299,7 +333,7 @@ describe("runPeriodReports (אמיתי)", () => {
     );
     h.row = groupRow({
       data: { sessions: [night], roster: ["קובי סעדה", "אופיר סנה"], aliases: {} },
-      config: { sentReports },
+      config: { botOn: true, sentReports },
     });
     const out = await runPeriodReports();
     expect(out.ok).toBe(true);
@@ -321,7 +355,7 @@ describe("runPeriodReports (אמיתי)", () => {
     );
     h.row = groupRow({
       data: { sessions: [night], roster: [], aliases: {} },
-      config: { sentReports },
+      config: { botOn: true, sentReports },
     });
     const out = await runPeriodReports();
     expect(out.ok).toBe(true);
@@ -335,6 +369,15 @@ describe("runPeriodReports (אמיתי)", () => {
     expect(out.ok).toBe(true);
     expect(out.results.length).toBeGreaterThan(0);
     expect(out.results.every((r) => r.skipped === "no sessions")).toBe(true);
+    expect(h.sendToGroup).not.toHaveBeenCalled();
+  });
+
+  /* גל Whapi 2 (D1 + מעקב גל 1 #6): שער botOn ישיר על המריץ */
+  it("בוט כבוי — דילוג שקט bot off, בלי שליחה", async () => {
+    h.row = groupRow({ config: { botOn: false } });
+    const out = await runPeriodReports();
+    expect(out).toMatchObject({ ok: true, skipped: "bot off", results: [] });
+    expect(out.due.length).toBeGreaterThan(0);
     expect(h.sendToGroup).not.toHaveBeenCalled();
   });
 });

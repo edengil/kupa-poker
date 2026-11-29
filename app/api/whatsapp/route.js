@@ -13,6 +13,7 @@ import { appendAction } from "@/lib/liveActionLog";
 import { trackWaSend, recordGateSwallow } from "@/lib/wa/healthServer";
 import { shouldSkipNudge } from "@/lib/wa/quota";
 import { isQuotaBreakerOpen } from "@/lib/wa/breaker";
+import { classifyWhapiSendFailure } from "@/lib/whapiErrors";
 import { casWriteGroup, updateGroupCas } from "@/lib/groupCas";
 import { reminderKind, writeReminderStamp } from "@/lib/wa/reminderWrite";
 import { resolveEffectiveSlug } from "@/lib/groupSlug";
@@ -155,9 +156,14 @@ export async function POST(request) {
     return ok({ skipped: "no group" });
   }
 
-  /* שליטה בבוט מתוך הקבוצה — רק הבעלים, לא רשימת המורשים. הפקודות האלה
-     נבדקות לפני מתג ה-botOn, אחרת אי אפשר היה להדליק בוט כבוי. */
+  /* שליטה בבוט מתוך הקבוצה — רק הבעלים, לא רשימת המורשים.
+     גל Whapi 2 (הכרעת D5): בוט ישן = שקט מוחלט בוואטסאפ. כשהבוט כבוי,
+     גם פקודות השליטה לא מקבלות תשובה ולא מבצעות פעולה — «בוט הדלק»
+     בוואטסאפ לא מדליק; ההדלקה היא רק מהאפליקציה (פתיחת לייב או מתג
+     הבוט). כשהבוט דולק — שליטת־הבוט עובדת בדיוק כמו עד היום, כולל
+     «בוט כבה» עם תשובה. */
   const botCmd = parseBotControl(msg.text);
+  if (botCmd && !row.config?.botOn) return ok({ skipped: "bot off" });
   if (botCmd) {
     if (!isAllowed(msg, envValue("WHATSAPP_OWNER"), "")) return ok({ skipped: "not owner" });
     let reply;
@@ -226,6 +232,7 @@ export async function POST(request) {
     const groupDue = reminded.legs ? reminded.legs.group : Boolean(reminded.reply);
     let dmOutcome = null;
     let groupOutcome = null;
+    let dmError = null;
     if (dmDue && reminded.ownerDm && ownerPhone) {
       try {
         await trackWaSend(
@@ -239,14 +246,21 @@ export async function POST(request) {
         dmOutcome = true;
       } catch (e) {
         dmOutcome = false;
+        dmError = e;
         console.warn(`${kind} remind dm failed:`, e.message);
       }
     }
     /* נדנוד קצר לקבוצה — רק כשהפונקציה החזירה reply (ביט שקט).
        גל 5 (5.6): כשהמכסה קרובה לקיר הנדנוד מדלג (לא נחתם — ייבדק שוב
-       בהמשך), כדי לשמור מכסה לתזכורות כסף. */
+       בהמשך), כדי לשמור מכסה לתזכורות כסף.
+       גל Whapi 2 (מעקב גל 1 #1): גם כשל מכסה ברגל ה־DM — שפתח את
+       המפסק ממש עכשיו — מדלג על רגל הקבוצה באותה ריצה. */
     const nudgeQuotaBlocked = groupDue && shouldSkipNudge(row.config?.waQuota);
-    if (groupDue && !nudgeQuotaBlocked && reminded.reply && groupId) {
+    const dmQuotaFailed =
+      dmOutcome === false &&
+      dmError &&
+      classifyWhapiSendFailure(dmError?.message || String(dmError)).code === "whapi_quota";
+    if (groupDue && !nudgeQuotaBlocked && !dmQuotaFailed && reminded.reply && groupId) {
       try {
         await trackWaSend(
           { supabase, groupId: row.id, where: `whatsapp/${kind}-remind`, quotaChat: "group" },
@@ -263,16 +277,18 @@ export async function POST(request) {
       }
     }
     const sendFailed = dmOutcome === false || groupOutcome === false;
-    if (nudgeQuotaBlocked) {
+    if (nudgeQuotaBlocked || dmQuotaFailed) {
       /* נדנוד שחסמה המכסה לא נחתם — לא "נשלח" ולא "נכשל". */
       await writeReminderStamp(supabase, row.id, reminded, now, {
         legs: { group: null, dm: dmOutcome },
+        episode: reminded.episode,
       });
     } else if (dmOutcome == null && groupOutcome == null) {
-      await writeReminderStamp(supabase, row.id, reminded, now, { sent: true });
+      await writeReminderStamp(supabase, row.id, reminded, now, { sent: true, episode: reminded.episode });
     } else {
       await writeReminderStamp(supabase, row.id, reminded, now, {
         legs: { group: groupOutcome, dm: dmOutcome },
+        episode: reminded.episode,
       });
     }
     return sendFailed ? "send-failed" : "sent";

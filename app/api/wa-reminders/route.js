@@ -9,6 +9,7 @@ import { shouldSkipNudge } from "@/lib/wa/quota";
 import { isQuotaBreakerOpen } from "@/lib/wa/breaker";
 import { classifyWhapiSendFailure } from "@/lib/whapiErrors";
 import { reminderKind, writeReminderStamp } from "@/lib/wa/reminderWrite";
+import { runWatchdog } from "@/lib/wa/watchdog";
 import { resolveEffectiveSlug } from "@/lib/groupSlug";
 
 /* ============================================================================
@@ -50,13 +51,37 @@ export async function GET(request) {
        בלי ניסיון שליחה, בלי reportError, בלי מייל. */
     if (isQuotaBreakerOpen(row.config)) return NextResponse.json({ ok: true, skipped: "quota dead" });
 
+    /* כלב־שמירה (גל Whapi 2): רוכב על הקצב של הנתיב הזה. רץ לפני
+       התזכורות — משחק שהושעה בריצה הזו לא מקבל שום תזכורת, והלולאה
+       לעולם לא יורה על משחק מושעה (הלייב שלו כבר null). ההתראה אינה
+       מגודרת במפסק: ניסיון אחד לפרק, והחסד נמדד מהניסיון גם בכשל. */
+    const wd = await runWatchdog({
+      supabase,
+      row,
+      now: Date.now(),
+      sendAlert: (text) =>
+        trackWaSend(
+          { supabase, groupId: row.id, where: "wa-reminders/watchdog", quotaChat: "group" },
+          () => sendToGroup(text, { token: envValue("WHAPI_TOKEN"), groupId: envValue("WHAPI_GROUP_ID") })
+        ),
+    });
+    if (wd.action === "suspended") {
+      return NextResponse.json({ ok: true, watchdog: "suspended", reminded: null });
+    }
+
     const live = row.live || null;
     const now = Date.now();
     /* ממתינים לאישור קודמים לתזכורת ביט שקט — כמו ב־webhook, בלי ספאם כפול. */
     const reminded =
       maybeRemindPending(live, now, { groupNudge: false }) ||
       maybeRemindBitIdle(live, now, { groupNudge: true });
-    if (!reminded) return NextResponse.json({ ok: true, reminded: null });
+    if (!reminded) {
+      return NextResponse.json({
+        ok: true,
+        reminded: null,
+        ...(wd.action === "alert" ? { watchdog: "alerted" } : {}),
+      });
+    }
 
     const kind = reminderKind(reminded, now);
     const token = envValue("WHAPI_TOKEN");
@@ -69,6 +94,7 @@ export async function GET(request) {
     const groupDue = reminded.legs ? reminded.legs.group : Boolean(reminded.reply);
     let dmOutcome = null;
     let groupOutcome = null;
+    let dmError = null;
     if (dmDue && reminded.ownerDm && ownerPhone) {
       try {
         await trackWaSend(
@@ -78,6 +104,7 @@ export async function GET(request) {
         dmOutcome = true;
       } catch (e) {
         dmOutcome = false;
+        dmError = e;
         console.warn(`${kind} remind dm failed:`, e.message);
         /* כשל מכסה לא מדווח — הוא כבר מתועד ב־botHealth, ב־diag
            ובמייל הפרק היחיד של המפסק; reportError היה מייצר מייל נוסף. */
@@ -89,7 +116,14 @@ export async function GET(request) {
     /* גל 5 (5.6): נדנוד קבוצתי לא־חיוני מדלג כשהמכסה קרובה לקיר —
        שומרים מכסה לתזכורות כסף. הרגל לא נחתמת ותיבדק שוב בריצה הבאה. */
     const nudgeQuotaBlocked = groupDue && shouldSkipNudge(row.config?.waQuota);
-    if (groupDue && !nudgeQuotaBlocked && reminded.reply && groupId) {
+    /* בדיקת מפסק חוזרת בתוך הריצה (מעקב גל 1 #1): כשל מכסה ברגל
+       ה־DM פתח את המפסק ממש עכשיו — רגל הקבוצה מדלגת, לא נחתמת,
+       ותיבדק שוב בריצה הבאה (כשהמפסק ייסגר). */
+    const dmQuotaFailed =
+      dmOutcome === false &&
+      dmError &&
+      classifyWhapiSendFailure(dmError?.message || String(dmError)).code === "whapi_quota";
+    if (groupDue && !nudgeQuotaBlocked && !dmQuotaFailed && reminded.reply && groupId) {
       try {
         await trackWaSend(
           { supabase, groupId: row.id, where: `wa-reminders/${kind}`, quotaChat: "group" },
@@ -110,15 +144,17 @@ export async function GET(request) {
        אם אף רגל לא ניתנה להרצה (ערוצים לא מוגדרים) — החותמת האחודה
        הישנה, כמו עד היום. נדנוד שחסמה המכסה לא נחתם בכלל — הוא לא
        "נשלח" וגם לא "נכשל"; ייבדק שוב בריצה הבאה. */
-    if (nudgeQuotaBlocked) {
+    if (nudgeQuotaBlocked || dmQuotaFailed) {
       await writeReminderStamp(supabase, row.id, reminded, now, {
         legs: { group: null, dm: dmOutcome },
+        episode: reminded.episode,
       });
     } else if (dmOutcome == null && groupOutcome == null) {
-      await writeReminderStamp(supabase, row.id, reminded, now, { sent: true });
+      await writeReminderStamp(supabase, row.id, reminded, now, { sent: true, episode: reminded.episode });
     } else {
       await writeReminderStamp(supabase, row.id, reminded, now, {
         legs: { group: groupOutcome, dm: dmOutcome },
+        episode: reminded.episode,
       });
     }
     if (sendFailed) {
@@ -127,7 +163,8 @@ export async function GET(request) {
     return NextResponse.json({
       ok: true,
       reminded: kind,
-      ...(nudgeQuotaBlocked ? { nudgeSkipped: "quota" } : {}),
+      ...(nudgeQuotaBlocked || dmQuotaFailed ? { nudgeSkipped: "quota" } : {}),
+      ...(wd.action === "alert" ? { watchdog: "alerted" } : {}),
     });
   } catch (err) {
     if (classifyWhapiSendFailure(err?.message || String(err)).code !== "whapi_quota") {

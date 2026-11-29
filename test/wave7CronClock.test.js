@@ -152,7 +152,7 @@ function groupRow({ data, config } = {}) {
     id: "group-1",
     slug: "kupa",
     data: data ?? { sessions: [openNight()], roster: ["קובי סעדה", "אופיר סנה"], aliases: {} },
-    config: config ?? {},
+    config: config ?? { botOn: true },
   };
 }
 
@@ -196,7 +196,7 @@ describe("שעון מזויף — runPaymentReminders", () => {
 
   it("מעבר יום בשעון: חותמת של אתמול לא חוסמת את שליחת היום", async () => {
     vi.setSystemTime(MORNING_IL);
-    h.row = groupRow({ config: { sentPaymentReminders: { "night-1": "2026-11-01" } } });
+    h.row = groupRow({ config: { botOn: true, sentPaymentReminders: { "night-1": "2026-11-01" } } });
     const out = await runPaymentReminders();
     expect(out.results).toEqual([expect.objectContaining({ id: "night-1", sent: true })]);
   });

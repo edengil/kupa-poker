@@ -18,6 +18,7 @@
    ============================================================================ */
 
 import { getAdminSupabase } from "@/lib/supabaseAdmin";
+import { sendAlertEmail } from "@/lib/alertMail";
 import {
   DIAG_MAX_BODY,
   DIAG_CLIENT_ID_PATTERN,
@@ -88,6 +89,16 @@ export async function POST(req) {
 
   const entry = sanitizeDiagEntry(d, { admin });
   console.error("DIAG::" + JSON.stringify(entry));
+
+  /* גל Whapi 2: כשל שטיפת botOn מהאפליקציה (שרשרת ההדלקה) הוא לא עוד
+     משואה — הוא עלול להשאיר ערב שלם בלי בוט, ולכן עולה גם למייל
+     התראה דרך alertMail (עם ה־cooldown שלו, where ייעודי). */
+  if (entry.kind === "config-boton-flush-fail") {
+    await sendAlertEmail("קופת פוקר: כתיבת botOn לשרת נכשלה — ייתכן שהבוט לא במצב שהאפליקציה מציגה", {
+      where: "config-boton-flush",
+      stack: entry.message || "",
+    }).catch(() => {});
+  }
 
   try {
     const supabase = getAdminSupabase();

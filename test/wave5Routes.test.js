@@ -135,7 +135,9 @@ beforeEach(() => {
     id: "group-1",
     slug: "kupa",
     owner_id: "owner-1",
-    config: {},
+    /* גל Whapi 2 (D1): settlement-closed רץ רק כשהבוט דולק — הפיקסצ'ר
+       דולק, ובדיקת ה"כבוי" הייעודית מכבה במפורש. */
+    config: { botOn: true },
     data: { sessions: [night({ closed: true })], roster: [], aliases: {} },
   };
   process.env.WHAPI_TOKEN = "tok";
@@ -163,7 +165,7 @@ describe("POST /api/settlement-closed", () => {
 
   it("כבר הוכרז — מדלג בלי שליחה חוזרת", async () => {
     asUser();
-    h.row.config = { settlementClosed: { "night-1": "2026-10-31T05:00:00.000Z" } };
+    h.row.config = { botOn: true, settlementClosed: { "night-1": "2026-10-31T05:00:00.000Z" } };
     const res = await settlementClosedPOST(
       authedRequest(url, { body: { slug: "kupa", sessionId: "night-1" } })
     );
@@ -179,6 +181,18 @@ describe("POST /api/settlement-closed", () => {
     );
     expect(await res.json()).toMatchObject({ skipped: "still open" });
     expect(h.sendToGroup).not.toHaveBeenCalled();
+  });
+
+  /* גל Whapi 2 (D1): בוט כבוי — דילוג שקט, גם כשכולם סגרו */
+  it("בוט כבוי — מדלג בשקט bot off בלי שליחה ובלי חותמת", async () => {
+    asUser();
+    h.row.config = { botOn: false };
+    const res = await settlementClosedPOST(
+      authedRequest(url, { body: { slug: "kupa", sessionId: "night-1" } })
+    );
+    expect(await res.json()).toMatchObject({ ok: true, skipped: "bot off" });
+    expect(h.sendToGroup).not.toHaveBeenCalled();
+    expect(h.casPatches).toHaveLength(0);
   });
 
   it("כולם סגרו — שולח הכרזה וכותב חותמת דרך CAS", async () => {

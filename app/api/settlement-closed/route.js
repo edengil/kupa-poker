@@ -52,6 +52,12 @@ export async function POST(request) {
     .single();
   if (error || !row) return NextResponse.json({ error: "no group" }, { status: 404 });
 
+  /* שער botOn (גל Whapi 2, הכרעת D1): גם הכרזת «כולם שילמו» כבויה עם
+     הבוט — בלי יוצאים מן הכלל, דילוג שקט בצורת ההחזרה של הנתיב.
+     (זה אינו /api/send: שליחות החלוקה והסיכום של סגירת הערב עצמה
+     אינן עוברות כאן ולא נחסמות.) */
+  if (!row.config?.botOn) return NextResponse.json({ ok: true, skipped: "bot off" });
+
   const sentMap = { ...(row.config?.settlementClosed || {}) };
   if (sentMap[sessionId]) return NextResponse.json({ ok: true, skipped: "already sent" });
 
