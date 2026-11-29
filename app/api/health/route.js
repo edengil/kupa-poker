@@ -4,7 +4,8 @@ import { envValue, hasEnv } from "@/lib/env";
 import { authorizedAdmin } from "@/lib/cronAuth";
 import { resolveEffectiveSlug } from "@/lib/groupSlug";
 import { botHealthView } from "@/lib/wa/health.js";
-import { waQuotaView } from "@/lib/wa/quota.js";
+import { waQuotaView, waRequestsView } from "@/lib/wa/quota.js";
+import { recordWaRequest } from "@/lib/wa/requestMeter.js";
 
 /* ============================================================================
    עמוד מצב מרוכז — מבט אחד על בריאות הבוט וההגדרות.
@@ -24,6 +25,29 @@ import { waQuotaView } from "@/lib/wa/quota.js";
 export const dynamic = "force-dynamic";
 
 const WHAPI_BASE = "https://gate.whapi.cloud";
+
+/* ============================================================================
+   גל Whapi 4 — מטמון קצר לחלקי ה־Whapi של העמוד.
+
+   עד הגל, כל פגיעה בעמוד ירתה 2 קריאות Whapi ‏(/health + ‏/settings) —
+   אבחון ידני חוזר שרף מכסת בקשות. עכשיו התוצאות נשמרות בזיכרון המופע
+   ל־5 דקות; ‏?live=1 עוקף את המטמון ומכריח קריאות טריות. חלקי המסד
+   (botHealth/waQuota/waRequests מהשורה) נקראים טריים בכל פגיעה — רק
+   חלקי ה־Whapi ממטמון, והתגובה מסמנת זאת במפורש (whapiCache.cached /
+   cachedAt), כדי שקורא יידע שהנתון עלול להיות בן עד 5 דקות.
+
+   המטמון הוא פר־מופע serverless (משתנה מודול): מופע קר מתחיל ריק ויורה
+   קריאות טריות. זה מקובל לעמוד אבחון ידני — הגג הוא עדיין 2 קריאות
+   למופע ל־5 דקות במקום 2 לכל פגיעה. בפגיעת מטמון חסרה (או live) שתי
+   הקריאות נספרות במד הבקשות (kind: "health") על שורת הקבוצה.
+   ============================================================================ */
+export const HEALTH_WHAPI_CACHE_TTL_MS = 5 * 60 * 1000;
+let whapiCache = null; // { at: number, whapi: object, webhooks: object|null }
+
+/** לטסטים בלבד — מאפס את מטמון ה־Whapi. */
+export function resetHealthWhapiCacheForTests() {
+  whapiCache = null;
+}
 
 /* מסתיר את ערך ה-secret שבתוך כתובת ה-webhook, שהעמוד לא ידליף אותו. */
 function maskWebhookUrl(url) {
@@ -72,6 +96,9 @@ async function whapiWebhooks(token) {
   }
 }
 
+/* מחזיר { view, groupId }: ה־view הוא בדיוק מה שהתגובה חושפת תחת group
+   (נקרא טרי מהמסד בכל פגיעה, גם בפגיעת מטמון); groupId משמש רק פנימית
+   לספירת קריאות ה־health במד הבקשות, ולא נחשף בתגובה. */
 async function groupState() {
   try {
     const supabase = getAdminSupabase();
@@ -79,30 +106,38 @@ async function groupState() {
        הפותר כמו כל הצרכנים: ולידציית [a-z0-9-] במקור, ופתרון סיבוב
        (prevSlugs) גם כאן. slug חסר/לא־תקין = אותה תשובת «לא נמצא». */
     const slug = await resolveEffectiveSlug(supabase, envValue);
-    if (!slug) return { found: false, reason: "no KUPA_GROUP_SLUG" };
+    if (!slug) return { view: { found: false, reason: "no KUPA_GROUP_SLUG" }, groupId: null };
     const { data, error } = await supabase
       .from("groups")
       .select("id, slug, config, data, live, updated_at")
       .eq("slug", slug)
       .single();
-    if (error || !data) return { found: false, reason: error?.message || "not found" };
+    if (error || !data) {
+      return { view: { found: false, reason: error?.message || "not found" }, groupId: null };
+    }
     const sessions = Array.isArray(data.data?.sessions) ? data.data.sessions.length : 0;
     return {
-      found: true,
-      botOn: Boolean(data.config?.botOn),
-      /* סטטוס ערוץ מהאירועים שנרשמו בפועל (config.botHealth) — משלים את
-         בדיקת ה־Whapi החיה למעלה: גם אם הבדיקה החיה עברה, כאן רואים מתי
-         נרשם כשל השליחה האחרון ומה הייתה השגיאה. */
-      botHealth: botHealthView(data.config?.botHealth),
-      /* מד מכסת Whapi (גל 5, פריט 5.6) — אותה תצוגה כמו במתג הבוט. */
-      waQuota: waQuotaView(data.config?.waQuota),
-      gameActive: (data.live?.players?.length || 0) > 0,
-      sessions,
-      lastReports: data.config?.sentReports || {},
-      updatedAt: data.updated_at,
+      groupId: data.id,
+      view: {
+        found: true,
+        botOn: Boolean(data.config?.botOn),
+        /* סטטוס ערוץ מהאירועים שנרשמו בפועל (config.botHealth) — משלים את
+           בדיקת ה־Whapi החיה למעלה: גם אם הבדיקה החיה עברה, כאן רואים מתי
+           נרשם כשל השליחה האחרון ומה הייתה השגיאה. */
+        botHealth: botHealthView(data.config?.botHealth),
+        /* מד מכסת Whapi (גל 5, פריט 5.6) — אותה תצוגה כמו במתג הבוט. */
+        waQuota: waQuotaView(data.config?.waQuota),
+        /* מד בקשות כולל (גל Whapi 4) — כל סוגי קריאות ה־Whapi מול תקציב
+           ה־1,000 בקשות לחודש, כדי שהקיר ייראה במד לפני שמגיעים אליו. */
+        waRequests: waRequestsView(data.config?.waRequests),
+        gameActive: (data.live?.players?.length || 0) > 0,
+        sessions,
+        lastReports: data.config?.sentReports || {},
+        updatedAt: data.updated_at,
+      },
     };
   } catch (e) {
-    return { found: false, reason: e.message };
+    return { view: { found: false, reason: e.message }, groupId: null };
   }
 }
 
@@ -125,15 +160,48 @@ export async function GET(request) {
   const token = envValue("WHAPI_TOKEN");
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jerusalem" }));
 
-  const [whapi, webhooks, group] = await Promise.all([
-    whapiHealth(token),
-    whapiWebhooks(token),
-    groupState(),
-  ]);
+  /* חלקי ה־Whapi מהמטמון כשטריים; חלק הקבוצה תמיד טרי מהמסד. */
+  const live = new URL(request.url).searchParams.get("live") === "1";
+  const nowMs = Date.now();
+  const cacheFresh =
+    !live && whapiCache && nowMs - whapiCache.at < HEALTH_WHAPI_CACHE_TTL_MS;
+  const whapiPromise = cacheFresh
+    ? Promise.resolve([whapiCache.whapi, whapiCache.webhooks])
+    : Promise.all([whapiHealth(token), whapiWebhooks(token)]);
+  const [[whapi, webhooks], groupRes] = await Promise.all([whapiPromise, groupState()]);
+  const group = groupRes.view;
+
+  let whapiCacheInfo;
+  if (cacheFresh) {
+    whapiCacheInfo = {
+      cached: true,
+      cachedAt: new Date(whapiCache.at).toISOString(),
+      ttlMs: HEALTH_WHAPI_CACHE_TTL_MS,
+    };
+  } else {
+    whapiCache = { at: nowMs, whapi, webhooks };
+    whapiCacheInfo = {
+      cached: false,
+      cachedAt: new Date(nowMs).toISOString(),
+      ttlMs: HEALTH_WHAPI_CACHE_TTL_MS,
+    };
+    /* שתי הקריאות שיצאו עכשיו נספרות במד הבקשות. בלי טוקן לא יצאה אף
+       קריאה (שתי הבדיקות חוזרות מוקדם) — לא סופרים. הספירה fail-open:
+       recordWaRequest לעולם לא זורק, וכשל שלו לא משנה את התגובה. */
+    if (token && groupRes.groupId) {
+      await recordWaRequest({
+        groupId: groupRes.groupId,
+        kind: "health",
+        count: 2,
+        now: nowMs,
+      });
+    }
+  }
 
   return NextResponse.json({
     ok: true,
     time: now.toISOString(),
+    whapiCache: whapiCacheInfo,
     env: {
       hasWhapiToken: hasEnv("WHAPI_TOKEN"),
       hasWhapiGroupId: hasEnv("WHAPI_GROUP_ID"),

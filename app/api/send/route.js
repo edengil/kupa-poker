@@ -158,6 +158,7 @@ export async function POST(request) {
           {
             token,
             pins: normalizePins(group.config?.pins),
+            meterCtx: { supabase, groupId: group.id },
             savePins: async (pins) => {
               await updateGroupCas(
                 supabase,

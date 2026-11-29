@@ -469,6 +469,7 @@ export async function POST(request) {
       await pinAfterSend("night", sent, { iso }, {
         token,
         pins: normalizePins(row.config?.pins),
+        meterCtx: { supabase, groupId: row.id },
         savePins: async (pins) => {
           // כותבים על config טרי דרך CAS כדי לא לדרוס botOn/sentReports
           await updateGroupCas(
