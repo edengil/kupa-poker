@@ -136,6 +136,63 @@ describe("wa-reminders + watchdog", () => {
     expect(patch.config.watchdog).toBeNull();
   });
 
+  it("מפסק פתוח (מכסה מתה) + משחק בן 6.5 שעות: התראת הכלב עדיין מנוסה וחותמת alertAt; התזכורות מדלגות", async () => {
+    const startedAt = Date.now() - 6.5 * H;
+    h.row = {
+      id: 7,
+      slug: "g1",
+      live: { players: [{ name: "אבי", buyin: 100, cashout: "" }], startedAt, pendingApprovals: [] },
+      config: { botOn: true, waQuotaDeadAt: Date.now() },
+    };
+    /* המכסה מתה — גם ניסיון ההתראה נכשל ב־402 */
+    h.sendToGroup.mockImplementation(async () => {
+      throw new Error("Whapi send failed (402): quota exceeded");
+    });
+    const res = await GET(makeReq());
+    expect(res.body).toMatchObject({ ok: true, skipped: "quota dead", watchdog: "alerted" });
+    /* ההתראה נוסתה פעם אחת בדיוק (דרך trackWaSend) — והתזכורות לא נוסו */
+    const alertSend = h.sendToGroup.mock.calls.find(([text]) => String(text).includes("6 שעות"));
+    expect(alertSend).toBeTruthy();
+    expect(h.sendToGroup).toHaveBeenCalledTimes(1);
+    expect(h.maybeRemindPending).not.toHaveBeenCalled();
+    /* החסד נמדד מהניסיון: alertAt נחתם במצב הכלב למרות כשל השליחה */
+    const wdWrite = h.writes.find((w) => w.config?.watchdog?.alertAt);
+    expect(wdWrite.config.watchdog.alertAt).toEqual(expect.any(Number));
+    expect(wdWrite.config.watchdog.alertCount).toBe(1);
+  });
+
+  it("מפסק פתוח + חסד שתם בלי פעילות: ההשעיה עדיין מתבצעת", async () => {
+    const startedAt = Date.now() - 7 * H;
+    const live = {
+      players: [{ name: "אבי", buyin: 100, cashout: "" }],
+      startedAt,
+      pendingApprovals: [],
+    };
+    h.row = {
+      id: 7,
+      slug: "g1",
+      live,
+      data: { sessions: [] },
+      config: {
+        botOn: true,
+        waQuotaDeadAt: Date.now(),
+        watchdog: {
+          fingerprint: liveActivityFingerprint(live),
+          lastActivityAt: startedAt,
+          alertAt: Date.now() - 31 * M,
+          alertCount: 1,
+        },
+      },
+    };
+    const res = await GET(makeReq());
+    expect(res.body).toMatchObject({ ok: true, watchdog: "suspended", reminded: null });
+    expect(h.sendToGroup).not.toHaveBeenCalled();
+    expect(h.maybeRemindPending).not.toHaveBeenCalled();
+    const patch = h.writes.find((w) => w.live === null);
+    expect(patch.data.suspendedLive.players).toEqual(live.players);
+    expect(patch.config.botOn).toBe(false);
+  });
+
   it("משחק צעיר: אין התראה, אין כתיבת השעיה — רק בסיס מצב הכלב", async () => {
     const startedAt = Date.now() - H;
     h.row = {
@@ -171,5 +228,26 @@ describe("writeReminderStamp — מונה אפיזודה", () => {
     expect(patch).toBeTruthy();
     expect(patch.live.pendingEpisodeKey).toBe(cand.episode.key);
     expect(patch.live.pendingRemindedAt).toBe(now);
+  });
+
+  it("מרוץ ticks: מועמד עם מונה נמוך לא חותם אחורה מונה גבוה שכבר על הלייב (אותה אפיזודה)", async () => {
+    const T = 1_700_000_000_000;
+    const live = {
+      players: [{ name: "אבי", buyin: 100, cashout: "" }],
+      pendingApprovals: [{ name: "דן", amount: 100, at: T }],
+      pendingEpisodeKey: "ep-1",
+      pendingRemindCount: 3,
+    };
+    h.row = { id: 7, slug: "g1", live, config: { botOn: true } };
+    const now = T + PENDING_REMIND_MS;
+    const reminded = { live, legs: { group: true, dm: false } };
+    const out = await writeReminderStamp(getAdminSupabase(), 7, reminded, now, {
+      sent: true,
+      episode: { key: "ep-1", count: 2 },
+    });
+    expect(out.written).toBe(true);
+    const patch = h.writes.find((w) => w.live?.pendingEpisodeKey === "ep-1");
+    expect(patch).toBeTruthy();
+    expect(patch.live.pendingRemindCount).toBe(3);
   });
 });

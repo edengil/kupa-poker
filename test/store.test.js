@@ -220,4 +220,43 @@ describe("store durability and ordering", () => {
     await store.flush();
     expect(localStorage.getItem("poker:pending:in-flight")).toBeNull();
   });
+
+  it("does not resurrect a server-suspended live on flush (watchdog resurrection guard)", async () => {
+    const api = client();
+    api.read.mockResolvedValue({
+      data: {
+        data: { sessions: [], suspendedLive: { players: [{ name: "אבי", buyin: 100 }], startedAt: 4242, suspendedAt: 9000 } },
+        config: { botOn: false },
+        live: null,
+        updated_at: "t1",
+      },
+      error: null,
+    });
+    const store = makeSupabaseStore(api, "suspended");
+    await store.set(LIVE_KEY, JSON.stringify({ players: [{ name: "אבי", buyin: 100 }], startedAt: 4242 }));
+    expect(await store.flush()).toBe(true);
+    /* הלייב לא נכתב חזרה לשרת בכלל — והמטמון המקומי נוקה לאימוץ המושעה */
+    expect(api.update).not.toHaveBeenCalled();
+    expect(store.hasPending()).toBe(false);
+    expect(await store.get(LIVE_KEY)).toBe("");
+  });
+
+  it("still writes a local live whose startedAt differs from the suspended one (new game)", async () => {
+    const api = client();
+    api.read.mockResolvedValue({
+      data: {
+        data: { sessions: [], suspendedLive: { players: [{ name: "אבי", buyin: 100 }], startedAt: 4242, suspendedAt: 9000 } },
+        config: { botOn: false },
+        live: null,
+        updated_at: "t1",
+      },
+      error: null,
+    });
+    const store = makeSupabaseStore(api, "suspended-new");
+    await store.set(LIVE_KEY, JSON.stringify({ players: [{ name: "דן", buyin: 100 }], startedAt: 5555 }));
+    expect(await store.flush()).toBe(true);
+    expect(api.update).toHaveBeenCalledWith({
+      live: { players: [{ name: "דן", buyin: 100 }], startedAt: 5555 },
+    });
+  });
 });

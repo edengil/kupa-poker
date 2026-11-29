@@ -47,14 +47,17 @@ export async function GET(request) {
       .single();
     if (error || !row) return NextResponse.json({ ok: true, skipped: "no group" });
     if (!row.config?.botOn) return NextResponse.json({ ok: true, skipped: "bot off" });
-    /* מפסק מכסה (גל Whapi 1): מכסה מתה החודש — דילוג שקט לגמרי:
-       בלי ניסיון שליחה, בלי reportError, בלי מייל. */
-    if (isQuotaBreakerOpen(row.config)) return NextResponse.json({ ok: true, skipped: "quota dead" });
 
-    /* כלב־שמירה (גל Whapi 2): רוכב על הקצב של הנתיב הזה. רץ לפני
-       התזכורות — משחק שהושעה בריצה הזו לא מקבל שום תזכורת, והלולאה
-       לעולם לא יורה על משחק מושעה (הלייב שלו כבר null). ההתראה אינה
-       מגודרת במפסק: ניסיון אחד לפרק, והחסד נמדד מהניסיון גם בכשל. */
+    /* כלב־שמירה (גל Whapi 2): רוכב על הקצב של הנתיב הזה, ורץ מעל שער
+       המפסק (סבב תיקוני שער): לפי הכרעת התוכנית, אם התראת ה־WhatsApp
+       לא נשלחת (מכסה מתה) ההשעיה עדיין מתבצעת, כשהחסד נמדד מניסיון
+       ההתראה — שער מפסק לפני הכלב היה מרעיב אותו ומשאיר משחק תלוי
+       לנצח. הסדר: שער botOn (הכלב לא רץ כשהבוט כבוי) → tick של הכלב
+       → שער המפסק → התזכורות. משחק שהושעה בריצה הזו לא מקבל שום
+       תזכורת, והלולאה לעולם לא יורה על משחק מושעה (הלייב שלו כבר
+       null). ניסיון ההתראה עובר דרך trackWaSend/recordWaSend, כך
+       שמצב המפסק נשאר עקבי, וכשל מכסה בהתראה לא מייצר מייל נוסף —
+       דדופ מייל הפרק של גל 1 מכסה אותו (פרק שכבר פתוח לא תובע מייל). */
     const wd = await runWatchdog({
       supabase,
       row,
@@ -67,6 +70,17 @@ export async function GET(request) {
     });
     if (wd.action === "suspended") {
       return NextResponse.json({ ok: true, watchdog: "suspended", reminded: null });
+    }
+
+    /* מפסק מכסה (גל Whapi 1): מכסה מתה החודש — התזכורות מדלגות בשקט
+       לגמרי: בלי ניסיון שליחה, בלי reportError, בלי מייל. השער כאן,
+       אחרי הכלב — לא לפניו (ראו ההערה למעלה). */
+    if (isQuotaBreakerOpen(row.config)) {
+      return NextResponse.json({
+        ok: true,
+        skipped: "quota dead",
+        ...(wd.action === "alert" ? { watchdog: "alerted" } : {}),
+      });
     }
 
     const live = row.live || null;

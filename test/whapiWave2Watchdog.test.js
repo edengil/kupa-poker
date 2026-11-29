@@ -40,6 +40,21 @@ describe("liveActivityFingerprint", () => {
     const c = gameLive({ players: [{ name: "אבי", buyin: 150, cashout: "" }] });
     expect(liveActivityFingerprint(c)).not.toBe(liveActivityFingerprint(a));
   });
+
+  it("editedAt לבדו אינו פעילות (פתיחה/אימוץ פסיביים); עריכת תוכן אמיתית כן", () => {
+    const a = gameLive({ editedAt: 1000 });
+    /* אפליקציה שנפתחה/אימצה וכתבה editedAt מחדש — אותה טביעה בדיוק */
+    expect(liveActivityFingerprint(gameLive({ editedAt: 999999 }))).toBe(
+      liveActivityFingerprint(a)
+    );
+    expect(liveActivityFingerprint(gameLive())).toBe(liveActivityFingerprint(a));
+    /* עריכת משתמש אמיתית משנה שדות תוכן — הטביעה משתנה */
+    const edited = gameLive({
+      editedAt: 999999,
+      players: [{ name: "אבי", buyin: 100, cashout: "500" }],
+    });
+    expect(liveActivityFingerprint(edited)).not.toBe(liveActivityFingerprint(a));
+  });
 });
 
 describe("decideWatchdog — מסע בזמן", () => {
@@ -104,9 +119,10 @@ describe("decideWatchdog — מסע בזמן", () => {
 });
 
 /* --- runWatchdog מול CAS ממוקק --- */
-const cas = vi.hoisted(() => ({ row: null, patches: [] }));
+const cas = vi.hoisted(() => ({ row: null, patches: [], failWrites: false }));
 vi.mock("@/lib/groupCas", () => ({
   updateGroupCas: async (_sb, _id, build) => {
+    if (cas.failWrites) return { ok: false, conflict: true, attempts: 3 };
     const patch = await build(structuredClone(cas.row));
     if (!patch) return { ok: true, skipped: true };
     cas.patches.push(patch);
@@ -119,6 +135,7 @@ describe("runWatchdog", () => {
   beforeEach(() => {
     cas.patches = [];
     cas.row = null;
+    cas.failWrites = false;
   });
   const fakeSb = (rpcImpl) => ({ rpc: rpcImpl || (async () => ({ data: "snap-1", error: null })) });
 
@@ -206,6 +223,90 @@ describe("runWatchdog", () => {
     });
     expect(out.action).toBe("suspend-aborted");
     expect(cas.patches).toHaveLength(0);
+  });
+
+  it("מרוץ באותו משחק: פעילות בין ההחלטה ל־CAS מבטלת את ההשעיה (בדיקת טביעה חוזרת ב־CAS)", async () => {
+    const live = gameLive();
+    const row = {
+      id: 7,
+      live,
+      data: {},
+      config: {
+        botOn: true,
+        watchdog: {
+          fingerprint: liveActivityFingerprint(live),
+          lastActivityAt: T0,
+          alertAt: T0 + 6 * H,
+          alertCount: 1,
+        },
+      },
+    };
+    /* אותו startedAt, אותם שחקנים — אבל קנייה נוספת נרשמה בינתיים */
+    cas.row = {
+      ...row,
+      live: gameLive({ players: [{ name: "אבי", buyin: 200, cashout: "" }] }),
+    };
+    const out = await runWatchdog({
+      supabase: fakeSb(),
+      row,
+      now: T0 + 6 * H + WATCHDOG_GRACE_MS,
+      sendAlert: async () => {},
+    });
+    expect(out.action).toBe("suspend-aborted");
+    expect(cas.patches).toHaveLength(0);
+  });
+
+  it("התראה כפולה: ה־config הטרי כבר נושא alertAt — כתיבת מצב ההתראה מתבטלת", async () => {
+    const live = gameLive();
+    const baseWd = {
+      fingerprint: liveActivityFingerprint(live),
+      lastActivityAt: T0,
+      alertAt: null,
+      alertCount: 0,
+    };
+    const row = { id: 8, live, config: { botOn: true, watchdog: baseWd }, data: {} };
+    /* tick קודם כבר חתם alertAt על השורה הטרייה — ה־tick הזה החליט
+       "alert" מצילום ישן, וה־CAS של החתימה חייב להתבטל. */
+    cas.row = {
+      ...row,
+      config: {
+        botOn: true,
+        watchdog: { ...baseWd, alertAt: T0 + 6 * H, alertCount: 1 },
+      },
+    };
+    const out = await runWatchdog({
+      supabase: fakeSb(),
+      row,
+      now: T0 + 6 * H,
+      sendAlert: async () => {},
+    });
+    expect(out.action).toBe("alert");
+    expect(out.written).toBe(false);
+    expect(cas.patches.find((p) => p.config?.watchdog)).toBeUndefined();
+  });
+
+  it("חתימת מצב שנכשלת שוב ושוב: גיבוי הזיכרון מונע התראה חוזרת בכל tick", async () => {
+    cas.failWrites = true;
+    const row = { id: 99, live: gameLive(), config: { botOn: true }, data: {} };
+    cas.row = row;
+    const sendAlert = vi.fn(async () => {});
+    const first = await runWatchdog({
+      supabase: fakeSb(),
+      row,
+      now: T0 + 6 * H,
+      sendAlert,
+    });
+    expect(first).toMatchObject({ action: "alert", sent: true, written: false });
+    /* שתי דקות אחר כך, המצב במסד עדיין בלי alertAt (החתימה נכשלה) —
+       בלי הגיבוי ההתראה הייתה נשלחת שוב. */
+    const second = await runWatchdog({
+      supabase: fakeSb(),
+      row,
+      now: T0 + 6 * H + 2 * M,
+      sendAlert,
+    });
+    expect(second).toMatchObject({ action: "alert", deduped: true });
+    expect(sendAlert).toHaveBeenCalledTimes(1);
   });
 });
 

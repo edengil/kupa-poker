@@ -563,7 +563,7 @@ export function LiveTab({
             ♠ שחקנים: {(suspendedLive.players || []).map((p) => p.name).join(", ") || "—"}
           </div>
           <div style={{ marginBottom: 4 }}>
-            💰 קופה: {fmt(r2((suspendedLive.players || []).reduce((s, p) => s + (+p.buyin || 0), 0)))}₪
+            💰 סך כניסות: {fmt(r2((suspendedLive.players || []).reduce((s, p) => s + (+p.buyin || 0), 0)))}₪
             {Array.isArray(suspendedLive.pendingApprovals) && suspendedLive.pendingApprovals.length > 0
               ? ` · ⏳ ממתינים לאישור: ${suspendedLive.pendingApprovals.map((p) => p.name).join(", ")}`
               : ""}
