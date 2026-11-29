@@ -241,6 +241,59 @@ describe("store durability and ordering", () => {
     expect(await store.get(LIVE_KEY)).toBe("");
   });
 
+  it("lets the resumeSuspended pair through: restored live (original startedAt) + data clearing suspendedLive in the same flush", async () => {
+    const api = client();
+    api.read.mockResolvedValue({
+      data: {
+        data: { sessions: [], suspendedLive: { players: [{ name: "אבי", buyin: 100 }], startedAt: 4242, suspendedAt: 9000 } },
+        config: { botOn: false },
+        live: null,
+        updated_at: "t1",
+      },
+      error: null,
+    });
+    const store = makeSupabaseStore(api, "suspended-resume");
+    /* זוג הכתיבות האמיתי של resumeSuspended({restartClock:false}) ב־LiveTab:
+       applyLiveBlob מחזיר את הבלוב עם ה־startedAt המקורי ללייב, ו־commit
+       כותב את ה־db עם suspendedLive: null — שניהם באותו flush. */
+    await store.set(LIVE_KEY, JSON.stringify({ players: [{ name: "אבי", buyin: 100 }], startedAt: 4242 }));
+    await store.set(DB_KEY, JSON.stringify({ sessions: [], suspendedLive: null }));
+    expect(await store.flush()).toBe(true);
+    /* הלייב כן נכתב, וכתיבת ה־data נושאת את החריץ המנוקה */
+    expect(api.update).toHaveBeenCalledTimes(1);
+    const patch = api.update.mock.calls[0][0];
+    expect(patch.live).toEqual({ players: [{ name: "אבי", buyin: 100 }], startedAt: 4242 });
+    expect(Object.prototype.hasOwnProperty.call(patch.data, "suspendedLive")).toBe(true);
+    expect(patch.data.suspendedLive).toBeNull();
+    expect(store.hasPending()).toBe(false);
+  });
+
+  it("still blocks a stale live flushed with unrelated data that does not touch suspendedLive", async () => {
+    const api = client();
+    api.read.mockResolvedValue({
+      data: {
+        data: { sessions: [], suspendedLive: { players: [{ name: "אבי", buyin: 100 }], startedAt: 4242, suspendedAt: 9000 } },
+        config: { botOn: false },
+        live: null,
+        updated_at: "t1",
+      },
+      error: null,
+    });
+    const store = makeSupabaseStore(api, "suspended-stale-with-data");
+    await store.set(LIVE_KEY, JSON.stringify({ players: [{ name: "אבי", buyin: 100 }], startedAt: 4242 }));
+    await store.set(DB_KEY, JSON.stringify({ sessions: [] }));
+    expect(await store.flush()).toBe(true);
+    expect(api.update).toHaveBeenCalledTimes(1);
+    const patch = api.update.mock.calls[0][0];
+    expect(patch.live).toBeUndefined();
+    /* ה־data נכתב, והחריץ המרוחק נשמר במיזוג (לא נוקה) */
+    expect(patch.data.suspendedLive).toEqual({
+      players: [{ name: "אבי", buyin: 100 }],
+      startedAt: 4242,
+      suspendedAt: 9000,
+    });
+  });
+
   it("still writes a local live whose startedAt differs from the suspended one (new game)", async () => {
     const api = client();
     api.read.mockResolvedValue({
