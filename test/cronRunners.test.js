@@ -144,8 +144,9 @@ function groupRow({ data, config } = {}) {
     id: "group-1",
     slug: "kupa",
     data: data ?? { sessions: [openNight()], roster: ["קובי סעדה", "אופיר סנה"], aliases: {} },
-    /* גל Whapi 2 (D1): מריצי הבוקר־שאחרי רצים רק כשהבוט דולק — ברירת
-       המחדל של הפיקסצ'ר היא בוט דולק, ובדיקות ה"כבוי" קובעות במפורש. */
+    /* גל Whapi 2 (D1): תזכורות התשלום רצות רק כשהבוט דולק; דוחות
+       התקופה פטורים מהשער מאז הכרעת 2.12. ברירת המחדל של הפיקסצ'ר
+       היא בוט דולק, ובדיקות ה"כבוי" קובעות במפורש. */
     config: config ?? { botOn: true },
   };
 }
@@ -372,12 +373,38 @@ describe("runPeriodReports (אמיתי)", () => {
     expect(h.sendToGroup).not.toHaveBeenCalled();
   });
 
-  /* גל Whapi 2 (D1 + מעקב גל 1 #6): שער botOn ישיר על המריץ */
-  it("בוט כבוי — דילוג שקט bot off, בלי שליחה", async () => {
-    h.row = groupRow({ config: { botOn: false } });
+  /* הכרעת עדן 2.12 (תיקון חלקי ל־D1 מגל Whapi 2): דוחות התקופה פטורים
+     משער botOn — נשלחים וחותמים גם כשהבוט כבוי. */
+  it("בוט כבוי — דוח החודש הקודם עדיין נשלח וחותם", async () => {
+    const night = prevMonthNight();
+    const monthlyKey = `m:${night.y}-${String(night.mo).padStart(2, "0")}`;
+    const { dueReports } = await import("../lib/summary.js");
+    const sentReports = Object.fromEntries(
+      dueReports(jerusalemNow())
+        .filter((d) => d.key !== monthlyKey)
+        .map((d) => [d.key, true])
+    );
+    h.row = groupRow({
+      data: { sessions: [night], roster: ["קובי סעדה", "אופיר סנה"], aliases: {} },
+      config: { botOn: false, sentReports },
+    });
     const out = await runPeriodReports();
-    expect(out).toMatchObject({ ok: true, skipped: "bot off", results: [] });
+    expect(out.ok).toBe(true);
+    expect(out.skipped).toBeUndefined();
+    const sentResult = out.results.find((r) => r.sent);
+    expect(sentResult?.key).toBe(monthlyKey);
+    expect(h.sendToGroup).toHaveBeenCalledTimes(1);
+    const stamp = h.casPatches.at(-1)?.config?.sentReports;
+    expect(stamp?.[monthlyKey]).toBe(true);
+  });
+
+  /* הפטור הוא רק משער botOn — שער המפסק נשאר במלואו גם לדוחות. */
+  it("בוט כבוי + מפסק פתוח — עדיין דילוג quota dead, בלי שליחה ובלי חותמת", async () => {
+    h.row = groupRow({ config: { botOn: false, waQuotaDeadAt: Date.now() } });
+    const out = await runPeriodReports();
+    expect(out).toMatchObject({ ok: true, skipped: "quota dead", results: [] });
     expect(out.due.length).toBeGreaterThan(0);
     expect(h.sendToGroup).not.toHaveBeenCalled();
+    expect(h.casPatches).toHaveLength(0);
   });
 });
