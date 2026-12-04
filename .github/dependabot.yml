@@ -7,3 +7,15 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    ignore:
+      # TypeScript — גרסאות major מוחזקות ידנית עד ש־typescript-eslint
+      # יתמוך בהן: נכון ל־4.12.2026 הגרסה העדכנית (8.74.0) וגם ה־canary
+      # מכריזות peer של typescript ‏<6.1.0, ובדיקת מעבדה (3.12.2026)
+      # הראתה ש־npm run lint קורס מול TypeScript 7 — לכן PR #19 נסגר.
+      # מעקב במעלה הזרם:
+      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      # פתיחה מחדש: כש־typescript-eslint יפרסם טווח peer שכולל את גרסת
+      # ה־TypeScript היעד — להסיר את החסימה הזו ולשדרג בשני צעדים
+      # (typescript-eslint קודם, TypeScript אחריו), עם lint נקי במעבדה.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
