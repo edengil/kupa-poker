@@ -6,14 +6,17 @@ import { checkNightBalance } from "../lib/poker/nightBalance.js";
 import { applyCommands } from "../lib/whatsapp.js";
 
 /* ============================================================================
-   תיקון 11.11 — «טיפ הוא רישום בלבד» + החזרת ג'יטוני הטיפ לספירת האיזון.
-   פיקסצ'ר שחזור חובה של ערב 9.11 (אומת מול ייצור ומול צילום סיכום הבוט):
-   סיכום הבוט החי נתן מייקי ₪475 ואורן ₪110, אבל בסגירה באפליקציה בדיקת
-   האיזון ראתה פער −99 ג'יטונים (יציאות 2,894 מול 2,993 שהונפקו) כי 108
-   ג'יטוני הטיפ לא יושבים ביציאה של אף שחקן — והקיצוץ היחסי הוריד מהזוכים
-   ₪50: אורן נרשמה 101 (יציאה 402) ומייקי 434 (יציאה 968).
-   כאן: אותן יציאות אמיתיות + אותם טיפים ⇒ אין אזהרת ג'יטונים, אין קיצוץ,
-   והסכומים המלאים נשמרים.
+   «טיפ הוא רישום בלבד» — פיקסצ'ר שחזור של ערב 9.11, בשני חלקים:
+   (א) רישום־בלבד (בתוקף מאז 11.11 וללא שינוי): tipsGiven והיומן נשמרים
+   על הערב, וטיפ לעולם לא משנה cashout של אף שחקן.
+   (ב) ספירת האיזון (כלל 6.12, מבטל את החזרת הטיפים של 11.11): עדן הבהיר
+   שהמחלק הוא אחד השחקנים וג'יטוני הטיפ חוזרים בתוך ספירת היציאה שלו —
+   לכן הטיפים כבר בתוך היציאות, ואסור להוסיף אותם בחזרה לפער. באותו
+   פיקסצ'ר 9.11 (יציאות 2,894 מול 2,993 שחולקו, 108 ג'יטוני טיפ רשומים)
+   הפער הוא −99 ג'יטונים = חוסר אמיתי של ₪50 (מעוגל), והוא מתחלק
+   מהזוכים יחסית: אורן 110→101 (יציאה 420→402) ומייקי 475→434
+   (יציאה 1050→968). נתוני הערב השמור עצמו לא משתנים — הפיקסצ'ר רק
+   מריץ את מנוע הסגירה על אותם מספרים תחת הכלל החדש.
    ============================================================================ */
 
 const NAMES = [
@@ -68,7 +71,7 @@ function withOwnerConfirm(fn) {
 }
 
 describe("פיקסצ'ר 9.11 — המספרים עצמם", () => {
-  it("הג'יטונים שהונפקו 2,993, היציאות 2,894, הטיפים 108", () => {
+  it("חולקו 2,993, היציאות 2,894, הטיפים 108 — והפער −99 בלי החזרת טיפים", () => {
     const players = nightPlayers();
     const potChips = players.reduce((s, p) => s + playerChips(p, CPS), 0);
     const cashSumChips = players.reduce((s, p) => s + (+p.cashout || 0), 0);
@@ -76,10 +79,9 @@ describe("פיקסצ'ר 9.11 — המספרים עצמם", () => {
     expect(potChips).toBe(2993);
     expect(cashSumChips).toBe(2894);
     expect(tipsChips).toBe(108);
-    // הפער האמיתי חיובי: 2894 + 108 − 2993 = ‎+9 — עודף קטן, לא חוסר:
-    // אין deductChipsShortage ואין אזהרת־חוסר. (האזהרה הגנרית של
-    // checkNightBalance נורית על כל פער מעל 0.005 — גם עודף — וזו
-    // התנהגות קיימת מלפני התיקון; ההחלטה בשמירה מונעת רק מהחוסר.)
+    // הפער הוא יציאות מול חולקו בלבד: 2894 − 2993 = ‎−99 ג'יטונים
+    // (−49.5₪) — חוסר אמיתי. הטיפים כבר בתוך היציאות (כלל 6.12);
+    // בהנחת 11.11 הישנה הם הוחזרו לספירה והפער הוצג +9 בטעות.
     const check = checkNightBalance({
       entries: players.map((p) => ({
         amount: r2(+p.cashout / CPS - p.buyin),
@@ -87,16 +89,15 @@ describe("פיקסצ'ר 9.11 — המספרים עצמם", () => {
       })),
       cashSumChips,
       potChips,
-      tipsChips,
       cps: CPS,
     });
-    expect(check.chipsGap).toBe(9);
-    expect(check.chipsGapShekels).toBe(4.5);
+    expect(check.chipsGap).toBe(-99);
+    expect(check.chipsGapShekels).toBe(-49.5);
   });
 });
 
-describe("פיקסצ'ר 9.11 — buildNightRecord לא מקצץ", () => {
-  it("אורן ₪110 ומייקי ₪475 מלאים, בלי אזהרת ג'יטונים ובלי שום קיצוץ", () => {
+describe("פיקסצ'ר 9.11 — buildNightRecord מחלק את החוסר מהזוכים (כלל 6.12)", () => {
+  it("החוסר ₪50 מתחלק יחסית: אורן 110→101 ומייקי 475→434; הטיפים נשמרים כרישום", () => {
     const players = nightPlayers();
     const potChips = players.reduce((s, p) => s + playerChips(p, CPS), 0);
     const cashSumChips = players.reduce((s, p) => s + (+p.cashout || 0), 0);
@@ -122,15 +123,19 @@ describe("פיקסצ'ר 9.11 — buildNightRecord לא מקצץ", () => {
     );
     expect(built.status).toBe("ok");
     const byName = Object.fromEntries(built.rec.entries.map((e) => [e.name, e]));
-    expect(byName["אורן גיל"]).toMatchObject({ amount: 110, chips: 420 });
-    expect(byName["מייקי"]).toMatchObject({ amount: 475, chips: 1050 });
-    // אף שחקן לא קוצץ: כל סכום הוא הנטו הגולמי של היציאה הנספרת
+    // הזוכים היחידים סופגים יחד ₪50, יחסית לזכייה (9 + 41)
+    expect(byName["אורן גיל"]).toMatchObject({ amount: 101, chips: 402 });
+    expect(byName["מייקי"]).toMatchObject({ amount: 434, chips: 968 });
+    // שאר השחקנים לא נוגעים, וכל סכום עקבי עם הג'יטונים הסופיים
     for (const e of built.rec.entries) {
       expect(e.amount).toBe(r2(e.chips / CPS - e.buyin));
     }
+    // הטיפים נשארים רישום על הרשומות — סטטיסטיקה בלבד, לא חלק מהפער
+    expect(byName["מייקי"].tipsGiven).toBe(27);
+    expect(byName["אורן גיל"].tipsGiven).toBe(18);
   });
 
-  it("חוסר אמיתי מתחת לטיפים עדיין מתריע ומתחלק מהזוכים כמו היום", () => {
+  it("חוסר אמיתי מתחלק מהזוכים במלואו — טיפים רשומים לא מקטינים אותו", () => {
     const players = [
       {
         name: "עדן גיל",
@@ -151,7 +156,8 @@ describe("פיקסצ'ר 9.11 — buildNightRecord לא מקצץ", () => {
     const cashSumChips = players.reduce((s, p) => s + (+p.cashout || 0), 0);
     expect(potChips).toBe(380);
     expect(cashSumChips).toBe(350);
-    // פער: 350 + 10 טיפים − 380 = ‎−20 ג'יטונים = ‎−₪10 — חוסר אמיתי
+    // פער: 350 − 380 = ‎−30 ג'יטונים = ‎−₪15 — חוסר אמיתי במלואו;
+    // 10 ג'יטוני הטיפ של קובי כבר בתוך היציאות ולא מקטינים אותו
     const built = withOwnerConfirm(() =>
       buildNightRecord({
         players,
@@ -174,8 +180,8 @@ describe("פיקסצ'ר 9.11 — buildNightRecord לא מקצץ", () => {
     );
     expect(built.status).toBe("ok");
     const byName = Object.fromEntries(built.rec.entries.map((e) => [e.name, e]));
-    // הזוכה היחיד סופג את ה־₪10: 250→230 ג'יטונים, ‎+25→+15₪
-    expect(byName["עדן גיל"]).toMatchObject({ amount: 15, chips: 230 });
+    // הזוכה היחיד סופג את ה־₪15: 250→220 ג'יטונים, ‎+25→+10₪
+    expect(byName["עדן גיל"]).toMatchObject({ amount: 10, chips: 220 });
     expect(byName["קובי סעדה"]).toMatchObject({ amount: -50, chips: 100 });
   });
 });
