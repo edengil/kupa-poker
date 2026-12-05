@@ -19,6 +19,8 @@ import {
   maxPayable,
 } from "@/lib/manualSettlement";
 import { POT_SINK_NAME, RESIDUAL_SINK_NAME } from "@/lib/nightShare";
+import { savedSettlement, settlementBasis } from "@/lib/savedSettlement";
+import { ceil5 } from "@/lib/settlement";
 import {
   buildSettlementInviteText,
   resolveBrowserInviteUrl,
@@ -50,15 +52,23 @@ export function LiveSettlementBuilder({
   dateLabel,
   potAmount = 0,
   initialShortfall = null,
+  edenName = "",
+  unit5Era = false,
 }) {
+  /* עידן־הקופה (unit5Era): העורך חייב לחשב בדיוק כמו ה־resolver ששומר את
+     התוכנית (savedSettlement) — יתרות מעוגלות לחמישיות, הצעות ממנוע
+     החמישיות, וסכום ידני מעוגל למעלה (§8). כשהעורך חישב במודל הישן
+     (settle בלי עיגול), התקרה שהוא הציע (179) נדחתה בשמירה (175) והכפתור
+     נראה מת (באג 6.12.2026). במסלול לגאסי — ההתנהגות הקודמת בדיוק. */
+  const potEra = unit5Era;
   // ערב קופה (מודל 25.10): יתרות הפתיחה כוללות את כיור הקופה, וחוסר
   // המימון (זכיות + קופה − חובות) הוא ה"חוסר" שהעורך מחלק בין המרוויחים.
   const rawOpening = useMemo(
     () =>
-      potAmount > 0
+      potEra
         ? openingBalancesWithPot(players, cps, potAmount, POT_SINK_NAME)
         : openingBalances(players, cps),
-    [players, cps, potAmount]
+    [players, cps, potAmount, potEra]
   );
   const winnerNames = useMemo(
     () =>
@@ -82,6 +92,16 @@ export function LiveSettlementBuilder({
   const opening = useMemo(
     () => {
       const shortfallMap = shortfallKey ? JSON.parse(shortfallKey) : undefined;
+      if (potEra) {
+        /* אותן יתרות התחלה של ה־resolver בדיוק (unit5) — תקרות העורך
+           (maxPayable/applyManualPayment) עומדות מול אותן התחייבויות
+           שהשמירה אוכפת, לא מול מודל מקביל. */
+        return editorBalancesWithPot(players, cps, potAmount, POT_SINK_NAME, {
+          preferCreditors: prefer,
+          shortfallMap,
+          unit5: true,
+        });
+      }
       if (potAmount > 0) {
         return editorBalancesWithPot(players, cps, potAmount, POT_SINK_NAME, {
           preferCreditors: prefer,
@@ -98,10 +118,10 @@ export function LiveSettlementBuilder({
       }
       return base;
     },
-    [players, cps, prefer, potAmount, shortfallKey]
+    [players, cps, prefer, potAmount, shortfallKey, potEra]
   );
 
-  const [balances, setBalances] = useState(opening.balances);
+  const [stateBalances, setBalances] = useState(opening.balances);
   const [manualPayments, setManualPayments] = useState(initialPayments);
   const [fromName, setFromName] = useState("");
   const [toName, setToName] = useState("");
@@ -150,22 +170,43 @@ export function LiveSettlementBuilder({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferKey, players, cps, opening.shortfall]);
 
+  /* עידן־קופה: היתרות השוטפות וההצעות נגזרות מה־resolver עצמו
+     (savedSettlement על אותן כניסות שהעורך של הערב השמור שומר איתן) —
+     מה שהעורך מציג הוא בדיוק מה שיישמר: עיגול חמישיות, קיצוץ ביחידות־5,
+     רגל קופה floor5 ושארית לעדן. בכשל ולידציה של ה־resolver (manualError)
+     נופלים חזרה ליתרות המקומיות ומציגים את השגיאה ליד הרשימה. */
+  const derived = useMemo(() => {
+    if (!potEra) return null;
+    return savedSettlement(
+      players,
+      cps,
+      {
+        basis: settlementBasis(players, cps),
+        manualPayments,
+        preferCreditors: prefer,
+        shortfall: shortfallKey ? JSON.parse(shortfallKey) : {},
+      },
+      { potAmount, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
+    );
+  }, [potEra, players, cps, manualPayments, prefer, shortfallKey, potAmount, edenName]);
+  const balances =
+    potEra && derived && !derived.manualError ? derived.balances : stateBalances;
+
   const debtors = debtorsOf(balances);
   const creditors = creditorsOf(balances);
-  const remaining = useMemo(
-    () =>
-      settleFromBalances(balances, cps, {
-        preferCreditors: potAmount > 0 ? [POT_SINK_NAME, ...prefer] : prefer,
-      }),
-    [balances, cps, prefer, potAmount]
-  );
+  const remaining = useMemo(() => {
+    if (potEra && derived && !derived.manualError) return derived.remaining;
+    return settleFromBalances(balances, cps, {
+      preferCreditors: potAmount > 0 ? [POT_SINK_NAME, ...prefer] : prefer,
+    });
+  }, [potEra, derived, balances, cps, prefer, potAmount]);
   const settlementText = useMemo(
     () =>
       buildManualSettlementText({
         manualPayments,
         // הקופה פרטית למנהל — שורות הכיור לא יוצאות לטקסט החלוקה.
         remaining:
-          potAmount > 0
+          potEra
             ? {
                 ...remaining,
                 transfers: (remaining.transfers || []).filter(
@@ -175,7 +216,7 @@ export function LiveSettlementBuilder({
             : remaining,
         now: endedAt || openedAt,
       }),
-    [manualPayments, remaining, endedAt, openedAt, potAmount]
+    [manualPayments, remaining, endedAt, openedAt, potEra]
   );
 
   const inviteUrl = resolveBrowserInviteUrl(inviteSlug, sessionId);
@@ -234,14 +275,17 @@ export function LiveSettlementBuilder({
   const addPayment = () => {
     setErr("");
     try {
+      /* עידן־קופה: הסכום מתעגל למעלה לכפולת־5 כבר בעורך (§8) — אותו ערך
+         שהשמירה תאכוף, כדי שהמוצג, הנרשם והנשמר יהיו אותו מספר. */
+      const amt = potEra ? ceil5(+amount) : Math.round(+amount);
       const next = applyManualPayment(balances, {
         from: fromName,
         to: toName,
-        amount: +amount,
+        amount: amt,
       });
       const payments = [
         ...manualPayments,
-        { from: fromName, to: toName, amount: Math.round(+amount), id: crypto.randomUUID() },
+        { from: fromName, to: toName, amount: amt, id: crypto.randomUUID() },
       ];
       onChange?.(payments, { preferCreditors: prefer });
       setBalances(next);
@@ -275,6 +319,44 @@ export function LiveSettlementBuilder({
       return;
     }
     setManualPayments(kept);
+    setBalances(next);
+    setErr("");
+  };
+
+  /* עריכת סכום של העברה ידנית רשומה (בקשת עדן 6.12): הרשימה נבנית מחדש
+     עם הסכום החדש, עוברת ולידציית שידור־חוזר מלאה מיתרות ההתחלה ואת שער
+     השמירה (כולל נעילת העברות מסומנות) — ורק אז מתעדכנת. תשלום זוגי
+     (fromSplit) לא נערך כאן: סכומו הוא סכום חלקיו. */
+  const [editNonce, setEditNonce] = useState(0);
+  const editManualPayment = (payment, rawValue) => {
+    const parsed = Math.round(+String(rawValue ?? "").replace(/\D/g, ""));
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setErr("הסכום חייב להיות מספר שלם וחיובי.");
+      setEditNonce((n) => n + 1);
+      return;
+    }
+    const amt = potEra ? ceil5(parsed) : parsed;
+    if (amt === payment.amount) return;
+    const candidate = manualPayments.map((p) =>
+      p.id === payment.id ? { ...p, amount: amt } : p
+    );
+    let next = { ...opening.balances };
+    try {
+      for (const p of candidate) next = applyManualPayment(next, p);
+    } catch (e) {
+      setErr(e.message || "לא ניתן לעדכן את ההעברה");
+      setEditNonce((n) => n + 1);
+      return;
+    }
+    try {
+      onChange?.(candidate, { preferCreditors: prefer });
+    } catch (e) {
+      /* שער שמירה חסם (למשל נעילת העברה מסומנת) — לא מעדכנים מצב מקומי */
+      setErr(e.message || "לא ניתן לשמור את החלוקה");
+      setEditNonce((n) => n + 1);
+      return;
+    }
+    setManualPayments(candidate);
     setBalances(next);
     setErr("");
   };
@@ -518,6 +600,14 @@ export function LiveSettlementBuilder({
           </div>
         )}
 
+        {/* שגיאת רישום/עריכה מוצגת צמוד לטופס ולרשימה — לא רק בתחתית
+            המודל, שם היא נבלעה מחוץ למסך והכפתור נראה מת (באג 6.12). */}
+        {(err || derived?.manualError) && (
+          <p role="alert" style={{ color: C.loss, fontSize: 13, margin: "0 0 14px" }}>
+            {err || derived.manualError.message}
+          </p>
+        )}
+
         {manualPayments.length > 0 && (
           <div style={{ marginBottom: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -540,10 +630,39 @@ export function LiveSettlementBuilder({
             <ul style={{ margin: "6px 0 0", paddingInlineStart: 18, lineHeight: 1.7, fontSize: 13 }}>
               {manualPayments.map((p) => (
                 <li key={p.id}>
-                  {p.from} → {p.to} · {p.amount}₪
+                  {p.from} → {p.to} ·{" "}
+                  {p.fromSplit ? (
+                    <>{p.amount}₪</>
+                  ) : (
+                    <input
+                      key={`${p.id}:${p.amount}:${editNonce}`}
+                      defaultValue={p.amount}
+                      inputMode="numeric"
+                      aria-label={`סכום העברה ${p.from} אל ${p.to}`}
+                      data-testid="manual-payment-amount"
+                      onBlur={(e) => editManualPayment(p, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      style={{
+                        width: 72,
+                        padding: "2px 8px",
+                        borderRadius: 8,
+                        border: `1px solid ${C.line}`,
+                        background: C.feltDeep,
+                        color: C.cream,
+                        fontFamily: "inherit",
+                        fontSize: 13,
+                      }}
+                    />
+                  )}
+                  {!p.fromSplit && <>₪</>}
                 </li>
               ))}
             </ul>
+            <div style={{ fontSize: 11, color: C.dim, marginTop: 4 }}>
+              אפשר לשנות סכום של העברה רשומה — הקלידו סכום חדש בשדה והיתרות יתעדכנו.
+            </div>
           </div>
         )}
 

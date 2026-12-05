@@ -66,6 +66,8 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
       initialPreferCreditors={saved.preferCreditors}
       initialShortfall={saved.shortfall}
       potAmount={potAmount}
+      edenName={edenNameIn(session)}
+      unit5Era={!legacy}
       notice={notice.text}
       onSendUpdate={
         settlementVersion > 1
