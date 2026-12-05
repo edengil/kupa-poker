@@ -19,10 +19,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("web-push", () => ({
-  default: {
-    setVapidDetails: () => {},
-    sendNotification: vi.fn(async () => ({})),
-  },
+  setVapidDetails: () => {},
+  sendNotification: vi.fn(async () => ({})),
 }));
 vi.mock("@/lib/supabaseAdmin", () => ({
   getAdminSupabase: () => ({
