@@ -301,8 +301,9 @@ export default function OwnerApp({ hosts } = {}) {
     }
   }, [supabase]);
 
-  /* שליחה לקבוצה עם טוקן סשן — אמין יותר מעוגיות בלבד במובייל/PWA. */
-  const sendToWhatsAppGroup = useCallback(async (text) => {
+  /* שליחה לקבוצה עם טוקן סשן — אמין יותר מעוגיות בלבד במובייל/PWA.
+     mentionAll=true רק להזמנת ערב מתוכנן — השרת מוסיף אזכור־כולם. */
+  const sendToWhatsAppGroup = useCallback(async (text, { mentionAll = false } = {}) => {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) throw new Error("לא מחובר — התחבר מחדש ונסה שוב");
@@ -312,7 +313,7 @@ export default function OwnerApp({ hosts } = {}) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify(mentionAll ? { text, mentionAll: true } : { text }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -343,7 +344,7 @@ export default function OwnerApp({ hosts } = {}) {
     const text = buildPlanInviteText(plan, { isUpdate, baseUrl: base, slug });
     track("evening_planned", { is_update: !!isUpdate });
     try {
-      await sendToWhatsAppGroup(text);
+      await sendToWhatsAppGroup(text, { mentionAll: true });
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
       err.inviteText = text;

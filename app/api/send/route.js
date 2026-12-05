@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { updateGroupCas } from "@/lib/groupCas";
-import { sendToGroup } from "@/lib/whatsapp";
+import { sendToGroup, sendToGroupMentionAll } from "@/lib/whatsapp";
 import { recordWaSend } from "@/lib/wa/healthServer";
 import { reportError } from "@/lib/monitor";
 import { classifyWhapiSendFailure } from "@/lib/whapiErrors";
@@ -115,8 +115,13 @@ export async function POST(request) {
   const { group, supabase } = auth;
 
   let text;
+  let mentionAll = false;
   try {
-    ({ text } = await request.json());
+    const parsed = await request.json();
+    text = parsed?.text;
+    /* רק הזמנת הערב המתוכנן מבקשת אזכור־כולם (מהלקוח); כל שאר
+       השליחות מהאפליקציה יוצאות רגיל, בלי אזכור. */
+    mentionAll = parsed?.mentionAll === true;
   } catch {
     return NextResponse.json({ error: "בקשה לא תקינה", code: "bad_json" }, { status: 400 });
   }
@@ -147,7 +152,9 @@ export async function POST(request) {
 
   try {
     const body = text.trim();
-    const sent = await sendToGroup(body, { token, groupId });
+    const sent = mentionAll
+      ? await sendToGroupMentionAll(body, { token, groupId })
+      : await sendToGroup(body, { token, groupId });
     await recordWaSend({ groupId: group.id, ok: true, where: "send/manual", quotaChat: "group" });
     if (isNightShareText(body)) {
       try {
