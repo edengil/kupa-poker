@@ -2,15 +2,17 @@
 
 import { AlertTriangle, CheckCircle2 } from "../icons";
 import { C } from "@/lib/poker/colors";
-import { fmtGap } from "@/lib/poker/format";
 import { r2 } from "@/lib/poker/helpers";
 import { brassCta, brassCtaMuted } from "@/lib/poker/festive";
 import { labelAction } from "@/lib/liveActionLog";
 
-/** מאזן יציאות, סיום הערב, ויומן הביטולים לפני החלוקה. */
+/** מאזן יציאות, סיום הערב, ויומן הביטולים לפני החלוקה.
+ *  השוואת הג'יטונים היא חולקו מול חזרו בלבד (עדן, 6.12): potChips הוא
+ *  סך הג'יטונים שחולקו לשחקנים (95 לכל קניית ₪50 כשהקופה דלוקה), בלי
+ *  שום קשר לקופת החיסכון או לטיפים — הטיפים בתוך היציאות, והקופה היא
+ *  שורת כסף נפרדת. חריגה לכאן או לכאן היא עניין של ספירה, לא של הקופה. */
 export function LiveDistributionPanel({
   anyCash,
-  netSum,
   cashSumChips,
   potChips,
   cps,
@@ -20,6 +22,8 @@ export function LiveDistributionPanel({
   onUndo,
   onCancelGame,
 }) {
+  const chipsDiff = cashSumChips - potChips;
+  const diffShekels = Math.abs(r2(chipsDiff / cps)).toLocaleString("en-US");
   return (
     <>
       {anyCash && (
@@ -27,7 +31,7 @@ export function LiveDistributionPanel({
           style={{
             marginTop: 10,
             background: C.card,
-            border: `1px solid ${netSum === 0 && cashSumChips === potChips ? C.line : C.brass}`,
+            border: `1px solid ${chipsDiff === 0 ? C.line : C.brass}`,
             borderRadius: 12,
             padding: 13,
             fontSize: 13.5,
@@ -40,11 +44,11 @@ export function LiveDistributionPanel({
               marginBottom: 6,
             }}
           >
-            <span style={{ color: C.dim }}>יצא (ג&apos;יטונים)</span>
+            <span style={{ color: C.dim }}>ג&apos;יטונים — יצא / חולק</span>
             <b
               style={{
                 fontVariantNumeric: "tabular-nums",
-                color: cashSumChips === potChips ? C.cream : C.brass,
+                color: chipsDiff === 0 ? C.cream : C.brass,
               }}
             >
               {cashSumChips} / {potChips}
@@ -55,20 +59,20 @@ export function LiveDistributionPanel({
               display: "flex",
               alignItems: "center",
               gap: 7,
-              color: netSum === 0 && cashSumChips === potChips ? C.win : C.brass,
+              color: chipsDiff === 0 ? C.win : C.brass,
               fontWeight: 600,
             }}
           >
-            {netSum === 0 && cashSumChips === potChips ? (
+            {chipsDiff === 0 ? (
               <CheckCircle2 size={16} />
             ) : (
               <AlertTriangle size={16} />
             )}
-            {cashSumChips !== potChips
-              ? `הג'יטונים לא תואמים לקופה — פער ${fmtGap(r2((cashSumChips - potChips) / cps))}₪`
-              : netSum === 0
-                ? "מאוזן"
-                : `פער ${fmtGap(netSum)}₪`}
+            {chipsDiff === 0
+              ? "מאוזן — כל הג'יטונים שחולקו חזרו"
+              : chipsDiff > 0
+                ? `חזרו ${chipsDiff} ג'יטונים יותר ממה שחולקו — פער פלוס ${diffShekels}₪ · בדקו ריבאי שלא נרשם או ספירת יציאה`
+                : `חסרים ${-chipsDiff} ג'יטונים מהחלוקה — פער חוסר ${diffShekels}₪`}
           </div>
         </div>
       )}

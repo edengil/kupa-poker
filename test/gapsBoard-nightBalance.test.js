@@ -157,9 +157,10 @@ describe("nightBalance", () => {
     expect(c.warnings.some((w) => w.includes("ג'יטונים"))).toBe(true);
   });
 
-  it("tip chips are added back to the count — not a shortage (ערב 9.11)", () => {
-    // יציאות 2,894 מול 2,993 שהונפקו, ו־108 ג'יטוני טיפ: הפער האמיתי +9
-    // — עודף, לא חוסר: שום קיצוץ לא נובע ממנו (decided in buildNightRecord).
+  it("tip chips are NOT added back — the gap is exits vs distributed (ערב 9.11, כלל 6.12)", () => {
+    // יציאות 2,894 מול 2,993 שחולקו. הטיפים של הערב (108 ג'יטונים) כבר
+    // בתוך היציאות הנספרות של המחלקים — אסור להוסיף אותם שוב: הפער
+    // הוא −99 ג'יטונים, חוסר אמיתי (בהנחת 11.11 הישנה יצא +9 בטעות).
     const c = checkNightBalance({
       entries: [
         { amount: 110 },
@@ -168,14 +169,15 @@ describe("nightBalance", () => {
       ],
       cashSumChips: 2894,
       potChips: 2993,
-      tipsChips: 108,
       cps: 2,
     });
-    expect(c.chipsGap).toBe(9);
-    expect(c.chipsGapShekels).toBe(4.5);
+    expect(c.chipsGap).toBe(-99);
+    expect(c.chipsGapShekels).toBe(-49.5);
+    expect(c.warnings.some((w) => w.includes("ג'יטונים"))).toBe(true);
   });
 
-  it("tips exactly cover the missing chips — no gap at all", () => {
+  it("recorded tips do not cover missing chips — they are already inside the exits", () => {
+    // 92 יציאות מול 100 שחולקו; 8 ג'יטוני טיפ רשומים לא משנים כלום
     const c = checkNightBalance({
       entries: [
         { amount: 10 },
@@ -183,14 +185,15 @@ describe("nightBalance", () => {
       ],
       cashSumChips: 92,
       potChips: 100,
-      tipsChips: 8,
       cps: 2,
     });
-    expect(c.chipsGap).toBe(0);
-    expect(c.warnings.some((w) => w.includes("ג'יטונים"))).toBe(false);
+    expect(c.chipsGap).toBe(-8);
+    expect(c.chipsGapShekels).toBe(-4);
+    expect(c.warnings.some((w) => w.includes("ג'יטונים"))).toBe(true);
   });
 
-  it("a real shortage below the tips still warns", () => {
+  it("a shortage is measured in full, not net of tips", () => {
+    // 180 יציאות מול 200 שחולקו; 15 ג'יטוני טיפ רשומים לא מקטינים את החוסר
     const c = checkNightBalance({
       entries: [
         { amount: 10 },
@@ -198,16 +201,15 @@ describe("nightBalance", () => {
       ],
       cashSumChips: 180,
       potChips: 200,
-      tipsChips: 15,
       cps: 2,
     });
     expect(c.ok).toBe(false);
-    expect(c.chipsGap).toBe(-5);
-    expect(c.chipsGapShekels).toBe(-2.5);
+    expect(c.chipsGap).toBe(-20);
+    expect(c.chipsGapShekels).toBe(-10);
     expect(c.warnings.some((w) => w.includes("ג'יטונים"))).toBe(true);
   });
 
-  it("tipsChips omitted behaves exactly as before (default 0)", () => {
+  it("plain chips gap — exits vs distributed", () => {
     const c = checkNightBalance({
       entries: [
         { amount: 10 },
