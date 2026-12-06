@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { C } from "@/lib/poker/colors";
 import { r2 } from "@/lib/poker/helpers";
 import { fmtGap } from "@/lib/poker/format";
-import { potOverview } from "@/lib/paymentTracking";
+import { potOverview, edenMoneyOverview } from "@/lib/paymentTracking";
 import { withActual, withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
 import { flushStore } from "@/lib/store";
 
@@ -12,9 +12,12 @@ import { flushStore } from "@/lib/store";
  * דשבורד קופת חיסכון — אדמין בלבד (מודל 25.10).
  * לכל ערב שני מספרים נפרדים: "רשום" — ה־5% הרשמי (session.savingsPot),
  * שנשמר תמיד במלואו וניתן לעריכה; ו"בפועל" — כמה מזומן באמת נשמר
- * (session.savingsPotActual, ברירת מחדל = הרשום, ניתן לעריכה).
+ * (session.savingsPotActual; בערבים חדשים נכתב בשמירה כברירת מחדל
+ * floor5 של הרשום — הכרעת עדן 6.12.2026 — וניתן לעריכה).
  * היתרה הראשית היא ה"בפועל". פער הערב (חוסר/עודף במאזן) מוצג כשורה
  * נפרדת ולעולם לא מתקזז מול הקופה.
+ * בראש הדשבורד סטטיסטיקת הכסף של עדן (edenMoneyOverview): הרווח שלו
+ * בפועל (נטו + שאריות) מופרד לחלוטין מכספי הקופה שהוא מחזיק.
  */
 export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit = null }) {
   const [editingId, setEditingId] = useState(null);
@@ -23,6 +26,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
   const [actualValue, setActualValue] = useState("");
 
   const overview = useMemo(() => potOverview(db), [db]);
+  const money = useMemo(() => edenMoneyOverview(db), [db]);
   if (!isAdmin) return null;
 
   const savePot = async (sessionId) => {
@@ -195,20 +199,57 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* סטטיסטיקת הכסף של עדן (6.12.2026): הרווח שלו בפועל — מופרד
+          לחלוטין מכספי הקופה שמתחתיו. כספי קופה לעולם לא נספרים כרווח. */}
+      <div style={{ fontSize: 16, fontWeight: 800, color: C.brass }}>
+        💼 הכסף שלי — בנפרד מכספי הקופה
+      </div>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {stat("הרווחתי בפועל (סה״כ)", money.profit, "נטו מהערבים + שאריות שהתממשו · לא כולל כספי קופה", true)}
+      </div>
+
+      {money.months.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {money.months.map((m) => (
+            <div
+              key={m.month}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                fontSize: 13,
+                color: C.dim,
+                padding: "2px 2px",
+              }}
+            >
+              <span>
+                חודש {m.month.slice(5)}/{m.month.slice(0, 4)} · {m.nights} ערבים
+              </span>
+              <b style={{ color: C.cream, fontVariantNumeric: "tabular-nums" }}>{m.profit}₪</b>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div style={{ fontSize: 16, fontWeight: 800, color: C.brass }}>
         💰 קופת חיסכון — דשבורד מנהל
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {stat("יתרה בפועל", overview.balance, "המזומן שבקופה — היתרה הראשית", true)}
+        {stat("הופקד סה״כ", overview.totalActual, "מההפקדות בפועל בלבד")}
+        {stat("נרשם סה״כ", overview.totalRecorded, "ה־5% הרשמי מכל הערבים")}
         {stat("נמשך", overview.withdrawn)}
       </div>
 
       <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>
         הקופה היא ה־5% מהקניות של כל ערב (הסכום ה&quot;רשום&quot;) — היא נשמרת תמיד
-        במלואה. &quot;בפועל&quot; הוא כמה מזומן באמת נשמר; אם נשמר סכום אחר, עורכים
-        אותו כאן. פער של ערב (חוסר או עודף במאזן) מוצג בנפרד ולעולם לא יורד
-        מהקופה — חוסר מתחלק בין המרוויחים בחלוקת ההעברות.
+        במלואה. &quot;בפועל&quot; הוא כמה מזומן באמת נשמר (ברירת מחדל: הרשום מעוגל
+        למטה לכפולת־5); אם נשמר סכום אחר, עורכים אותו כאן. ההפרש בין הרשום
+        לבפועל הוא שארית שלך, לא כסף של הקופה. פער של ערב (חוסר או עודף
+        במאזן) מוצג בנפרד ולעולם לא יורד מהקופה — חוסר מתחלק בין המרוויחים
+        בחלוקת ההעברות.
       </div>
 
       {overview.evenings.length === 0 ? (

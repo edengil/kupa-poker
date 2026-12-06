@@ -5,7 +5,7 @@ import { SavedSettlementEditor } from "./SavedSettlementEditor";
 import { SendSettlementLink } from "./SendSettlementLink";
 import { C } from "@/lib/poker/colors";
 import { festiveCardSoft, festiveGlow, sectionEyebrow } from "@/lib/poker/festive";
-import { settlementTextForSession, potActualFor, edenNameIn } from "@/lib/nightShare";
+import { settlementTextForSession, potActualFor, potRecordedFor, edenNameIn } from "@/lib/nightShare";
 import { isSettlementApproved, isAmountsApproved } from "@/lib/settlementApproval";
 import { paymentPlan, markTransfer, markReceipt, markPotPaid } from "@/lib/paymentTracking";
 import { withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
@@ -39,7 +39,9 @@ import { StatusChip } from "./ui";
    התוכנית (ה"בפועל" אם נערך — R3); הכיתוב מראה רשום/בפועל. */
 function PotRow({ session, potTransfer, potPaid, busy, markPot, editingPot, setEditingPot, potValue, setPotValue, savePot }) {
   if (!potTransfer) return null;
-  const pot = r2(Number(session.savingsPot) || 0);
+  /* הרשום דרך potRecordedFor (לא השדה הגולמי): ערב עם savings5 ורשומות
+     אך בלי שדה שמור מציג את ה־5% המחושב, ובשער POT_START כמו בכל מקום. */
+  const pot = potRecordedFor(session);
   const potActual = potActualFor(session);
   return (
     <label
