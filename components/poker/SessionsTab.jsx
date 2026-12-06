@@ -427,7 +427,12 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                           style={{ width: 20, height: 20, accentColor: C.win }}
                         />
                         <span style={{ flex: 1 }}>
-                          {row.from} אל <b>קופת חיסכון</b>
+                          {row.from} אל <b>{row.to}</b>
+                          {row.to !== "קופת חיסכון" && (
+                            <span style={{ color: C.dim, fontSize: 11.5, marginInlineStart: 6 }}>
+                              (לקופת החיסכון)
+                            </span>
+                          )}
                           <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
                             (רשום: {potRecordedFor(s)}₪
                             {potActualFor(s) !== potRecordedFor(s) ? ` · בפועל ${potActualFor(s)}₪` : ""})

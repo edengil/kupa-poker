@@ -121,8 +121,10 @@ describe("ערב 5.12 — חשבונאות הג'יטונים והטיפים (כ�
     // סכום הנטו של הערב: יציאות ₪1,615 מול קניות ₪1,650
     const netSum = built.rec.entries.reduce((s, e) => s + e.amount, 0);
     expect(netSum).toBe(-35);
-    // הקופה נרשמת כקו נפרד (₪82.5 מחושב → 83 מאושר), לא חלק מהפער
-    expect(built.rec.savingsPot).toBe(83);
+    // הקופה נרשמת כקו נפרד, לא חלק מהפער: הרשום = המחושב המדויק 82.5,
+    // והבפועל = floor5 שלו = 80 (הכרעת עדן 6.12.2026; עד אז הרשום היה 83)
+    expect(built.rec.savingsPot).toBe(82.5);
+    expect(built.rec.savingsPotActual).toBe(80);
     // הטיפים נשמרים על הרשומות כרישום בלבד
     const byName = Object.fromEntries(built.rec.entries.map((e) => [e.name, e]));
     expect(byName["איציק תפילין"].tipsGiven).toBe(17);

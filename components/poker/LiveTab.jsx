@@ -735,7 +735,7 @@ export function LiveTab({
             >
               <div style={{ fontWeight: 700, marginBottom: 4 }}>🏦 קופת חיסכון מהערב — לאישורך</div>
               <div style={{ color: C.dim, fontSize: 12.5, marginBottom: 8 }}>
-                מחושב אוטומטית: {Math.round(savingsPot)}₪ (5% מהקניות). אם השדה ריק — יישמר המחושב.
+                מחושב אוטומטית: {savingsPot}₪ (5% מהקניות) · יישמר בפועל {effectivePot(savingsPot, "")}₪ — עיגול למטה לכפולת־5. אם השדה ריק — יישמר הבפועל הזה.
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <input
@@ -743,7 +743,7 @@ export function LiveTab({
                   min="0"
                   value={potDraft}
                   onChange={(e) => setPotDraft(e.target.value)}
-                  placeholder={String(Math.round(savingsPot))}
+                  placeholder={String(effectivePot(savingsPot, ""))}
                   aria-label="סכום קופה מאושר לערב"
                   style={{ ...inputStyle, width: 110 }}
                 />
@@ -763,13 +763,13 @@ export function LiveTab({
                       fontFamily: "inherit",
                     }}
                   >
-                    אפס למחושב
+                    אפס לברירת המחדל
                   </button>
                 )}
               </div>
               {potDraft.trim() !== "" && (
                 <div style={{ fontSize: 12.5, color: C.brass, marginTop: 6 }}>
-                  יישמר: {effectivePot(savingsPot, potDraft)}₪
+                  יישמר בפועל: {effectivePot(savingsPot, potDraft)}₪
                 </div>
               )}
             </div>
