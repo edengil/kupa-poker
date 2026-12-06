@@ -1,6 +1,8 @@
-/* R3 (25.10) + איחוד §8 (6.12.2026): סכום הקופה בתוכנית מחושב מול
-   הרשום המלא (potPlanFor) — ה"בפועל" הוא נתון פנקס/הפקדה בלבד ואינו
-   מזין עוד את התוכנית בערב לא־מוקפא; העברת הקופה אינה חלק מהתוכנית
+/* R3 (25.10) + איחוד §8 (6.12.2026) + הפרדת הרגל (6.12.2026, 13:07):
+   בסיס החוסר בתוכנית מחושב מול הרשום המלא (potPlanFor); בערב לא־מוקפא
+   עם «בפועל» ערוך מתחת לרשום, רגל הקופה בתוכנית עוקבת אחרי הבפועל
+   וההפרש מזוכה לעדן בתוכנית (potLegFor) — בערב מוקפא/עם מפה הבפועל
+   נשאר נתון פנקס/הפקדה בלבד. העברת הקופה אינה חלק מהתוכנית
    הקנונית (fingerprint/סימונים/ספירה) וחוזרת רק כ־potTransfer למנהל;
    נתוני צופה לא מכילים סכומי קופה כלל. */
 import { describe, it, expect } from "vitest";
@@ -12,7 +14,7 @@ import {
 } from "../lib/paymentTracking.js";
 import { potOverview } from "../lib/paymentTracking.js";
 import { snapshotForViewer } from "../lib/publicShare.js";
-import { autoShortfallMapForPot, playersFromSession } from "../lib/nightShare.js";
+import { autoShortfallMapForPot, playersFromSession, resolveSettlement } from "../lib/nightShare.js";
 import { settlementBasis } from "../lib/savedSettlement.js";
 
 /* ערב קופה פשוט, cps=2: עדן −280, אורן +100, דן +180; קניות 500 → 5% = 25 */
@@ -39,15 +41,22 @@ describe("R3 — סכום הקופה בתוכנית", () => {
     expect(plan.problems).toEqual([]);
   });
 
-  it("עם savingsPotActual ערוך — התוכנית עדיין מול הרשום המלא (איחוד 6.12; R3 בוטל לערב לא־מוקפא), והפנקס לא משתנה", () => {
+  it("עם savingsPotActual ערוך מתחת לרשום — הרגל עוקבת אחרי הבפועל מיד וההפרש לעדן (הכרעת 13:07, גוברת על R3 לערב לא־מוקפא); בסיס החוסר נשאר הרשום, והפנקס לא משתנה", () => {
     const session = { ...POT_NIGHT, savingsPotActual: 18 };
     const plan = paymentPlan(session);
-    /* הכרעת עדן 6.12.2026: החוסר והרגל מחושבים מול הרשום (25) — רגל
-       הקופה בתוכנית היא 25, לא floor5 של הבפועל. הבפועל (18) נשאר
-       נתון הפנקס והמזומן בלבד; סטיית הפקדה בפועל מהמודל מטופלת דרך
-       מנגנון ההקפאה (withActual + מפה), לא דרך הזנת התוכנית. */
-    expect(plan.potTransfer?.amount).toBe(25);
+    /* הכרעת עדן 6.12.2026 (13:07): בערב לא־מוקפא, עריכת ה«בפועל» למטה
+       מזיזה את רגל הקופה בתוכנית באותו רגע — הרגל היא floor5 של הבפועל
+       (18←15, כמו רגל ההפקדה בענף המפה), בסיס החוסר נשאר הרשום (25)
+       ולכן העברות השחקנים זהות לתוכנית הרשום, וההפרש (25 − 18 = 7,
+       ועוד שבר הבפועל 3 — סה״כ 10) מזוכה לעדן בצפוי: חובו הצפוי קטן
+       מ־280 ל־270. הבפועל נשאר נתון הפנקס והמזומן כמקודם. (בגרסת R3
+       המקורית ואחרי איחוד 12:28 הרגל נשארה 25 עד הקפאה — בוטל ב־13:07.) */
+    expect(plan.potTransfer?.amount).toBe(15);
+    expect(plan.transfers).toEqual(paymentPlan(POT_NIGHT).transfers);
     expect(plan.problems).toEqual([]);
+    expect(plan.potDiff).toBe(7);
+    const edenRow = (resolveSettlement(session).expected || []).find((e) => e.name === "עדן גיל");
+    expect(edenRow?.net).toBe(-270);
     const overview = potOverview({ sessions: [session], savingsWithdrawals: [] });
     expect(overview.totalRecorded).toBe(25);
     expect(overview.totalActual).toBe(18);

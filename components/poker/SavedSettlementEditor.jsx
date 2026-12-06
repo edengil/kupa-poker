@@ -8,6 +8,7 @@ import {
   isLegacySettlement,
   edenNameIn,
   potPlanFor,
+  potLegFor,
   potActualFor,
   POT_SINK_NAME,
 } from "@/lib/nightShare";
@@ -39,9 +40,14 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
   const cps = sessionHasBuyinChips(session) ? session.cps || 2 : 1;
   const legacy = isLegacySettlement(session);
   const potAmount = legacy ? 0 : potPlanFor(session);
+  /* רגל הקופה כשה«בפועל» ערוך מתחת לרשום בערב לא־מוקפא (הכרעת עדן
+     6.12.2026, 13:07) — אותה הזנה כמו ה־resolver, כדי שמה שהעורך מציג
+     הוא בדיוק מה שיישמר. */
+  const potLegAmount = legacy ? undefined : (potLegFor(session) ?? undefined);
   const potDepositAmount = legacy ? 0 : potActualFor(session);
   const saved = savedSettlement(players, cps, session.manualSettlement, {
     potAmount,
+    potLegAmount,
     potDepositAmount,
     potSinkName: POT_SINK_NAME,
     edenName: edenNameIn(session),
@@ -70,6 +76,7 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
       initialRoundingDirs={saved.roundingDirs}
       initialShortfall={saved.shortfall}
       potAmount={potAmount}
+      potLegAmount={potLegAmount}
       potDepositAmount={potDepositAmount}
       edenName={edenNameIn(session)}
       unit5Era={!legacy}

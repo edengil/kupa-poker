@@ -37,7 +37,7 @@ import { StatusChip } from "./ui";
 /* שורת ההפקדה לקופת החיסכון — מנהל בלבד, שורה אחת בלבד (R2): שדה עריכת
    הקופה ("רשום") קשור רק אליה, לא לכל שורה של עדן. הסכום בשורה הוא סכום
    התוכנית (ה"בפועל" אם נערך — R3); הכיתוב מראה רשום/בפועל. */
-function PotRow({ session, potTransfer, potPaid, busy, markPot, editingPot, setEditingPot, potValue, setPotValue, savePot }) {
+function PotRow({ session, potTransfer, potPaid, potDiff, busy, markPot, editingPot, setEditingPot, potValue, setPotValue, savePot }) {
   if (!potTransfer) return null;
   /* הרשום דרך potRecordedFor (לא השדה הגולמי): ערב עם savings5 ורשומות
      אך בלי שדה שמור מציג את ה־5% המחושב, ובשער POT_START כמו בכל מקום. */
@@ -74,6 +74,11 @@ function PotRow({ session, potTransfer, potPaid, busy, markPot, editingPot, setE
         <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
           (רשום: {pot}₪{potActual !== pot ? ` · בפועל ${potActual}₪` : ""})
         </span>
+        {potDiff > 0 && (
+          <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
+            הפרש קופה אליך: +{potDiff}₪
+          </span>
+        )}
         {!editingPot && (
           <button
             type="button"
@@ -242,7 +247,7 @@ export function LastSettlementCard({
   /* אישור סכומים נפרד: בלעדיו צופה רואה מי־מעביר־למי בלי סכומים. */
   const amountsVisible = isAdmin || isAmountsApproved(card.session);
 
-  const { session, isLatest, text, transfers, potTransfer, potPaid, problems } = card;
+  const { session, isLatest, text, transfers, potTransfer, potPaid, potDiff, problems } = card;
   const dateLabel = `${session.d}.${session.mo}.${session.y}`;
   const heading = isLatest ? `חלוקה · ערב אחרון · ${dateLabel}` : `חלוקה · ערב ${dateLabel}`;
   const expanded = !collapsible || open;
@@ -660,6 +665,7 @@ export function LastSettlementCard({
             session={session}
             potTransfer={potTransfer}
             potPaid={potPaid}
+            potDiff={potDiff}
             busy={busy}
             markPot={markPot}
             editingPot={editingPot}

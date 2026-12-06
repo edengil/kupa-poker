@@ -52,6 +52,7 @@ export function LiveSettlementBuilder({
   sessionId,
   dateLabel,
   potAmount = 0,
+  potLegAmount = null,
   potDepositAmount = null,
   initialShortfall = null,
   edenName = "",
@@ -216,9 +217,9 @@ export function LiveSettlementBuilder({
         roundingDirs: dirs,
         shortfall: shortfallKey ? JSON.parse(shortfallKey) : {},
       },
-      { potAmount, potDepositAmount: potDepositAmount ?? undefined, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
+      { potAmount, potLegAmount: potLegAmount ?? undefined, potDepositAmount: potDepositAmount ?? undefined, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
     );
-  }, [potEra, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, potDepositAmount, edenName]);
+  }, [potEra, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, potLegAmount, potDepositAmount, edenName]);
   const balances =
     potEra && derived && !derived.manualError ? derived.balances : stateBalances;
 
