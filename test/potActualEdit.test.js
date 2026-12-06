@@ -121,17 +121,19 @@ describe("withActual — פער מנהל/צופה עם חלוקה ידנית ב�
   const viewerOf = (session) =>
     snapshotForViewer({ config: {}, data: { sessions: [session] } }).data.sessions[0];
 
-  it("בלי הקפאה: עריכת בפועל ישירה מזיזה סכומי שחקנים בין מנהל לצופה (הבאג)", () => {
+  it("בלי הקפאה: עריכת בפועל ישירה כבר לא מזיזה סכומי שחקנים בין מנהל לצופה (הבאג נסגר באיחוד 6.12)", () => {
+    /* ממצא 8 המקורי: המנהל חישב מול הבפועל (70) והצופה מול הרשום (93),
+       והסכומים התפצלו. הכרעת עדן 6.12.2026 (איחוד §8) שינתה את הזנת
+       התוכנית לרשום המלא אצל כולם — הבפועל נשאר נתון פנקס/הפקדה בלבד,
+       ולכן ערב לא־מוקפא מחושב זהה אצל מנהל וצופה גם כשהבפועל ערוך.
+       (ההקפאה של withActual עדיין נדרשת לערבים עם מפה/סימונים — שם
+       התוכנית מוגשת מהשמור.) */
     const raw = { ...EMPTY_MAP_SESSION, savingsPotActual: 70 };
     const admin = receivedByPlayer(raw);
     const viewer = receivedByPlayer(viewerOf(raw));
-    expect(admin).not.toEqual(viewer);
-    // מספרי הביקורת המקוריים (309/498/302/486) נמדדו במנוע הישן;
-    // במנוע §8 (עיגול חוסר למעלה לחמישיות) אותם סכומים הם:
-    expect(admin["אורן גיל"]).toBe(310);
-    expect(admin["אופיר סנה"]).toBe(495);
-    expect(viewer["אורן גיל"]).toBe(305);
-    expect(viewer["אופיר סנה"]).toBe(485);
+    expect(admin).toEqual(viewer);
+    expect(admin["אורן גיל"]).toBe(305);
+    expect(admin["אופיר סנה"]).toBe(485);
   });
 
   it("אחרי withActual: מנהל וצופה מקבלים אותם סכומי שחקנים, ושורת הקופה היא הבפועל", () => {

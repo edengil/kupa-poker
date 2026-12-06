@@ -52,6 +52,7 @@ export function LiveSettlementBuilder({
   sessionId,
   dateLabel,
   potAmount = 0,
+  potDepositAmount = null,
   initialShortfall = null,
   edenName = "",
   unit5Era = false,
@@ -105,11 +106,18 @@ export function LiveSettlementBuilder({
   const opening = useMemo(
     () => {
       const shortfallMap = shortfallKey ? JSON.parse(shortfallKey) : undefined;
+      /* הזנת קופה ליתרות העורך (איחוד §8, 6.12.2026): עם מפת חוסר שמורה —
+         ההפקדה בפועל (כמו ענף המפה ב־resolver); בלעדיה — סכום התוכנית
+         (הרשום). ככה תקרות העורך זהות לאלה שהשמירה אוכפת בכל מסלול. */
+      const balancesPot =
+        shortfallMap && Object.keys(shortfallMap).length > 0 && potDepositAmount != null
+          ? potDepositAmount
+          : potAmount;
       if (potEra) {
         /* אותן יתרות התחלה של ה־resolver בדיוק (unit5) — תקרות העורך
            (maxPayable/applyManualPayment) עומדות מול אותן התחייבויות
            שהשמירה אוכפת, לא מול מודל מקביל. */
-        return editorBalancesWithPot(players, cps, potAmount, POT_SINK_NAME, {
+        return editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
           preferCreditors: prefer,
           shortfallMap,
           unit5: true,
@@ -117,7 +125,7 @@ export function LiveSettlementBuilder({
         });
       }
       if (potAmount > 0) {
-        return editorBalancesWithPot(players, cps, potAmount, POT_SINK_NAME, {
+        return editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
           preferCreditors: prefer,
           shortfallMap,
         });
@@ -132,7 +140,7 @@ export function LiveSettlementBuilder({
       }
       return base;
     },
-    [players, cps, prefer, potAmount, shortfallKey, potEra, dirs]
+    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, potEra, dirs]
   );
 
   const [stateBalances, setBalances] = useState(opening.balances);
@@ -208,9 +216,9 @@ export function LiveSettlementBuilder({
         roundingDirs: dirs,
         shortfall: shortfallKey ? JSON.parse(shortfallKey) : {},
       },
-      { potAmount, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
+      { potAmount, potDepositAmount: potDepositAmount ?? undefined, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
     );
-  }, [potEra, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, edenName]);
+  }, [potEra, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, potDepositAmount, edenName]);
   const balances =
     potEra && derived && !derived.manualError ? derived.balances : stateBalances;
 
