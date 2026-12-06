@@ -19,6 +19,11 @@ const night = (id, iso, entries, extra = {}) => ({
   d: Number(iso.slice(8, 10)),
   mo: Number(iso.slice(5, 7)),
   y: Number(iso.slice(0, 4)),
+  /* פיקסצ׳רות הערבים כאן הן ערבים שהמנהל אישר לצפייה ולסכומים (כלל 3) —
+     חלונות האישור קיימים רק אחרי האישורים; שערי האישור נבדקים בנפרד
+     בטסטים שמסירים את השדות במפורש. */
+  settlementApprovedAt: "2026-07-03T00:00:00.000Z",
+  settlementAmountsApprovedAt: "2026-07-03T00:00:00.000Z",
   entries,
   ...extra,
 });
@@ -111,7 +116,14 @@ describe("transfer confirm popup", () => {
     const db = buildSeedDb();
     const viewer = matchViewerToPlayer(db, { full_name: "אופיר" });
     expect(viewer).toBe("אופיר סנה");
-    const prompt = transferConfirmPrompt(db.sessions, viewer);
+    /* ערבי הזריעה קודמים לשערי כלל 3 — מסמנים אותם כמאושרים כדי לבדוק
+       את התנהגות החלון בעולם שאחרי האישורים. */
+    const approvedSessions = db.sessions.map((s) => ({
+      ...s,
+      settlementApprovedAt: "2026-07-27T00:00:00.000Z",
+      settlementAmountsApprovedAt: "2026-07-27T00:00:00.000Z",
+    }));
+    const prompt = transferConfirmPrompt(approvedSessions, viewer);
     expect(prompt).not.toBeNull();
     expect(prompt.session.iso).toBe("2026-07-26");
     expect(prompt.rows.every((row) => row.confirmed === false)).toBe(true);
@@ -122,6 +134,43 @@ describe("transfer confirm popup", () => {
     expect(view.rows.length).toBeGreaterThan(0);
     expect(view.receivedCount).toBe(0);
     expect(view.rows.every((row) => row.received === false)).toBe(true);
+  });
+});
+
+describe("rule 3 gates on confirm prompts and link summary", () => {
+  const unapproved = night("gate", "2026-07-05", [
+    { name: "אופיר", amount: -30 },
+    { name: "קובי", amount: 30 },
+  ]);
+  delete unapproved.settlementApprovedAt;
+  delete unapproved.settlementAmountsApprovedAt;
+
+  it("no prompt at all before the manager approves viewing", () => {
+    expect(transferConfirmPrompt([unapproved], "אופיר")).toBeNull();
+    expect(receiptConfirmPrompt([unapproved], "קובי")).toBeNull();
+  });
+
+  it("viewing approval alone prompts with amounts hidden (amount: null)", () => {
+    const viewingOnly = { ...unapproved, settlementApprovedAt: "2026-07-06T00:00:00.000Z" };
+    const prompt = transferConfirmPrompt([viewingOnly], "אופיר");
+    expect(prompt).not.toBeNull();
+    expect(prompt.rows).toHaveLength(1);
+    expect(prompt.rows[0].amount).toBeNull();
+    const receipt = receiptConfirmPrompt([viewingOnly], "קובי");
+    expect(receipt.rows[0].amount).toBeNull();
+  });
+
+  it("amounts approval restores amounts in prompt rows", () => {
+    const prompt = transferConfirmPrompt([latest], "אופיר");
+    expect(prompt.rows[0].amount).toBe(30);
+  });
+
+  it("link summary hides the outstanding amount without amounts approval", () => {
+    const rows = sessionConfirmations(latest).rows;
+    const masked = settlementLinkSummary(rows, { amountsApproved: false });
+    expect(masked).toContain("נסגרו 0 מתוך 1");
+    expect(masked).not.toContain("₪");
+    expect(settlementLinkSummary(rows)).toContain("נותרו");
   });
 });
 

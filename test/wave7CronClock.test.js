@@ -125,6 +125,8 @@ function openNight() {
     y: 2026,
     cps: 2,
     endedAt: Date.parse("2026-10-30T20:00:00.000Z"),
+    /* מאושר לצפייה (כלל 3) — תזכורות קבוצה יוצאות רק על ערב מאושר. */
+    settlementApprovedAt: "2026-10-31T00:00:00.000Z",
     entries: [
       { name: "קובי סעדה", amount: -100 },
       { name: "אופיר סנה", amount: 100 },

@@ -18,6 +18,9 @@ function session({ id = "s1", iso = "2026-09-14", d = 14, mo = 9, entries, payme
     mo,
     y: 2026,
     cps: 1,
+    /* ברירת המחדל בפיקסצ׳רה: ערב שהמנהל אישר לצפייה (כלל 3) — תזכורת
+       קבוצתית קיימת רק לערבים מאושרים; שער האישור נבדק בטסטים ייעודיים. */
+    settlementApprovedAt: "2026-09-15T00:00:00.000Z",
     entries: entries || [
       { name: "א", amount: -100 },
       { name: "ב", amount: 100 },
@@ -74,6 +77,16 @@ describe("paymentReminderDue", () => {
 
   it("force ignores date but not empty unpaid", () => {
     expect(paymentReminderDue(session(), "2026-01-01", { force: true }).due).toBe(true);
+  });
+
+  it("rule 3 gate: no reminder at all before the manager approves viewing — force does not bypass", () => {
+    const s = session();
+    delete s.settlementApprovedAt;
+    expect(paymentReminderDue(s, "2026-09-15").reason).toBe("settlement not approved");
+    expect(paymentReminderDue(s, "2026-09-15", { force: true }).reason).toBe(
+      "settlement not approved"
+    );
+    expect(sessionsDueForPaymentReminder([s], "2026-09-15")).toEqual([]);
   });
 });
 
@@ -137,6 +150,29 @@ describe("buildPaymentReminderText", () => {
     expect(text).toContain("לא כולם עדיין העבירו");
     expect(text).toContain("נא לאשר בלינק");
     expect(text).not.toMatch(/→/);
+  });
+
+  it("rule 3: named payer lines hide amounts until amounts are approved, show them after", () => {
+    const stats = { א: { medianHours: 5, samples: 3 } };
+    const s = session();
+    const hidden = buildPaymentReminderText(s, unpaidTransfers(s), {
+      siteUrl: "https://example.com",
+      slug: "kupa",
+      paymentStats: stats,
+    });
+    expect(hidden).toContain("• א ← ב");
+    expect(hidden).not.toContain("100₪");
+
+    const approved = {
+      ...s,
+      settlementAmountsApprovedAt: "2026-09-15T01:00:00.000Z",
+    };
+    const shown = buildPaymentReminderText(approved, unpaidTransfers(approved), {
+      siteUrl: "https://example.com",
+      slug: "kupa",
+      paymentStats: stats,
+    });
+    expect(shown).toContain("• א ← ב · 100₪");
   });
 });
 

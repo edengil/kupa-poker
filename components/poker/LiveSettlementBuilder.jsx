@@ -57,6 +57,10 @@ export function LiveSettlementBuilder({
   initialShortfall = null,
   edenName = "",
   unit5Era = false,
+  /* אישורי כלל 3 של הערב השמור — כפתור ה«פירוט מלא» הישן פעיל רק
+     כשהמנהל כבר אישר צפייה וסכומים לערב הזה. */
+  settlementApproved = false,
+  amountsApproved = false,
 }) {
   /* עידן־הקופה (unit5Era): העורך חייב לחשב בדיוק כמו ה־resolver ששומר את
      התוכנית (savedSettlement) — יתרות מעוגלות לחמישיות, הצעות ממנוע
@@ -942,7 +946,12 @@ export function LiveSettlementBuilder({
 
         <button
           type="button"
-          disabled={sending}
+          disabled={sending || !settlementApproved || !amountsApproved}
+          title={
+            settlementApproved && amountsApproved
+              ? undefined
+              : "פירוט מלא לקבוצה — רק אחרי אישור צפייה ואישור סכומים לערב (כלל 3)"
+          }
           onClick={() =>
             send(
               withBotMark(
@@ -961,7 +970,8 @@ export function LiveSettlementBuilder({
             fontFamily: "inherit",
             fontSize: 12,
             textDecoration: "underline",
-            cursor: "pointer",
+            cursor: settlementApproved && amountsApproved ? "pointer" : "not-allowed",
+            opacity: settlementApproved && amountsApproved ? 1 : 0.45,
           }}
         >
           שלח גם פירוט מלא לקבוצה (ישן)

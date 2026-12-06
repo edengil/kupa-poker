@@ -123,7 +123,8 @@ function jerusalemNow() {
 }
 
 function openNight() {
-  /* ערב סגור עם העברה אחת פתוחה: קובי חייב לאופיר 100. */
+  /* ערב סגור עם העברה אחת פתוחה: קובי חייב לאופיר 100.
+     מאושר לצפייה (כלל 3) — תזכורות קבוצה יוצאות רק על ערב מאושר. */
   return {
     id: "night-1",
     iso: "2026-10-30",
@@ -132,6 +133,7 @@ function openNight() {
     y: 2026,
     cps: 2,
     endedAt: T0,
+    settlementApprovedAt: "2026-10-31T00:00:00.000Z",
     entries: [
       { name: "קובי סעדה", amount: -100 },
       { name: "אופיר סנה", amount: 100 },

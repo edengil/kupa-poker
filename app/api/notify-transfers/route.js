@@ -4,6 +4,7 @@ import { getAdminSupabase } from "@/lib/supabaseAdmin";
 import { pushToTargets } from "@/lib/push";
 import { paymentPlan } from "@/lib/paymentTracking";
 import { subscriptionPlayer } from "@/lib/notifications";
+import { isSettlementApproved, isAmountsApproved } from "@/lib/settlementApproval";
 import { reportError } from "@/lib/monitor";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,8 @@ const fmt = (v) => `${Math.round(Math.abs(Number(v) || 0)).toLocaleString("en-US
  * body: { slug, sessionId, action: "settlement" | "paid",
  *         transferIndex?, payerName?, amount?, payeeName? }
  *
- * - settlement: שולח לכל שחקן פוש אישי על ההעברות שלו (למי להעביר / מי יעביר אליו)
+ * - settlement: שולח לכל שחקן פוש אישי רק על העברות שעליו לבצע (כלל 7),
+ *   ורק אחרי אישורי כלל 3 — צפייה, וסכומים להצגת סכום
  * - paid: שחקן אישר תשלום — מתריע למנהל (המשתמש המחובר)
  */
 export async function POST(request) {
@@ -85,6 +87,12 @@ export async function POST(request) {
 
   try {
     if (action === "settlement") {
+      /* שערי כלל 3 (25.11.2026): לפני אישור צפייה של המנהל לא יוצא שום
+         פוש חלוקה לשחקנים; סכומים — רק אחרי אישור סכומים נפרד. */
+      if (!isSettlementApproved(session)) {
+        return NextResponse.json({ ok: true, sent: 0, skipped: "not approved" });
+      }
+      const amountsApproved = isAmountsApproved(session);
       const plan = paymentPlan(session);
       // העברות פנימיות לקופה/לעודף לא נחשפות לשחקנים — הקופה פרטית למנהל.
       const open = plan.transfers.filter(
@@ -92,14 +100,13 @@ export async function POST(request) {
       );
       if (!open.length) return NextResponse.json({ ok: true, sent: 0, skipped: "all paid" });
 
-      // מקבץ לפי שחקן: למי הוא צריך להעביר / מי צריך להעביר אליו
+      /* כלל 7 המתוקן (25.11.2026): שחקן מותרע רק על העברות שעליו לבצע
+         בעצמו — לא על כסף שמגיע אליו — ובלי הסכום אלא אם אושרו סכומים. */
       const perPlayer = new Map();
       for (const t of open) {
         const idx = plan.transfers.indexOf(t);
-        if (!perPlayer.has(t.from)) perPlayer.set(t.from, { pay: [], receive: [] });
-        if (!perPlayer.has(t.to)) perPlayer.set(t.to, { pay: [], receive: [] });
+        if (!perPlayer.has(t.from)) perPlayer.set(t.from, { pay: [] });
         perPlayer.get(t.from).pay.push({ to: t.to, amount: t.amount, index: idx });
-        perPlayer.get(t.to).receive.push({ from: t.from, amount: t.amount, index: idx });
       }
 
       let sent = 0;
@@ -112,12 +119,12 @@ export async function POST(request) {
         if (!subsByPlayer.has(player)) subsByPlayer.set(player, []);
         subsByPlayer.get(player).push(s);
       }
-      for (const [name, { pay, receive }] of perPlayer) {
+      for (const [name, { pay }] of perPlayer) {
         const playerSubs = subsByPlayer.get(name);
         if (!playerSubs?.length) continue;
-        const lines = [];
-        for (const p of pay) lines.push(`אתה מעביר ${fmt(p.amount)} ל־${p.to}`);
-        for (const r of receive) lines.push(`${r.from} מעביר אליך ${fmt(r.amount)}`);
+        const lines = pay.map((p) =>
+          amountsApproved ? `אתה מעביר ${fmt(p.amount)} ל־${p.to}` : `יש לך העברה ל־${p.to}`
+        );
         const res = await pushToTargets(playerSubs, {
           title: "🃏 החלוקה מוכנה — קופה פוקר",
           body: lines.join("\n"),

@@ -15,15 +15,16 @@ describe("settlementInvite", () => {
     );
   });
 
-  it("invite text has link and no transfer verbs", () => {
+  it("invite text has link and no transfer verbs — and no pot line at all", () => {
     const text = buildSettlementInviteText({
-      pot: 500,
       dateLabel: "14.9",
       siteUrl: "https://example.com",
       slug: "kupa",
       tipText: "💸 טיפים הערב\nא · כל הכבוד",
     });
-    expect(text).toContain("קופה 500₪");
+    /* אין שורת «קופה» בהזמנת קבוצה: קופת החיסכון פרטית למנהל, והמילה
+       דו־משמעית — הבונה לא מקבל פרמטר קופה בכלל. */
+    expect(text).not.toContain("קופה");
     expect(text).toContain("החלוקה אושרה");
     expect(text).toContain("https://example.com/g/kupa");
     expect(text).toContain("💸 טיפים הערב");
