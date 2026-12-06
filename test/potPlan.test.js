@@ -1,6 +1,8 @@
-/* R3+R4: סכום הקופה בתוכנית הוא ה"בפועל" אם נערך; העברת הקופה אינה חלק
-   מהתוכנית הקנונית (fingerprint/סימונים/ספירה) וחוזרת רק כ־potTransfer
-   למנהל; נתוני צופה לא מכילים סכומי קופה כלל. */
+/* R3 (25.10) + איחוד §8 (6.12.2026): סכום הקופה בתוכנית מחושב מול
+   הרשום המלא (potPlanFor) — ה"בפועל" הוא נתון פנקס/הפקדה בלבד ואינו
+   מזין עוד את התוכנית בערב לא־מוקפא; העברת הקופה אינה חלק מהתוכנית
+   הקנונית (fingerprint/סימונים/ספירה) וחוזרת רק כ־potTransfer למנהל;
+   נתוני צופה לא מכילים סכומי קופה כלל. */
 import { describe, it, expect } from "vitest";
 import {
   paymentPlan,
@@ -37,12 +39,14 @@ describe("R3 — סכום הקופה בתוכנית", () => {
     expect(plan.problems).toEqual([]);
   });
 
-  it("עם savingsPotActual — ההעברה לקופה היא הבפועל מעוגל למטה לחמישיות (§8), והפנקס לא משתנה", () => {
+  it("עם savingsPotActual ערוך — התוכנית עדיין מול הרשום המלא (איחוד 6.12; R3 בוטל לערב לא־מוקפא), והפנקס לא משתנה", () => {
     const session = { ...POT_NIGHT, savingsPotActual: 18 };
     const plan = paymentPlan(session);
-    /* §8.9: רגל הקופה = floor5(18) = 15; ההפרש 3 הוא עודף שיורי נסתר
-       לעדן. הפנקס עדיין רושם את המלא (18 בפועל / 25 רשום). */
-    expect(plan.potTransfer?.amount).toBe(15);
+    /* הכרעת עדן 6.12.2026: החוסר והרגל מחושבים מול הרשום (25) — רגל
+       הקופה בתוכנית היא 25, לא floor5 של הבפועל. הבפועל (18) נשאר
+       נתון הפנקס והמזומן בלבד; סטיית הפקדה בפועל מהמודל מטופלת דרך
+       מנגנון ההקפאה (withActual + מפה), לא דרך הזנת התוכנית. */
+    expect(plan.potTransfer?.amount).toBe(25);
     expect(plan.problems).toEqual([]);
     const overview = potOverview({ sessions: [session], savingsWithdrawals: [] });
     expect(overview.totalRecorded).toBe(25);

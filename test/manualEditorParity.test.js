@@ -93,11 +93,19 @@ describe("שוויון עורך ↔ resolver (ערב 5.12)", () => {
     }
   });
 
-  it("אחרי 4 ההעברות: ירין נותר 175 (לא 179) ודור חייב 200 — בשני המודלים", () => {
+  /* עדכון מספרים (איחוד §8, 6.12.2026): זכאות ירין בפתיחה היא 245 —
+     חיתוך 15 של מנוע החמישיות האחד, כמו במסלול האוטומטי על אותם
+     נתונים בדיוק (settleWithPot בהזנת 83: עדן 55, ירין 245). המספרים
+     הקודמים (פתיחה 240, נותר 175) נגזרו מחלוקת־ה־settle הישנה של
+     יתרות העורך, שסטתה מהמנוע: על אותו ערב המסלול הידני הישן נתן
+     סופית עדן 60 וירין 240 מול 55/245 של האוטומטי (נמדד על העץ של
+     1b8c7c3). האיחוד ביטל את הסטייה — העורך, ה־resolver והאוטומטי
+     חולקים כעת אותה חלוקה, ולכן הנותר של ירין אחרי 4 ההעברות הוא 180. */
+  it("אחרי 4 ההעברות: ירין נותר 180 (לא 179) ודור חייב 200 — בשני המודלים", () => {
     const resolver = resolverSaved(FOUR);
-    expect(resolver.balances["ירין מלאך"]).toBe(175);
+    expect(resolver.balances["ירין מלאך"]).toBe(180);
     expect(resolver.balances["דור לירז"]).toBe(-200);
-    expect(maxPayable(resolver.balances, "דור לירז", "ירין מלאך")).toBe(175);
+    expect(maxPayable(resolver.balances, "דור לירז", "ירין מלאך")).toBe(180);
   });
 
   it("רגרסיית הכפתור: הסכום שהעורך ממלא (maxPayable) תמיד עובר את ולידציית השמירה", () => {
@@ -110,18 +118,27 @@ describe("שוויון עורך ↔ resolver (ערב 5.12)", () => {
       { preferCreditors: PREFER, shortfall: {}, ...resolverOpts }
     );
     expect(recorded.manualPayments).toHaveLength(5);
-    expect(recorded.manualPayments[4].amount).toBe(175);
+    expect(recorded.manualPayments[4].amount).toBe(180);
   });
 
-  it("הסכום הישן של העורך (179) נדחה בשמירה — זה מה ששבר את הכפתור", () => {
+  it("סכום מעבר לזכאות (185) נדחה בשמירה עם התקרה הנכונה — ו־179 מתעגל ל־180 ונקלט (§8)", () => {
     expect(() =>
       recordManualPayments(
         PLAYERS,
         2,
-        [...FOUR, { from: "דור לירז", to: "ירין מלאך", amount: 179 }],
+        [...FOUR, { from: "דור לירז", to: "ירין מלאך", amount: 185 }],
         { preferCreditors: PREFER, shortfall: {}, ...resolverOpts }
       )
-    ).toThrow(/175/);
+    ).toThrow(/180/);
+    /* 179 היה "הסכום השבור" של המודל הישן; תחת המודל האחד הוא פשוט
+       סכום לא־עגול שמתעגל למעלה לזכאות המדויקת (180) ונקלט. */
+    const recorded = recordManualPayments(
+      PLAYERS,
+      2,
+      [...FOUR, { from: "דור לירז", to: "ירין מלאך", amount: 179 }],
+      { preferCreditors: PREFER, shortfall: {}, ...resolverOpts }
+    );
+    expect(recorded.manualPayments[4].amount).toBe(180);
   });
 
   it("כל העברות ההצעה של ה־resolver הן כפולות־5, כולל פיצולי זוג ושאריות", () => {
@@ -152,7 +169,7 @@ describe("עריכת סכום של העברה רשומה — ולידציית ש
   it("הקטנת אורן→ירין 65→60 חוקית ומגדילה את יתרת ירין בהתאם", () => {
     const edited = FOUR.map((p) => (p.id === "m2" ? { ...p, amount: 60 } : p));
     const next = replay(edited);
-    expect(next["ירין מלאך"]).toBe(180);
+    expect(next["ירין מלאך"]).toBe(185);
   });
 
   it("הגדלת דן→קובי מעבר לזכאות נדחית בשידור־החוזר", () => {
@@ -162,7 +179,7 @@ describe("עריכת סכום של העברה רשומה — ולידציית ש
 });
 
 describe("רינדור העורך על נתוני 5.12", () => {
-  it("מציג נותר 175 לירין, הצעות כפולות־5 בלבד, ושדות עריכה לסכומים רשומים", () => {
+  it("מציג נותר 180 לירין, הצעות כפולות־5 בלבד, ושדות עריכה לסכומים רשומים", () => {
     const html = renderToString(
       React.createElement(LiveSettlementBuilder, {
         players: PLAYERS,
@@ -179,10 +196,10 @@ describe("רינדור העורך על נתוני 5.12", () => {
         onClose: () => {},
       })
     );
-    /* ההצעות בתצוגה הן של ה־resolver: 175 לירין — לא ה־179 של המודל הישן
+    /* ההצעות בתצוגה הן של ה־resolver: 180 לירין — לא ה־179 של המודל הישן
        (טופס בחירת המקבל נפתח בלחיצה על חייב, ולכן «נותר» לא ב־SSR;
-       התקרה עצמה נעולה בטסטי הספרייה למעלה: maxPayable = 175) */
-    expect(html).toContain("מעבירים 175 לירין מלאך");
+       התקרה עצמה נעולה בטסטי הספרייה למעלה: maxPayable = 180) */
+    expect(html).toContain("מעבירים 180 לירין מלאך");
     expect(html).not.toContain("179");
     /* שדות עריכת סכום לארבע ההעברות הרשומות */
     expect(html.match(/manual-payment-amount/g) || []).toHaveLength(4);
