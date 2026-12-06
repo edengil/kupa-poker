@@ -9,7 +9,8 @@
      מעוגל למטה לחמישייה. כשאין זוכה רגיל שיכול לספוג (פינת נפילה) —
      עדן סופג כהפחתת זיכוי העודף (או כקיצוץ מזכאותו בחוסר).
    • פיצולי זוג (fromSplit) ביחידות־5 בשארית־גדולה.
-   • ערבים שמורים/ידניים וטרום־קופה — בלי עיגול, בדיוק כמו תמיד. */
+   • ערבים שמורים/ידניים מעידן־הקופה — אותו עיגול בדיוק (22.11);
+     טרום־קופה (לגאסי) — בלי עיגול, בדיוק כמו תמיד. */
 import { describe, it, expect } from "vitest";
 import { settleWithPot, resolveSettlement, POT_SINK_NAME, RESIDUAL_SINK_NAME } from "../lib/nightShare.js";
 import { paymentPlan, validateTransfers, saveManualPayments } from "../lib/paymentTracking.js";
