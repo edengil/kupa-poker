@@ -17,6 +17,7 @@ import {
   latestNightConfirmations,
   latestNightAdminConfirmations,
   potConfirmationStatusText,
+  potUnderfundedText,
 } from "@/lib/nightConfirmations";
 import { markTransfer, markReceipt, markPotPaid } from "@/lib/paymentTracking";
 import { withActual, withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
@@ -446,6 +447,14 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                             (רשום: {potRecordedFor(s)}₪
                             {potActualFor(s) !== potRecordedFor(s) ? ` · בפועל ${potActualFor(s)}₪` : ""})
                           </span>
+                          {potUnderfundedText(row) && (
+                            <span
+                              data-testid="night-confirm-pot-underfunded"
+                              style={{ display: "block", color: "#e5484d", fontWeight: 700, fontSize: 12, marginTop: 2 }}
+                            >
+                              {potUnderfundedText(row)}
+                            </span>
+                          )}
                           {!potEdit && (
                             <>
                               <button

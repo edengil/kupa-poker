@@ -390,7 +390,7 @@ begin
   if p_payments is null or jsonb_typeof(p_payments) <> 'object' then
     return p_payments;
   end if;
-  out_payments := p_payments - 'potPaid';
+  out_payments := p_payments - 'potPaid' - 'potUnderfunded';
   plan_txt := p_payments->>'plan';
   if plan_txt is null then
     return out_payments;
@@ -455,7 +455,9 @@ $$;
 revoke all on function public.project_payments_for_viewer(jsonb) from public, anon, authenticated, service_role;
 
 -- הקרנת ערב בודד לצופה: בלי שדות קופה, בלי coupleFills, בלי סימוני
--- הקפאה (frozenActual/frozenReal/frozenAuto), עם הסרת sid מאירועי הקנייה.
+-- הקפאה (frozenActual/frozenReal/frozenAuto/frozenPot/frozenLeg), בלי
+-- potUnderfunded (אינדיקציית מימון־החסר של הקופה, הכרעות 6.12.2026 —
+-- מיגרציה 202612060001), עם הסרת sid מאירועי הקנייה.
 create or replace function public.project_session_for_viewer(p_sess jsonb)
 returns jsonb
 language plpgsql
@@ -468,9 +470,9 @@ begin
   if p_sess is null or jsonb_typeof(p_sess) <> 'object' then
     return p_sess;
   end if;
-  out := p_sess - 'savingsPot' - 'savingsPotActual' - 'coupleFills';
+  out := p_sess - 'savingsPot' - 'savingsPotActual' - 'coupleFills' - 'potUnderfunded';
   if out ? 'manualSettlement' and jsonb_typeof(out->'manualSettlement') = 'object' then
-    out := jsonb_set(out, '{manualSettlement}', (out->'manualSettlement') - 'frozenActual' - 'frozenReal' - 'frozenAuto' - 'frozenPot', true);
+    out := jsonb_set(out, '{manualSettlement}', (out->'manualSettlement') - 'frozenActual' - 'frozenReal' - 'frozenAuto' - 'frozenPot' - 'frozenLeg' - 'potUnderfunded', true);
   end if;
   -- שער כלל 3 (25.11.2026): ערב בלי settlementApprovedAt — הצופה לא מקבל
   -- את תוכנית החלוקה בכלל. (קובץ בלבד — לא הוחל על המסד החי בגל הזה.)
@@ -577,13 +579,13 @@ as $$
            case when jsonb_typeof(g.live->'players') = 'array' then
              jsonb_set(
                g.live - 'savingsPot' - 'savingsPotActual' - 'savingsWithdrawals'
-                      - 'potDraft' - 'frozenActual' - 'potPaid' - 'coupleFills'
+                      - 'potDraft' - 'frozenActual' - 'potPaid' - 'potUnderfunded' - 'coupleFills'
                       - 'applied',
                '{players}',
                public.strip_buyin_event_sids(g.live->'players'),
                true)
            else g.live - 'savingsPot' - 'savingsPotActual' - 'savingsWithdrawals'
-                      - 'potDraft' - 'frozenActual' - 'potPaid' - 'coupleFills'
+                      - 'potDraft' - 'frozenActual' - 'potPaid' - 'potUnderfunded' - 'coupleFills'
                       - 'applied' end
          end,
     g.updated_at
