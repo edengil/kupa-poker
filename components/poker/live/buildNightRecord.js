@@ -90,7 +90,12 @@ export function buildNightRecord({
         aliases,
       })
     : undefined;
+  /* הקופה בשני מספרים (הכרעת עדן 6.12.2026): ה«רשום» הוא המחושב המדויק
+     (5% מהקניות, 82.5 נשאר 82.5 בפנקס); ה«בפועל» הוא מה שעדן אישר/ערך
+     בסוף הערב — ברירת מחדל floor5 של המחושב (82.5←80), וערך ידני מנצח.
+     עד 6.12 הרשום עצמו נכתב מעוגל לשקל הקרוב (82.5←83) והבפועל ירש אותו. */
   const potFinal = effectivePot(savingsPot, potDraft);
+  const potRecorded = savingsPot > 0 ? r2(savingsPot) : potFinal;
   const rec = {
     id: "live_" + nowMs(),
     iso,
@@ -110,8 +115,10 @@ export function buildNightRecord({
     handOfNight: handOfNight.trim() || undefined,
     attendance,
     savings5: savings5 || undefined,
-    /* סכום הקופה שהמנהל אישר/ערך בסוף הערב — הוא מה שנרשם ומה שמצטבר (עדן, 19.10) */
-    savingsPot: potFinal > 0 ? potFinal : undefined,
+    /* ה«רשום» = המחושב המדויק; ה«בפועל» (savingsPotActual) = מה שהמנהל
+       אישר/ערך בסוף הערב — הוא מה שמצטבר ביתרת הקופה (עדן, 19.10 + 6.12) */
+    savingsPot: potRecorded > 0 ? potRecorded : undefined,
+    savingsPotActual: savingsPot > 0 || potFinal > 0 ? potFinal : undefined,
   };
   const roster = [...new Set([...(db.roster || []), ...players.map((p) => p.name)])];
   return { status: "ok", rec, roster, endedAt, dateParts: { d, mo, y } };

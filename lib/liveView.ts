@@ -1,5 +1,6 @@
 import { r2, canon } from "./poker/helpers";
 import { partitionByNet } from "./report";
+import { floor5 } from "./settlement";
 import type { Player } from "./poker/entities";
 
 /**
@@ -69,12 +70,15 @@ export function buildPlayersView(players: LivePlayer[], { recent = {}, allc = {}
 }
 
 /**
- * סכום הקופה הסופי לערב: ברירת המחדל היא המחושב (5% מהקניות), מעוגל לשקלים
- * שלמים; אם המנהל ערך את השדה בסוף הערב — הערך שלו מנצח (עדן, 19.10:
- * "בסוף כל ערב אני אאשר את הסכום הנצבר או אערוך אותו").
+ * סכום הקופה «בפועל» לערב — מה שיישמר בפועל: ברירת המחדל היא המחושב
+ * (5% מהקניות) מעוגל למטה לכפולת־5 (floor5) — נוהג קבוע של עדן (הכרעת
+ * 6.12.2026: 82.5←80, 87←85); הסכום המחושב המדויק נשאר ה«רשום» בפנקס
+ * (buildNightRecord שומר אותו בנפרד ב־savingsPot). אם המנהל ערך את השדה
+ * בסוף הערב — הערך שלו מנצח (עדן, 19.10: "בסוף כל ערב אני אאשר את הסכום
+ * הנצבר או אערוך אותו").
  */
 export function effectivePot(computed: number, draft: string | null | undefined): number {
-  const fallback = Math.max(0, Math.round(computed || 0));
+  const fallback = floor5(Math.max(0, computed || 0));
   const d = String(draft ?? "").trim();
   if (d === "") return fallback;
   const v = Number(d);

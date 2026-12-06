@@ -5,7 +5,7 @@ import { SavedSettlementEditor } from "./SavedSettlementEditor";
 import { SendSettlementLink } from "./SendSettlementLink";
 import { C } from "@/lib/poker/colors";
 import { festiveCardSoft, festiveGlow, sectionEyebrow } from "@/lib/poker/festive";
-import { settlementTextForSession, potActualFor } from "@/lib/nightShare";
+import { settlementTextForSession, potActualFor, edenNameIn } from "@/lib/nightShare";
 import { isSettlementApproved, isAmountsApproved } from "@/lib/settlementApproval";
 import { paymentPlan, markTransfer, markReceipt, markPotPaid } from "@/lib/paymentTracking";
 import { withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
@@ -62,7 +62,13 @@ function PotRow({ session, potTransfer, potPaid, busy, markPot, editingPot, setE
         style={{ width: 20, height: 20, accentColor: C.win }}
       />
       <span style={{ flex: 1 }}>
-        אתה מעביר ל־<b>קופת חיסכון</b>
+        {/* הצגה (הכרעת עדן 6.12.2026): כסף הקופה עובר תמיד לעדן ונשמר
+            אצלו — נושא שאינו עדן מוצג כמעביר אליו; עדן כנושא שומר בעצמו. */}
+        {edenNameIn(session) && canon(potTransfer.from, AL) === canon(edenNameIn(session), AL) ? (
+          <>אתה שומר ל־<b>קופת החיסכון</b></>
+        ) : (
+          <>{potTransfer.from} מעביר אליך ל־<b>קופת החיסכון</b></>
+        )}
         <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
           (רשום: {pot}₪{potActual !== pot ? ` · בפועל ${potActual}₪` : ""})
         </span>
