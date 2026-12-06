@@ -44,6 +44,7 @@ export function LiveSettlementBuilder({
   onDone,
   initialPayments = [],
   initialPreferCreditors = [],
+  initialRoundingDirs = {},
   notice = "",
   onSendUpdate,
   onChange,
@@ -82,6 +83,18 @@ export function LiveSettlementBuilder({
   const [prefer, setPrefer] = useState(() =>
     Array.isArray(initialPreferCreditors) ? [...initialPreferCreditors] : []
   );
+  /* כיווני עיגול אישיים (הכרעת עדן 6.12.2026): מפה שם → "up"|"down" על
+     סכום ההעברה בפועל; שם חסר = אוטומטי. כמו ההעדפה, שינוי כיוון משנה
+     את בסיס החישוב ולכן מאפס העברות ידניות רשומות (עם אישור). */
+  const [dirs, setDirs] = useState(() => {
+    const out = {};
+    if (initialRoundingDirs && typeof initialRoundingDirs === "object") {
+      for (const [n, d] of Object.entries(initialRoundingDirs)) {
+        if (d === "up" || d === "down") out[n] = d;
+      }
+    }
+    return out;
+  });
   // יתרות העבודה של העורך הן הזכאויות נטו (אחרי חלוקת החוסר): במסלול הקופה —
   // אחרי מפת החוסר השמורה אם יש, אחרת אחרי החלוקה האוטומטית לפי ההעדפה.
   // ככה תקרת ההעברה (maxPayable/ולידציית applyManualPayment) היא תמיד
@@ -100,6 +113,7 @@ export function LiveSettlementBuilder({
           preferCreditors: prefer,
           shortfallMap,
           unit5: true,
+          roundingDirs: dirs,
         });
       }
       if (potAmount > 0) {
@@ -118,7 +132,7 @@ export function LiveSettlementBuilder({
       }
       return base;
     },
-    [players, cps, prefer, potAmount, shortfallKey, potEra]
+    [players, cps, prefer, potAmount, shortfallKey, potEra, dirs]
   );
 
   const [stateBalances, setBalances] = useState(opening.balances);
@@ -135,12 +149,19 @@ export function LiveSettlementBuilder({
   /* חותמת הפתיחה של הבונה — לטקסט החלוקה כשאין endedAt (במקום Date.now בתוך useMemo). */
   const [openedAt] = useState(() => Date.now());
   const preferKey = prefer.slice().sort().join("\0");
-  const lastPreferKey = React.useRef(preferKey);
+  const dirsKey = Object.entries(dirs)
+    .sort(([a], [b]) => a.localeCompare(b, "he"))
+    .map(([n, d]) => `${n}=${d}`)
+    .join("\0");
+  /* בסיס החישוב = העדפת זוכים + כיווני עיגול. שינוי בכל אחד מהם מאפס
+     את ההעברות הידניות ושומר רשומה מעודכנת — אותו מנגנון בדיוק. */
+  const basisKey = `${preferKey}\n${dirsKey}`;
+  const lastBasisKey = React.useRef(basisKey);
 
   useEffect(() => {
-    const preferChanged = lastPreferKey.current !== preferKey;
-    lastPreferKey.current = preferKey;
-    const seed = preferChanged ? [] : initialPayments;
+    const basisChanged = lastBasisKey.current !== basisKey;
+    lastBasisKey.current = basisKey;
+    const seed = basisChanged ? [] : initialPayments;
     let next = { ...opening.balances };
     const kept = [];
     for (const p of seed) {
@@ -153,12 +174,12 @@ export function LiveSettlementBuilder({
     }
     setBalances(next);
     setManualPayments(kept);
-    if (preferChanged) {
+    if (basisChanged) {
       /* שער שמירה (למשל נעילת העברה מסומנת בעורך שמור) עלול לזרוק —
          תופסים ומציגים כ־err במקום לקרוס בתוך האפקט. */
       let saveErr = "";
       try {
-        onChange?.([], { preferCreditors: prefer });
+        onChange?.([], { preferCreditors: prefer, roundingDirs: dirs });
       } catch (e) {
         saveErr = e.message || "לא ניתן לשמור את החלוקה";
       }
@@ -168,7 +189,7 @@ export function LiveSettlementBuilder({
       setErr(saveErr);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preferKey, players, cps, opening.shortfall]);
+  }, [basisKey, players, cps, opening.shortfall]);
 
   /* עידן־קופה: היתרות השוטפות וההצעות נגזרות מה־resolver עצמו
      (savedSettlement על אותן כניסות שהעורך של הערב השמור שומר איתן) —
@@ -184,11 +205,12 @@ export function LiveSettlementBuilder({
         basis: settlementBasis(players, cps),
         manualPayments,
         preferCreditors: prefer,
+        roundingDirs: dirs,
         shortfall: shortfallKey ? JSON.parse(shortfallKey) : {},
       },
       { potAmount, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
     );
-  }, [potEra, players, cps, manualPayments, prefer, shortfallKey, potAmount, edenName]);
+  }, [potEra, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, edenName]);
   const balances =
     potEra && derived && !derived.manualError ? derived.balances : stateBalances;
 
@@ -255,6 +277,47 @@ export function LiveSettlementBuilder({
     );
   };
 
+  /* שינוי כיוון עיגול לשחקן: "auto" מוחק את הסימון (חזרה לכלל הרגיל).
+     כמו שינוי העדפה — משנה בסיס ולכן מאפס ידניות, עם אותו אישור. */
+  const setPlayerDir = (name, dir) => {
+    const next = { ...dirs };
+    if (dir === "up" || dir === "down") next[name] = dir;
+    else delete next[name];
+    const changed =
+      Object.keys(next).length !== Object.keys(dirs).length ||
+      Object.entries(next).some(([n, d]) => dirs[n] !== d);
+    if (!changed) return;
+    if (
+      manualPayments.length > 0 &&
+      typeof window !== "undefined" &&
+      !window.confirm(
+        "יש העברות ידניות רשומות. שינוי כיוון עיגול משנה את בסיס החישוב ויאפס אותן. להמשיך?"
+      )
+    ) {
+      return;
+    }
+    setDirs(next);
+  };
+
+  /* שחקנים עם יתרה לא־אפסית — שורת כיוון העיגול חלה עליהם (הקופה לא שחקן). */
+  const dirPlayerNames = useMemo(
+    () =>
+      Object.entries(rawOpening.balances)
+        .filter(([name, n]) => n !== 0 && name !== POT_SINK_NAME)
+        .map(([name]) => name)
+        .sort((a, b) => a.localeCompare(b, "he")),
+    [rawOpening.balances]
+  );
+  /* הסכום הסופי שכל שחקן יעביר/יקבל לפי החישוב הנוכחי — מה־resolver
+     (derived.opening) כשהוא זמין, אחרת מהיתרות המקומיות. */
+  const finalAmountOf = (name) => {
+    if (potEra && derived && !derived.manualError && Array.isArray(derived.opening)) {
+      const row = derived.opening.find((r) => r.name === name);
+      if (row) return row.net;
+    }
+    return balances[name] || 0;
+  };
+
   const selectDebtor = (name) => {
     setFromName(name);
     setErr("");
@@ -287,7 +350,7 @@ export function LiveSettlementBuilder({
         ...manualPayments,
         { from: fromName, to: toName, amount: amt, id: crypto.randomUUID() },
       ];
-      onChange?.(payments, { preferCreditors: prefer });
+      onChange?.(payments, { preferCreditors: prefer, roundingDirs: dirs });
       setBalances(next);
       setManualPayments(payments);
       const stillOwes = Math.max(0, -(next[fromName] || 0));
@@ -312,7 +375,7 @@ export function LiveSettlementBuilder({
     let next = { ...opening.balances };
     for (const p of kept) next = applyManualPayment(next, p);
     try {
-      onChange?.(kept, { preferCreditors: prefer });
+      onChange?.(kept, { preferCreditors: prefer, roundingDirs: dirs });
     } catch (e) {
       /* שער שמירה חסם (למשל נעילת העברה מסומנת) — לא מעדכנים מצב מקומי */
       setErr(e.message || "לא ניתן לשמור את החלוקה");
@@ -349,7 +412,7 @@ export function LiveSettlementBuilder({
       return;
     }
     try {
-      onChange?.(candidate, { preferCreditors: prefer });
+      onChange?.(candidate, { preferCreditors: prefer, roundingDirs: dirs });
     } catch (e) {
       /* שער שמירה חסם (למשל נעילת העברה מסומנת) — לא מעדכנים מצב מקומי */
       setErr(e.message || "לא ניתן לשמור את החלוקה");
@@ -517,6 +580,83 @@ export function LiveSettlementBuilder({
                     {on ? "★ " : ""}
                     {name}
                   </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {potEra && dirPlayerNames.length > 0 && (
+          <div
+            data-testid="rounding-dirs"
+            style={{
+              border: `1px solid ${C.line}`,
+              borderRadius: 14,
+              padding: 12,
+              marginBottom: 14,
+            }}
+          >
+            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: C.cream }}>
+              כיוון עיגול — הסכום שכל שחקן מעביר בפועל
+            </div>
+            <div style={{ fontSize: 12, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
+              «אוטומטי» הוא הכלל הרגיל. «למעלה» — הסכום מתעגל כלפי מעלה: זוכה מקבל יותר, חייב
+              משלם יותר. «למטה» — הסכום מתעגל כלפי מטה: זוכה מקבל פחות, חייב משלם פחות. ההפרש
+              נספג בשארית שלך.
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {dirPlayerNames.map((name) => {
+                const cur = dirs[name] || "auto";
+                const net = finalAmountOf(name);
+                const amountLabel =
+                  net > 0 ? `יקבל ${net}₪` : net < 0 ? `ישלם ${-net}₪` : "סגור";
+                return (
+                  <div
+                    key={name}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span style={{ fontSize: 13, color: C.cream, minWidth: 92 }}>{name}</span>
+                    <div
+                      role="group"
+                      aria-label={`כיוון עיגול — ${name}`}
+                      style={{ display: "flex", gap: 4 }}
+                    >
+                      {[
+                        ["auto", "אוטומטי"],
+                        ["up", "למעלה"],
+                        ["down", "למטה"],
+                      ].map(([value, label]) => {
+                        const on = cur === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            data-testid={`dir-${value}`}
+                            aria-pressed={on}
+                            onClick={() => setPlayerDir(name, value)}
+                            style={{
+                              padding: "6px 10px",
+                              borderRadius: 16,
+                              border: `1px solid ${on ? C.brass : C.line}`,
+                              background: on ? `${C.brass}33` : C.feltDeep,
+                              color: C.cream,
+                              fontFamily: "inherit",
+                              fontSize: 12,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <span style={{ fontSize: 12, color: C.dim }}>{amountLabel}</span>
+                  </div>
                 );
               })}
             </div>

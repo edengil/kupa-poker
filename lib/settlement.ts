@@ -17,6 +17,11 @@
        על הנטואים לפני קריאת המנוע על השחקנים המותאמים: זוכה רגיל למטה,
        עדן/אורן זוכים למעלה; חייב רגיל למעלה, עדן/אורן חייבים למטה; אפס
        נשאר אפס.
+     · כיוון עיגול אישי (הכרעת עדן 6.12.2026): המנהל יכול לקבוע לשחקן
+       מסוים בערב נתון כיוון "למעלה"/"למטה" על סכום ההעברה בפועל
+       (roundNetTo5Mode) — גובר על האוטומטי לאותו שחקן בלבד, וההפרש
+       נספג בשארית של עדן לשני הכיוונים. נשמר ב־roundingDirs ברשומת
+       החלוקה; היעדר סימון = אוטומטי = התנהגות זהה לקודם.
      · בחוסר של שכבת החמישיות (shortfallCuts5, בקובץ הזה) עדן/אורן
        מוגנים: נחתכים רק מול החוסר האמיתי, מעוגל למטה לחמישייה; רק
        בפינת הנפילה המתועדת (הרגילים מיצו את תביעותיהם ועדיין חסר)
@@ -195,8 +200,34 @@ export function distribute5(total: number, weights: number[], caps: number[]): n
  * לעודף); חייב מועדף — החוב למטה (13←10). אפס נשאר אפס; הסימן לא מתהפך.
  */
 export function roundNetTo5(net: number, priv: boolean): number {
-  if (net > 0) return priv ? ceil5(net) : floor5(net);
-  if (net < 0) return priv ? -floor5(-net) : -ceil5(-net);
+  return roundNetTo5Mode(net, "auto", priv);
+}
+
+/** כיוון עיגול לשחקן (הכרעת עדן 6.12.2026): נבחר על הסכום שהשחקן מעביר
+ * בפועל — לא על הנטו החתום. "up" = סכום ההעברה מתעגל למעלה לכפולת־5:
+ * זוכה מקבל יותר, חייב משלם יותר. "down" = הסכום מתעגל למטה: זוכה מקבל
+ * פחות, חייב משלם פחות. "auto" = הכלל הקנוני לפי priv. ההפרשים מול
+ * האוטומטי נספגים בשארית של עדן לשני הכיוונים. */
+export type RoundDir = "auto" | "up" | "down";
+
+/**
+ * עיגול נטו לחמישיות עם כיוון מפורש. המיפוי מסכום־העברה לנטו חתום:
+ * זוכה (net>0): הסכום הוא הנטו עצמו — up=למעלה, down=למטה.
+ * חייב (net<0): הסכום הוא |net| — up פירושו נטו שלילי יותר
+ * (‎-ceil5),‏ down פירושו נטו קרוב יותר לאפס (‎-floor5).
+ * במצב auto מתקבל בדיוק roundNetTo5 הקנוני.
+ */
+export function roundNetTo5Mode(net: number, mode: RoundDir, priv: boolean): number {
+  if (net > 0) {
+    if (mode === "up") return ceil5(net);
+    if (mode === "down") return floor5(net);
+    return priv ? ceil5(net) : floor5(net);
+  }
+  if (net < 0) {
+    if (mode === "up") return -ceil5(-net);
+    if (mode === "down") return -floor5(-net);
+    return priv ? -floor5(-net) : -ceil5(-net);
+  }
   return 0;
 }
 

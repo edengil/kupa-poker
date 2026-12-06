@@ -64,6 +64,7 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
       summaryText={summaryText}
       initialPayments={saved.manualPayments}
       initialPreferCreditors={saved.preferCreditors}
+      initialRoundingDirs={saved.roundingDirs}
       initialShortfall={saved.shortfall}
       potAmount={potAmount}
       edenName={edenNameIn(session)}
@@ -82,7 +83,8 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
            בשער העורך — השגיאה מוצגת בבונה דרך ערוץ ה־err הקיים, והשמירה
            לא מתבצעת. ביטול הסימון (מכרטיס הערב/החלוקה) פותח את העריכה. */
         const preferCreditors = meta?.preferCreditors ?? saved.preferCreditors;
-        const blocked = markedTransfersBlockingSave(session, payments, { preferCreditors });
+        const roundingDirs = meta?.roundingDirs ?? saved.roundingDirs;
+        const blocked = markedTransfersBlockingSave(session, payments, { preferCreditors, roundingDirs });
         if (blocked.length) {
           throw new Error(markedSaveBlockMessage(blocked));
         }
@@ -90,7 +92,7 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
           ...db,
           sessions: db.sessions.map((s) =>
             s.id === session.id
-              ? saveManualPayments(s, payments, { preferCreditors })
+              ? saveManualPayments(s, payments, { preferCreditors, roundingDirs })
               : s
           ),
         });
