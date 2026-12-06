@@ -772,6 +772,11 @@ export function LiveTab({
                   יישמר בפועל: {effectivePot(savingsPot, potDraft)}₪
                 </div>
               )}
+              {potDraft.trim() !== "" && savingsPot - effectivePot(savingsPot, potDraft) > 0 && (
+                <div style={{ fontSize: 12.5, color: C.brass, marginTop: 4 }}>
+                  הפרש קופה אליך: +{r2(savingsPot - effectivePot(savingsPot, potDraft))}₪ — יזוכה לך בחלוקת הערב, לא ייכנס לקופה
+                </div>
+              )}
             </div>
           )}
 
