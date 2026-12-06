@@ -23,6 +23,8 @@ function settledSession({ id, iso, endedAt, confirmAt, payer = "אבי", payee =
     mo: Number(iso.slice(5, 7)),
     y: Number(iso.slice(0, 4)),
     endedAt,
+    /* מאושר לצפייה (כלל 3) — תזכורות תשלום יוצאות רק על ערב מאושר. */
+    settlementApprovedAt: "2026-09-11T00:00:00.000Z",
     entries: [
       { name: payer, amount: -amount },
       { name: payee, amount },

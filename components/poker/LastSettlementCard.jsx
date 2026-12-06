@@ -17,6 +17,7 @@ import { allTransfersPaid } from "@/lib/settlementClosed";
 import { canMarkTransfer, couplePartner } from "@/lib/paymentAccess";
 import { announceSettlementClosed } from "@/lib/announceSettlementClosed";
 import { notifyPaymentConfirmed } from "@/lib/poker/notifyTransfersClient";
+import { isCashOnly } from "@/lib/settlement";
 import { flushStore } from "@/lib/store";
 import { AL, canon } from "@/lib/poker/helpers";
 import {
@@ -67,9 +68,9 @@ function PotRow({ session, potTransfer, potPaid, potDiff, busy, markPot, editing
         {/* הצגה (הכרעת עדן 6.12.2026): כסף הקופה עובר תמיד לעדן ונשמר
             אצלו — נושא שאינו עדן מוצג כמעביר אליו; עדן כנושא שומר בעצמו. */}
         {edenNameIn(session) && canon(potTransfer.from, AL) === canon(edenNameIn(session), AL) ? (
-          <>אתה שומר ל־<b>קופת החיסכון</b></>
+          <>אתה שומר <b>לקופת החיסכון</b></>
         ) : (
-          <>{potTransfer.from} מעביר אליך ל־<b>קופת החיסכון</b></>
+          <>{potTransfer.from} מעביר אליך <b>לקופת החיסכון</b></>
         )}
         <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
           (רשום: {pot}₪{potActual !== pot ? ` · בפועל ${potActual}₪` : ""})
@@ -252,7 +253,8 @@ export function LastSettlementCard({
   const heading = isLatest ? `חלוקה · ערב אחרון · ${dateLabel}` : `חלוקה · ערב ${dateLabel}`;
   const expanded = !collapsible || open;
   const confirmations = sessionConfirmations(session);
-  const summary = settlementLinkSummary(confirmations?.rows);
+  /* סכום היתרה בשורת הסיכום כפוף לאישור הסכומים (כלל 3) כמו שאר הסכומים. */
+  const summary = settlementLinkSummary(confirmations?.rows, { amountsApproved: amountsVisible });
 
   const partner = couplePartner(me, A);
   const isMine = (transfer) => {
@@ -432,7 +434,9 @@ export function LastSettlementCard({
           )}
         </span>
         {amountsVisible ? <b>{transfer.amount}₪</b> : <b>₪•••</b>}
-        {amountsVisible && playerPhone(db, transfer.to) && (isAdmin || isSelf(transfer)) && (
+        {/* כפתור «מספר לביט» לא מוצג למקבלי פייבוקס/מזומן בלבד (כלל 11:
+            עדן/אורן לעולם לא מקבלים בביט — אין להציע הוראת ביט אליהם). */}
+        {amountsVisible && playerPhone(db, transfer.to) && (isAdmin || isSelf(transfer)) && !isCashOnly(transfer.to) && (
           <button
             type="button"
             aria-label={`העתק מספר וסכום: ${transfer.to}, ${transfer.amount} שקלים`}
@@ -675,7 +679,9 @@ export function LastSettlementCard({
             savePot={savePot}
           />
           )}
-          {text.trim() && (
+          {/* נוסח החלוקה המלא כולל סכומים — נפתח רק עם אישור סכומים
+              (או למנהל). בלעדיו הכרטיס מציג מי־מעביר־למי בלי סכומים. */}
+          {amountsVisible && text.trim() && (
             <details style={{ marginTop: 8 }}>
               <summary style={{ cursor: "pointer", color: C.dim, fontSize: 12 }}>
                 נוסח החלוקה המלא

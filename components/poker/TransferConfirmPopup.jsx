@@ -121,9 +121,9 @@ export function TransferConfirmPopup({
                     </>
                   )}
                 </span>
-                <b>
-                  {row.amount}₪ · ממתין
-                </b>
+                {/* סכום מופיע רק כשהמנהל אישר הצגת סכומים (כלל 3) —
+                    בלעדיו השורה מגיעה עם amount:‏null מהשער ב־nightConfirmations. */}
+                <b>{row.amount != null ? `${row.amount}₪ · ממתין` : "ממתין"}</b>
               </li>
             );
           })}

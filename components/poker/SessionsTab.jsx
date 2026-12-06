@@ -24,7 +24,7 @@ import { withSettlementApproval } from "@/lib/settlementApproval";
 import { flushStore } from "@/lib/store";
 import { allTransfersPaid } from "@/lib/settlementClosed";
 import { announceSettlementClosed } from "@/lib/announceSettlementClosed";
-import { notifyPaymentConfirmed } from "@/lib/poker/notifyTransfersClient";
+import { notifyPaymentConfirmed, notifyTransfersSettlement } from "@/lib/poker/notifyTransfersClient";
 
 /* טאב ערבים שמורים — חולץ מ-PokerApp.jsx כ-JSX נקי. */
 export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly = false, onPotEdit = null }) {
@@ -63,13 +63,22 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
   /* אישורי כלל 3: קביעה/ביטול של אישור הצפייה או אישור הסכומים לערב. */
   const toggleApproval = (s, field) => {
     if (!isAdmin || !commit) return;
+    const turningOn = !s[field];
     commit({
       ...db,
       sessions: db.sessions.map((x) =>
-        x.id === s.id ? withSettlementApproval(x, field, !x[field]) : x
+        x.id === s.id ? withSettlementApproval(x, field, turningOn) : x
       ),
     });
-    void flushStore();
+    /* פוש החלוקה לשחקנים יוצא רק אחרי אישור הצפייה (שערי כלל 3 בנתיב
+       ההתראות) — לכן הדלקת האישור היא גם נקודת השיגור שלו: שומרים קודם,
+       ורק אז מפעילים את ההתראה על הערב המאושר. */
+    void (async () => {
+      await flushStore();
+      if (field === "settlementApprovedAt" && turningOn) {
+        await notifyTransfersSettlement(s.id);
+      }
+    })();
   };
 
   const openShare = (s) => {

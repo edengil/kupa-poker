@@ -101,13 +101,17 @@ describe("end of night — night link with the summary", () => {
     // אורן→עדן 160 — העברה זהה לחלוטין גם בתוכנית החדשה — ולכן הוא שורד
     // (כלל 25.10: סימון על העברה זהה לא מתאפס בשינוי תוכנית), ונותרו 5
     // העברות פתוחות. הסכומים האישיים זהים.
-    const due = sessionsDueForPaymentReminder([NIGHT_26_9], "2026-09-27", {
+    // הערה (6.12.2026): שער כלל 3 בתזכורת — ערב 26.9 ההיסטורי לא נשא
+    // שדה אישור; הטסט מסמן אותו כמאושר לצפייה כדי לבדוק את מכניקת
+    // התזכורת בעולם שאחרי האישור (הפיקסצ׳רה המשותפת לא משתנה).
+    const approvedNight = { ...NIGHT_26_9, settlementApprovedAt: "2026-09-27T00:00:00.000Z" };
+    const due = sessionsDueForPaymentReminder([approvedNight], "2026-09-27", {
       alreadySent: { live_1790201099969: "2026-09-25" },
     });
     expect(due).toHaveLength(1);
     expect(due[0].check.unpaid).toHaveLength(5);
     expect(due[0].check.unpaid.some((t) => t.from === "אורן גיל" && t.to === "עדן גיל")).toBe(false);
-    const text = buildPaymentReminderText(NIGHT_26_9, due[0].check.unpaid, {
+    const text = buildPaymentReminderText(approvedNight, due[0].check.unpaid, {
       siteUrl: "https://kupa.test",
       slug: "g1",
     });

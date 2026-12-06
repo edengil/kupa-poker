@@ -19,6 +19,7 @@ import {
   markedSaveBlockMessage,
 } from "@/lib/paymentTracking";
 import { settlementEditNotice } from "@/lib/settlementEditNotice";
+import { isSettlementApproved, isAmountsApproved } from "@/lib/settlementApproval";
 import {
   resolveBrowserInviteUrl,
   settlementUpdateMessage,
@@ -79,6 +80,8 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
       potLegAmount={potLegAmount}
       potDepositAmount={potDepositAmount}
       edenName={edenNameIn(session)}
+      settlementApproved={isSettlementApproved(session)}
+      amountsApproved={isAmountsApproved(session)}
       unit5Era={!legacy}
       notice={notice.text}
       onSendUpdate={
