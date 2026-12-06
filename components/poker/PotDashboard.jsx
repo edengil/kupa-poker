@@ -206,7 +206,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {stat("הרווחתי בפועל (סה״כ)", money.profit, "נטו מהערבים + שאריות שהתממשו · לא כולל כספי קופה", true)}
+        {stat("הרווחתי בפועל (סה״כ)", money.profit, "רווח מהג'יטונים בלבד · בלי שאריות", true)}
       </div>
 
       {money.months.length > 0 && (

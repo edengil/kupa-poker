@@ -42,6 +42,7 @@ const CHAIN = [
   "202610300003_wave2b_applied_privacy.sql",
   "202610300004_wave2_frozen_flags_privacy.sql",
   "202611090001_wave7_viewer_projection_unified.sql",
+  "202612060001_pot_underfunded_frozenleg_viewer_privacy.sql",
 ];
 
 /* פיקסצ'רה עשיר — manualSettlement מלא (חוסר + כל סימוני ההקפאה),
@@ -87,6 +88,10 @@ function richData() {
           shortfall: { "אורן גיל": 13 },
           note: "סוכם בטלפון",
           frozenActual: 70, frozenReal: true, frozenAuto: false,
+          /* מפתחות הכרעות 6.12.2026: frozenLeg (דלף לצופה עד התיקון) +
+             potUnderfunded בתוך manualSettlement — חייבים להיות מוסרים
+             בהקרנה, וה־manualSettlement המוקרן נשאר {shortfall, note}. */
+          frozenLeg: 65, potUnderfunded: { funded: 40, planned: 500 },
         },
         payments: {
           /* תוכנית שמורה = מחרוזת (fingerprint), כמו באחסון האמיתי —
@@ -216,18 +221,22 @@ describe("wave7 7.3 — הקרנת צופה SQL↔JS", () => {
 
   it("רשימת־ההסרה האחת מכילה את כל המפתחות המוצהרים", () => {
     expect([...VIEWER_SESSION_STRIP_KEYS].sort()).toEqual(
-      ["coupleFills", "savingsPot", "savingsPotActual"].sort()
+      /* potUnderfunded נוסף בהכרעות 6.12.2026 (14:14) — אינדיקציית
+         מימון־החסר של הקופה, נתון מנהל בלבד. */
+      ["coupleFills", "potUnderfunded", "savingsPot", "savingsPotActual"].sort()
     );
     expect([...VIEWER_MANUAL_SETTLEMENT_STRIP_KEYS].sort()).toEqual(
       /* frozenPot נוסף בגל Pot Boost (25.11) — סכום הקופה שעליו נבנתה
-         התוכנית הוא נתון קופה, מנהל בלבד, כמו שאר סימוני ההקפאה. */
-      ["frozenActual", "frozenAuto", "frozenReal", "frozenPot"].sort()
+         התוכנית הוא נתון קופה, מנהל בלבד, כמו שאר סימוני ההקפאה.
+         frozenLeg + potUnderfunded נוספו בהכרעות 6.12.2026: frozenLeg
+         (רגל ההקפאה מ־13:07) חסר מהרשימה ודלף לצופה עד עכשיו. */
+      ["frozenActual", "frozenAuto", "frozenLeg", "frozenPot", "frozenReal", "potUnderfunded"].sort()
     );
     expect([...VIEWER_DATA_STRIP_KEYS].sort()).toEqual(
       ["savingsPot", "savingsWithdrawals"].sort()
     );
     expect([...VIEWER_LIVE_STRIP_KEYS].sort()).toEqual(
-      ["applied", "coupleFills", "frozenActual", "potDraft", "potPaid", "savingsPot", "savingsPotActual", "savingsWithdrawals"].sort()
+      ["applied", "coupleFills", "frozenActual", "potDraft", "potPaid", "potUnderfunded", "savingsPot", "savingsPotActual", "savingsWithdrawals"].sort()
     );
   });
 

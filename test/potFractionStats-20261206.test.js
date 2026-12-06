@@ -148,18 +148,24 @@ describe("שבר הקופה בליל עודף — השבר נשאר בצד של 
 describe("edenMoneyOverview — הפרדה מלאה בין רווח בפועל לכספי קופה", () => {
   const db = { sessions: [NIGHT_512, NIGHT_SURPLUS, NIGHT_LOSS] };
 
-  it("הרווח הכולל = נטו + שאריות בלבד: ‎55 + 100 − 100 = 55, בלי שקל של קופה", () => {
+  /* הכרעת עדן 6.12.2026, 14:14 (גוברת על הגדרת PR #34): הסטטיסטיקה היא
+     רווח מהג'יטונים בלבד — הנטו הגולמי מה־entries, בלי שאריות. לכן
+     המספרים כאן הם הגולמיים (50/50/−100), בעוד אסרטי החלוקה למעלה
+     (צפוי 55/100, חיתוך 50) נשארים כמו שהם — המודל לא השתנה. */
+  it("הרווח הכולל = הנטו הגולמי מהג'יטונים בלבד: ‎50 + 50 − 100 = 0, בלי שאריות ובלי שקל של קופה", () => {
     const m = edenMoneyOverview(db);
-    expect(m.profit).toBe(55);
-    // אילו כספי הקופה (160) דלפו לרווח, הסכום היה 215 — הוא לא
-    expect(m.profit).not.toBe(215);
+    expect(m.profit).toBe(0);
+    // אילו כספי הקופה (160) דלפו לרווח, הסכום היה 160 — הוא לא
+    expect(m.profit).not.toBe(160);
+    // ואילו השאריות נספרו (כמו בהגדרת PR #34), הסכום היה 55 — הוא לא
+    expect(m.profit).not.toBe(55);
   });
 
   it("פירוט לפי חודשים, מהחדש לישן, עם ספירת ערבים", () => {
     const m = edenMoneyOverview(db);
     expect(m.months).toEqual([
-      { month: "2026-12", profit: 55, nights: 1 },
-      { month: "2026-11", profit: 0, nights: 2 },
+      { month: "2026-12", profit: 50, nights: 1 },
+      { month: "2026-11", profit: -50, nights: 2 },
     ]);
   });
 
@@ -171,9 +177,9 @@ describe("edenMoneyOverview — הפרדה מלאה בין רווח בפועל �
     expect(m.pot.withdrawn).toBe(0);
   });
 
-  it("ערב 5.12 לבדו: רווח 55 (נטו 50 + שארית 5 מהשברים), קופה 80 (מה שהופקד) — שני מספרים נפרדים", () => {
+  it("ערב 5.12 לבדו: רווח גולמי 50 (הנטו מהג'יטונים; שארית ה־5 מהשברים לא נספרת), קופה 80 (מה שהופקד) — שני מספרים נפרדים", () => {
     const m = edenMoneyOverview({ sessions: [NIGHT_512] });
-    expect(m.profit).toBe(55);
+    expect(m.profit).toBe(50);
     expect(m.pot.balance).toBe(80);
     expect(m.pot.totalRecorded).toBe(82.5);
   });
