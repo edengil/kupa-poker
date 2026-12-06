@@ -138,7 +138,9 @@ test.describe("כרטיס הערב — קופה וסימונים מהכרטיס"
     await editor.getByLabel("סכום העברה").fill("100");
     await editor.getByRole("button", { name: "רשום העברה" }).click();
     await expect(editor.getByText("נרשם ידנית")).toBeVisible();
-    await expect(editor.getByText("עדן גיל → אופיר סנה · 100₪")).toBeVisible();
+    /* מאז 6.12 סכום של העברה רשומה הוא שדה ניתן לעריכה — הערך בשדה,
+       לא טקסט סטטי בשורה */
+    await expect(editor.getByLabel("סכום העברה עדן גיל אל אופיר סנה")).toHaveValue("100");
     await expect(editor.getByRole("alert")).toHaveCount(0);
   });
 });

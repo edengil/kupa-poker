@@ -707,8 +707,10 @@ export function LiveSettlementBuilder({
           </details>
         </div>
 
+        {/* בלי role=alert כאן — ההתראה האחת של המודל היא זו שליד הטופס
+            (שני alerts שברו strict-mode ב־e2e של נעילת החלטה 4). */}
         {err && (
-          <p role="alert" style={{ color: C.loss, fontSize: 13 }}>
+          <p style={{ color: C.loss, fontSize: 13 }}>
             {err}
           </p>
         )}
