@@ -35,6 +35,8 @@ const WHAPI_BASE = "https://gate.whapi.cloud";
    (botHealth/waQuota/waRequests מהשורה) נקראים טריים בכל פגיעה — רק
    חלקי ה־Whapi ממטמון, והתגובה מסמנת זאת במפורש (whapiCache.cached /
    cachedAt), כדי שקורא יידע שהנתון עלול להיות בן עד 5 דקות.
+   חריג (מעקב B15): תוצאת שגיאה נשמרת רק ל־HEALTH_WHAPI_ERROR_CACHE_TTL_MS
+   ‏(30 שניות) — שגיאה חולפת לא נדבקת ל־5 דקות.
 
    המטמון הוא פר־מופע serverless (משתנה מודול): מופע קר מתחיל ריק ויורה
    קריאות טריות. זה מקובל לעמוד אבחון ידני — הגג הוא עדיין 2 קריאות
@@ -42,7 +44,26 @@ const WHAPI_BASE = "https://gate.whapi.cloud";
    הקריאות נספרות במד הבקשות (kind: "health") על שורת הקבוצה.
    ============================================================================ */
 export const HEALTH_WHAPI_CACHE_TTL_MS = 5 * 60 * 1000;
-let whapiCache = null; // { at: number, whapi: object, webhooks: object|null }
+/* מעקב גל 4 (B15): תוצאת שגיאה לא נדבקת ל־5 דקות שלמות. שגיאה חולפת של
+   Whapi (ערוץ שירד לרגע, תקלת רשת) הייתה נשמרת במטמון כמו הצלחה, והעמוד
+   הראה «down» עוד 5 דקות אחרי שהערוץ חזר. לשגיאות TTL קצר משמעותית —
+   30 שניות — כדי שהאבחון הבא אחרי חצי דקה כבר יראה תמונה טריה, ועדיין
+   לא כל פגיעה בעמוד יורה קריאות Whapi כשהערוץ באמת למטה. */
+export const HEALTH_WHAPI_ERROR_CACHE_TTL_MS = 30 * 1000;
+let whapiCache = null; // { at: number, ttlMs: number, whapi: object, webhooks: object|null }
+
+/* האם סבב ה־Whapi הוא תוצאת שגיאה: בדיקת הבריאות לא החזירה ok, או
+   קריאת ההגדרות נכשלה (webhooks.error). בלי טוקן שתי הבדיקות חוזרות
+   כשגיאה — גם זה נחשב שגיאה למטמון הקצר. */
+function whapiRoundIsError(whapi, webhooks) {
+  return whapi?.ok !== true || Boolean(webhooks?.error);
+}
+
+function whapiCacheTtlFor(whapi, webhooks) {
+  return whapiRoundIsError(whapi, webhooks)
+    ? HEALTH_WHAPI_ERROR_CACHE_TTL_MS
+    : HEALTH_WHAPI_CACHE_TTL_MS;
+}
 
 /** לטסטים בלבד — מאפס את מטמון ה־Whapi. */
 export function resetHealthWhapiCacheForTests() {
@@ -164,7 +185,7 @@ export async function GET(request) {
   const live = new URL(request.url).searchParams.get("live") === "1";
   const nowMs = Date.now();
   const cacheFresh =
-    !live && whapiCache && nowMs - whapiCache.at < HEALTH_WHAPI_CACHE_TTL_MS;
+    !live && whapiCache && nowMs - whapiCache.at < whapiCache.ttlMs;
   const whapiPromise = cacheFresh
     ? Promise.resolve([whapiCache.whapi, whapiCache.webhooks])
     : Promise.all([whapiHealth(token), whapiWebhooks(token)]);
@@ -176,14 +197,15 @@ export async function GET(request) {
     whapiCacheInfo = {
       cached: true,
       cachedAt: new Date(whapiCache.at).toISOString(),
-      ttlMs: HEALTH_WHAPI_CACHE_TTL_MS,
+      ttlMs: whapiCache.ttlMs,
     };
   } else {
-    whapiCache = { at: nowMs, whapi, webhooks };
+    const ttlMs = whapiCacheTtlFor(whapi, webhooks);
+    whapiCache = { at: nowMs, ttlMs, whapi, webhooks };
     whapiCacheInfo = {
       cached: false,
       cachedAt: new Date(nowMs).toISOString(),
-      ttlMs: HEALTH_WHAPI_CACHE_TTL_MS,
+      ttlMs,
     };
     /* שתי הקריאות שיצאו עכשיו נספרות במד הבקשות. בלי טוקן לא יצאה אף
        קריאה (שתי הבדיקות חוזרות מוקדם) — לא סופרים. הספירה fail-open:

@@ -429,6 +429,45 @@ describe("גל 4 (ה) — /api/health: מטמון Whapi + מד", () => {
     expect(h.whapiCalls).toEqual({ health: 2, settings: 2 });
   });
 
+  it("מעקב B15: תוצאת שגיאה נשמרת רק ל־TTL הקצר (30 שניות), לא ל־5 דקות", async () => {
+    /* סבב Whapi מחזיר שגיאה: /health עונה 401 */
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const u = String(url);
+        if (u.endsWith("/health")) {
+          h.whapiCalls.health += 1;
+          return { ok: false, status: 401, json: async () => ({}) };
+        }
+        if (u.endsWith("/settings")) {
+          h.whapiCalls.settings += 1;
+          return { ok: true, status: 200, json: async () => ({ offline_mode: false, webhooks: [] }) };
+        }
+        throw new Error(`unexpected fetch ${u}`);
+      })
+    );
+    const realNow = Date.now();
+    let fakeNow = realNow;
+    vi.spyOn(Date, "now").mockImplementation(() => fakeNow);
+
+    const r1 = await healthGET(req("secret=adm"));
+    expect(r1.body.whapi.ok).toBe(false);
+    expect(r1.body.whapiCache).toMatchObject({ cached: false, ttlMs: 30 * 1000 });
+    expect(h.whapiCalls).toEqual({ health: 1, settings: 1 });
+
+    /* בתוך ה־TTL הקצר — עדיין מטמון, בלי סבב חדש */
+    fakeNow = realNow + 10 * 1000;
+    const r2 = await healthGET(req("secret=adm"));
+    expect(r2.body.whapiCache).toMatchObject({ cached: true, ttlMs: 30 * 1000 });
+    expect(h.whapiCalls).toEqual({ health: 1, settings: 1 });
+
+    /* אחרי 30 שניות (הרבה לפני 5 דקות) — סבב טרי, לא נדבק לשגיאה הישנה */
+    fakeNow = realNow + 30 * 1000 + 1000;
+    const r3 = await healthGET(req("secret=adm"));
+    expect(r3.body.whapiCache.cached).toBe(false);
+    expect(h.whapiCalls).toEqual({ health: 2, settings: 2 });
+  });
+
   it("אבטחה ללא שינוי: סוד שגוי → 403 ואפס קריאות Whapi", async () => {
     const r = await healthGET(req("secret=wrong"));
     expect(r.status).toBe(403);
