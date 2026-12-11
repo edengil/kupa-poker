@@ -1,0 +1,32 @@
+# Codecov configuration — Wave A (A3)
+#
+# Gate policy:
+# - patch: BLOCKING. Coverage on new/changed code (the PR diff) must meet
+#   the target below; this is the only blocking status for now.
+# - project: REPORT-ONLY (informational). Total project coverage is
+#   reported on every PR/commit but never fails CI at this stage.
+coverage:
+  status:
+    project:
+      default:
+        enabled: true
+        target: auto
+        threshold: null
+        informational: true
+    patch:
+      default:
+        enabled: true
+        target: 80%
+        threshold: null
+        informational: false
+
+ignore:
+  - "test/**"
+  - "e2e/**"
+  - "**/*.test.js"
+  - "scripts/**"
+
+comment:
+  layout: "reach,diff,flags,files,footer"
+  behavior: default
+  require_changes: false

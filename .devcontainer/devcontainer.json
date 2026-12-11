@@ -1,0 +1,26 @@
+{
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "GitHub.copilot",
+        "GitHub.copilot-chat",
+        "eamodio.gitlens",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "GitHub.vscode-pull-request-github"
+      ],
+      "settings": {
+        "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.formatOnSave": true
+      }
+    }
+  },
+  "features": { "ghcr.io/devcontainers/features/github-cli:1": {} },
+  "forwardPorts": [3000],
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "name": "kupa-poker",
+  "portsAttributes": { "3000": { "label": "Next.js dev server", "onAutoForward": "notify" } },
+  "postCreateCommand": "npm ci",
+  "remoteUser": "node"
+}

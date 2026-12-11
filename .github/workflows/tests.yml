@@ -26,7 +26,18 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run test:coverage
+      # Private repo: uploading to Codecov requires the CODECOV_TOKEN
+      # repository secret. fail_ci_if_error is false so a missing/invalid
+      # token (or a Codecov outage) never fails CI; the patch-status gate
+      # in codecov.yml becomes live once the token secret is set.
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false
+          verbose: true
 
   e2e:
     runs-on: ubuntu-latest
