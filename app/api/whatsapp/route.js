@@ -3,6 +3,7 @@ import { getAdminSupabase, pingViewers } from "@/lib/supabaseAdmin";
 import { notifyGameStart } from "@/lib/push";
 import { reportError } from "@/lib/monitor";
 import { envValue, hasEnv, serverSiteUrl } from "@/lib/env";
+import { isBotEffectivelyOn } from "@/lib/featureFlags";
 import {
   parseCommands, applyCommands, extractMessage, isAllowed,
   sendToGroup, listGroups, BOT_MARK, setPresenceOffline,
@@ -150,6 +151,13 @@ export async function POST(request) {
     return ok({ skipped: "no group" });
   }
 
+  /* מתג־הכיבוי של ConfigCat (גל A5): שכבה נוספת מעל botOn — כשהדגל
+     דלוק, botEffectivelyOn כוזב והבוט מושתק בכל שלושת השערים שלמטה
+     (איפוס נוכחות, שליטת־בוט, והשער הראשי) באותה סמנטיקת שקט מוחלט
+     של botOn כבוי. דגל כבוי/חסר/כשל SDK → botEffectivelyOn === botOn
+     בדיוק (fail-open). מחושב פעם אחת לבקשה, אחרי טעינת השורה. */
+  const botEffectivelyOn = await isBotEffectivelyOn(row.config);
+
   /* הודעה שעדן שלח מהטלפון = הוא היה "מחובר" — איפוס נוכחות.
      גל Whapi 3 (צעד 3 בתוכנית החיסכון): האיפוס עבר לכאן, אחרי טעינת שורת
      הקבוצה, ויורה רק כשהבוט דלוק. עד הגל הוא רץ לפני טעינת השורה ולפני
@@ -159,7 +167,7 @@ export async function POST(request) {
      — אותה התנהגות כמו היום, בתוספת ה־throttle המתמיד במסד דרך
      presenceCtx (ה־config של השורה שנקראה עובר כצילום; הסמכות היא
      ה־CAS בתוך setPresenceOffline). */
-  if (row.config?.botOn && isAllowed(msg, envValue("WHATSAPP_OWNER"), "")) {
+  if (botEffectivelyOn && isAllowed(msg, envValue("WHATSAPP_OWNER"), "")) {
     await setPresenceOffline(envValue("WHAPI_TOKEN"), {
       presenceCtx: { supabase, groupId: row.id, config: row.config },
     });
@@ -172,12 +180,12 @@ export async function POST(request) {
      הבוט). כשהבוט דולק — שליטת־הבוט עובדת בדיוק כמו עד היום, כולל
      «בוט כבה» עם תשובה. */
   const botCmd = parseBotControl(msg.text);
-  if (botCmd && !row.config?.botOn) return ok({ skipped: "bot off" });
+  if (botCmd && !botEffectivelyOn) return ok({ skipped: "bot off" });
   if (botCmd) {
     if (!isAllowed(msg, envValue("WHATSAPP_OWNER"), "")) return ok({ skipped: "not owner" });
     let reply;
     if (botCmd === "state") {
-      reply = `${BOT_MARK} הבוט כרגע ${row.config?.botOn ? "פעיל ✅" : "כבוי 💤"}`;
+      reply = `${BOT_MARK} הבוט כרגע ${botEffectivelyOn ? "פעיל ✅" : "כבוי 💤"}`;
     } else {
       const botOn = botCmd === "on";
       /* כתיבת config דרך CAS על הצילום הטרי — לא לדרוס מפתחות שרת אחרים */
@@ -217,8 +225,9 @@ export async function POST(request) {
   }
 
   /* המתג מהאפליקציה: כשהבוט כבוי הוא פשוט לא מגיב לכלום. החיבור ל-Whapi
-     נשאר חי — רק ההתנהגות מושתקת, ולכן אין צורך בסריקת QR מחדש. */
-  if (!row.config?.botOn) return ok({ skipped: "bot off" });
+     נשאר חי — רק ההתנהגות מושתקת, ולכן אין צורך בסריקת QR מחדש.
+     אותו שער בדיוק חל גם כמתג־הכיבוי של ConfigCat דלוק (גל A5). */
+  if (!botEffectivelyOn) return ok({ skipped: "bot off" });
 
   const live = row.live || null;
   const gameActive = (live?.players?.length || 0) > 0 || (live?.pendingApprovals?.length || 0) > 0;

@@ -11,6 +11,7 @@ import { classifyWhapiSendFailure } from "@/lib/whapiErrors";
 import { reminderKind, writeReminderStamp } from "@/lib/wa/reminderWrite";
 import { runWatchdog } from "@/lib/wa/watchdog";
 import { resolveEffectiveSlug } from "@/lib/groupSlug";
+import { isBotEffectivelyOn } from "@/lib/featureFlags";
 
 /* ============================================================================
    תזכורות בוט תלויות־זמן — ממתינים לאישור (8 דק׳) וביט שקט (שעתיים).
@@ -46,7 +47,9 @@ export async function GET(request) {
       .eq("slug", slug)
       .single();
     if (error || !row) return NextResponse.json({ ok: true, skipped: "no group" });
-    if (!row.config?.botOn) return NextResponse.json({ ok: true, skipped: "bot off" });
+    /* שער botOn + מתג־הכיבוי של ConfigCat (גל A5): מתג דלוק משתיק כאן
+       בדיוק כמו botOn כבוי — לפני הכלב, לפני המפסק, לפני התזכורות. */
+    if (!(await isBotEffectivelyOn(row.config))) return NextResponse.json({ ok: true, skipped: "bot off" });
 
     /* כלב־שמירה (גל Whapi 2): רוכב על הקצב של הנתיב הזה, ורץ מעל שער
        המפסק (סבב תיקוני שער): לפי הכרעת התוכנית, אם התראת ה־WhatsApp

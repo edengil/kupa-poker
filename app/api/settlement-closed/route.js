@@ -8,6 +8,7 @@ import { reportError } from "@/lib/monitor";
 import { classifyWhapiSendFailure } from "@/lib/whapiErrors";
 import { allTransfersPaid, buildSettlementClosedText } from "@/lib/settlementClosed";
 import { siteUrlFromEnv } from "@/lib/paymentReminder";
+import { isBotEffectivelyOn } from "@/lib/featureFlags";
 
 export const dynamic = "force-dynamic";
 
@@ -55,8 +56,9 @@ export async function POST(request) {
   /* שער botOn (גל Whapi 2, הכרעת D1): גם הכרזת «כולם שילמו» כבויה עם
      הבוט — בלי יוצאים מן הכלל, דילוג שקט בצורת ההחזרה של הנתיב.
      (זה אינו /api/send: שליחות החלוקה והסיכום של סגירת הערב עצמה
-     אינן עוברות כאן ולא נחסמות.) */
-  if (!row.config?.botOn) return NextResponse.json({ ok: true, skipped: "bot off" });
+     אינן עוברות כאן ולא נחסמות.)
+     גל A5: מתג־הכיבוי של ConfigCat משתיק כאן בדיוק באותה צורה. */
+  if (!(await isBotEffectivelyOn(row.config))) return NextResponse.json({ ok: true, skipped: "bot off" });
 
   const sentMap = { ...(row.config?.settlementClosed || {}) };
   if (sentMap[sessionId]) return NextResponse.json({ ok: true, skipped: "already sent" });
