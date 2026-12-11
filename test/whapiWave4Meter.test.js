@@ -310,6 +310,35 @@ describe("גל 4 (ד) — פינים נספרים דרך meterCtx", () => {
     expect(state.config.waRequests.total).toBe(3);
   });
 
+  it("מעקב B15: כתיבת מד איטית לא מעכבת את קריאת ה־pin, והספירה נוחתת עד החזרה", async () => {
+    const { sb, state } = casFakeSupabase({});
+    /* שער על כתיבת ה־CAS של המד: ה־rpc לא חוזר עד שמשחררים אותו */
+    let releaseMeter;
+    const meterGate = new Promise((res) => { releaseMeter = res; });
+    const origRpc = sb.rpc;
+    sb.rpc = async (...args) => {
+      await meterGate;
+      return origRpc(...args);
+    };
+    fetchMock.mockResolvedValue({ ok: true, text: async () => "" });
+
+    const pending = ensurePin("night", "msg-1", { iso: "2026-11-08" }, {
+      token: "tok", pins: {}, meterCtx: { supabase: sb, groupId: 7 },
+    });
+    /* נותנים ללולאת האירועים סיבוב: על הקוד הסדרתי הישן קריאת ה־pin
+       הייתה יוצאת רק אחרי שחרור השער; עכשיו היא יוצאת מיד, במקביל למד */
+    await new Promise((res) => setTimeout(res, 10));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain("/messages/msg-1/pin");
+
+    releaseMeter();
+    const out = await pending;
+    expect(out.ok).toBe(true);
+    /* סמנטיקת המדידה לא השתנתה: הספירה נחתה עד ש־ensurePin חזר */
+    expect(state.config.waRequests.byKind.pin).toBe(1);
+    expect(state.config.waRequests.total).toBe(1);
+  });
+
   it("בלי meterCtx — אין ספירה וההתנהגות זהה; כשל מד לא משנה את תוצאת הנעיצה", async () => {
     fetchMock.mockResolvedValue({ ok: true, text: async () => "" });
     const plain = await ensurePin("night", "msg-1", {}, { token: "tok", pins: {} });
