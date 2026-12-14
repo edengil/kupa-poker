@@ -17,13 +17,18 @@
    ל־Content-Security-Policy (אכיפה) — ערך המדיניות זהה בייטית.
    ============================================================================ */
 
+import { withSentryConfig } from "@sentry/nextjs/config";
+
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.amplitude.com https://api.honeybadger.io",
+  // דומייני ה־ingest של Sentry (ארגון באזור EU) נוספו עם חיווט A1+B1 —
+  // עצם ההיתר ב־CSP לא יוצר שום חיבור: הדפדפן פונה אליהם רק אם ה־SDK
+  // אותחל, וזה קורה רק כשמוגדר NEXT_PUBLIC_SENTRY_DSN.
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.amplitude.com https://api.honeybadger.io https://*.ingest.sentry.io https://*.ingest.de.sentry.io",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -48,4 +53,17 @@ const nextConfig = {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
 };
-export default nextConfig;
+
+/* עטיפת Sentry לבנייה (חיווט A1+B1): מופעלת רק כשמוגדר SENTRY_AUTH_TOKEN
+   בסביבת הבנייה — רק אז יש מה להעלות (source maps) והעטיפה בטוחה.
+   בלי טוקן ה־export הוא הקונפיג הרגיל בייטית, כך שהבנייה של היום לא
+   משתנה ולא יכולה ליפול בגלל Sentry. האתחול בזמן ריצה לא תלוי בעטיפה
+   הזאת בכלל — הוא חי בקבצי instrumentation/sentry.*.config ומושער
+   ב־NEXT_PUBLIC_SENTRY_DSN. ה־org/project נקראים ע"י התוסף עצמו
+   מהמשתנים הסטנדרטיים SENTRY_ORG / SENTRY_PROJECT. */
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+      silent: true,
+      sourcemaps: { delete: true },
+    })
+  : nextConfig;
