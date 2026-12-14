@@ -1,5 +1,6 @@
 import AnalyticsInit from "@/components/AnalyticsInit";
 import DiagCapture from "@/components/DiagCapture";
+import HoneybadgerInit from "@/components/HoneybadgerInit";
 import { Rubik, Outfit } from "next/font/google";
 
 /* פונטים דרך next/font (מאוחסנים עצמית) במקום <link> ל־Google Fonts —
@@ -67,6 +68,7 @@ export default function RootLayout({ children }) {
       <body>
         <DiagCapture />
         <AnalyticsInit />
+        <HoneybadgerInit />
         {children}
       </body>
     </html>

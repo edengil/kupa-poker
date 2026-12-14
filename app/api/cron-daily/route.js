@@ -16,6 +16,7 @@ import {
   markRunnerClaimed,
 } from "@/lib/cronDailyClaim";
 import { reportError } from "@/lib/monitor";
+import { pingCronDailyCheckin } from "@/lib/honeybadgerCheckin";
 
 /* ============================================================================
    משימה יומית אחת (Hobby מאפשר cron פעם ביום לכל ביטוי).
@@ -162,6 +163,11 @@ export async function GET(request) {
   if (claimsDirty && supabase && claimState?.groupId) {
     await persistClaims(supabase, claimState.groupId, claims);
   }
+
+  /* ‏check-in של Honeybadger (פריט B2): פינג סיום־הצלחה של הריצה היומית.
+     fire-and-forget ו־fail-open — כשל פינג לא משפיע על התשובה.
+     החזרת ה־"דולג כי לא 08:00" שלמעלה לא מפנגת: רק הריצה המלאה נחשבת. */
+  void pingCronDailyCheckin();
 
   return NextResponse.json({
     ok: true,

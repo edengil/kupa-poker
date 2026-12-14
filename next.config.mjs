@@ -23,7 +23,7 @@ const CSP_REPORT_ONLY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.amplitude.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.amplitude.com https://api.honeybadger.io",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

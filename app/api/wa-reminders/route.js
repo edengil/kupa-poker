@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authorizedCron } from "@/lib/cronAuth";
 import { getAdminSupabase } from "@/lib/supabaseAdmin";
 import { reportError } from "@/lib/monitor";
+import { pingWaRemindersCheckin } from "@/lib/honeybadgerCheckin";
 import { envValue } from "@/lib/env";
 import { sendToGroup, maybeRemindPending, maybeRemindBitIdle } from "@/lib/whatsapp";
 import { trackWaSend } from "@/lib/wa/healthServer";
@@ -34,6 +35,13 @@ function authorized(request) {
   return authorizedCron(request);
 }
 
+/* ‏check-in של Honeybadger (פריט B2): כל יציאה מוצלחת של הנתיב (ok:true) —
+   כולל "אין קבוצה"/"הבוט כבוי"/"לא נדרשה תזכורת" — היא הוכחה שהמשימה
+   המתוזמנת רצה; רק כשל (500) או חסימת הרשאה לא מפנגים. fire-and-forget. */
+function pingCheckin() {
+  void pingWaRemindersCheckin();
+}
+
 export async function GET(request) {
   if (!authorized(request)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -46,10 +54,10 @@ export async function GET(request) {
       .select("id, slug, live, config")
       .eq("slug", slug)
       .single();
-    if (error || !row) return NextResponse.json({ ok: true, skipped: "no group" });
+    if (error || !row) { pingCheckin(); return NextResponse.json({ ok: true, skipped: "no group" }); }
     /* שער botOn + מתג־הכיבוי של ConfigCat (גל A5): מתג דלוק משתיק כאן
        בדיוק כמו botOn כבוי — לפני הכלב, לפני המפסק, לפני התזכורות. */
-    if (!(await isBotEffectivelyOn(row.config))) return NextResponse.json({ ok: true, skipped: "bot off" });
+    if (!(await isBotEffectivelyOn(row.config))) { pingCheckin(); return NextResponse.json({ ok: true, skipped: "bot off" }); }
 
     /* כלב־שמירה (גל Whapi 2): רוכב על הקצב של הנתיב הזה, ורץ מעל שער
        המפסק (סבב תיקוני שער): לפי הכרעת התוכנית, אם התראת ה־WhatsApp
@@ -77,6 +85,7 @@ export async function GET(request) {
         ),
     });
     if (wd.action === "suspended") {
+      pingCheckin();
       return NextResponse.json({ ok: true, watchdog: "suspended", reminded: null });
     }
 
@@ -84,6 +93,7 @@ export async function GET(request) {
        לגמרי: בלי ניסיון שליחה, בלי reportError, בלי מייל. השער כאן,
        אחרי הכלב — לא לפניו (ראו ההערה למעלה). */
     if (isQuotaBreakerOpen(row.config)) {
+      pingCheckin();
       return NextResponse.json({
         ok: true,
         skipped: "quota dead",
@@ -98,6 +108,7 @@ export async function GET(request) {
       maybeRemindPending(live, now, { groupNudge: false }) ||
       maybeRemindBitIdle(live, now, { groupNudge: true });
     if (!reminded) {
+      pingCheckin();
       return NextResponse.json({
         ok: true,
         reminded: null,
@@ -181,6 +192,7 @@ export async function GET(request) {
         episode: reminded.episode,
       });
     }
+    pingCheckin();
     if (sendFailed) {
       return NextResponse.json({ ok: true, reminded: kind, sent: false });
     }
