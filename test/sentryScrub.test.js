@@ -3,6 +3,7 @@ import {
   SENTRY_REDACTED,
   scrubSentryString,
   scrubSentryUrl,
+  scrubSentryValue,
   sentryBeforeBreadcrumb,
   sentryBeforeSend,
 } from "../lib/sentryScrub.js";
@@ -117,6 +118,58 @@ describe("sentry scrubber", () => {
     expect(serialized).not.toContain("hunter2");
     expect(serialized).toContain("keep=1");
     expect(cleaned.data.status).toBe(500);
+  });
+
+  /* רגרסיות QA (NO-GO על dd0fbbc): כל שחזור כאן הדליף לפני התיקון. */
+  it("redacts group slug in relative paths and free text (S1)", () => {
+    expect(scrubSentryString("visit /g/my-secret-slug/live now")).toBe("visit /g/…/live now");
+    expect(scrubSentryString("visit /g/my-secret-slug/live now")).not.toContain("my-secret-slug");
+    const crumb = sentryBeforeBreadcrumb({
+      message: "nav",
+      data: { url: "/g/my-secret-slug/live" },
+    });
+    expect(JSON.stringify(crumb)).not.toContain("my-secret-slug");
+    expect(crumb.data.url).toBe("/g/…/live");
+    // מחרוזות בלי /g/ עוברות זהות
+    expect(scrubSentryString("visit /preview/world now")).toBe("visit /preview/world now");
+  });
+
+  it("returns the redaction marker instead of raw values beyond depth 8 (S2)", () => {
+    let deep = { password: "VALDEEP9" };
+    for (let i = 0; i < 11; i++) deep = { wrap: deep };
+    const cleaned = scrubSentryValue(deep);
+    expect(JSON.stringify(cleaned)).not.toContain("VALDEEP9");
+    expect(JSON.stringify(cleaned)).toContain(SENTRY_REDACTED);
+
+    let deepPhone = { note: "call 052-1234567" };
+    for (let i = 0; i < 11; i++) deepPhone = { wrap: deepPhone };
+    expect(JSON.stringify(scrubSentryValue(deepPhone))).not.toContain("052-1234567");
+  });
+
+  it("redacts 077 landlines, dotted phones, hbp_ tokens and pwd/pass keys", () => {
+    expect(scrubSentryString("call 077-1234567 end")).not.toContain("077-1234567");
+    expect(scrubSentryString("call 0771234567 end")).not.toContain("0771234567");
+    expect(scrubSentryString("call 052.123.4567 end")).not.toContain("052.123.4567");
+    expect(scrubSentryString("key hbp_AbC123xYz-9 end")).not.toContain("hbp_AbC123xYz-9");
+    expect(scrubSentryString("key hbp_AbC123xYz-9 end")).not.toContain("hbp_");
+    expect(scrubSentryValue({ pwd: "VALPWD2" })).toEqual({ pwd: SENTRY_REDACTED });
+    expect(scrubSentryValue({ pass: "VALPASS2", passwd: "VALPASSWD2" })).toEqual({
+      pass: SENTRY_REDACTED,
+      passwd: SENTRY_REDACTED,
+    });
+  });
+
+  it("redacts signature, otp, key, secret_key, auth and session URL params", () => {
+    for (const param of ["signature", "otp", "key", "secret_key", "auth", "session"]) {
+      const url = scrubSentryUrl(`https://x.example/g/sluggy?${param}=VALPARAM9&page=2`);
+      expect(url).not.toContain("VALPARAM9");
+      expect(url).toContain("page=2");
+      expect(scrubSentryString(`go /api/x?${param}=VALPARAM9 end`)).not.toContain("VALPARAM9");
+    }
+    expect(scrubSentryValue({ otp: "VALOTP9", signature: "VALSIG9" })).toEqual({
+      otp: SENTRY_REDACTED,
+      signature: SENTRY_REDACTED,
+    });
   });
 
   it("scrubs standalone strings and urls", () => {
