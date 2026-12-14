@@ -83,6 +83,29 @@ async function persistClaims(supabase, groupId, claims) {
   }
 }
 
+/**
+ * האם תוצאת רץ מסמנת כשל מדווח — גם כשהרץ לא זרק:
+ * - ‏ok:false מפורש (כל ארבעת הרצים מחזירים ok:true/ok:false עקבי).
+ * - גיבויים: failed>0 או errors לא־ריק (runGroupSnapshots).
+ * - כשל פר־פריט בתוך results:‏ entry עם error, או sent:false שלא סומן
+ *   כדילוג (רצים מדווחים כשל כזה ב־reportError ומחזירים ok:true).
+ */
+function runnerResultFailed(value) {
+  if (!value || typeof value !== "object") return false;
+  if (value.ok === false) return true;
+  if (typeof value.failed === "number" && value.failed > 0) return true;
+  if (Array.isArray(value.errors) && value.errors.length > 0) return true;
+  if (Array.isArray(value.results)) {
+    return value.results.some(
+      (r) =>
+        r &&
+        typeof r === "object" &&
+        ((typeof r.error === "string" && r.error !== "") || (r.sent === false && !r.skipped)),
+    );
+  }
+  return false;
+}
+
 /** הרצת רץ אחד בבידוד: זריקה → reportError + תוצאת error, בלי להפיל אחרים. */
 async function runIsolated(name, fn) {
   try {
@@ -147,6 +170,7 @@ export async function GET(request) {
   };
 
   const results = {};
+  let anyFailure = false;
   for (const name of CRON_DAILY_RUNNERS) {
     if (!bypassClaim && plan.claimed.includes(name)) {
       results[name] = { ok: true, skipped: "already claimed", claimKey: plan.key };
@@ -154,6 +178,7 @@ export async function GET(request) {
     }
     const { value, failed } = await runIsolated(name, runners[name]);
     results[name] = value;
+    if (failed || runnerResultFailed(value)) anyFailure = true;
     if (!failed) {
       claims = markRunnerClaimed(claims, plan.key, name, now.toISOString());
       claimsDirty = true;
@@ -164,10 +189,14 @@ export async function GET(request) {
     await persistClaims(supabase, claimState.groupId, claims);
   }
 
-  /* ‏check-in של Honeybadger (פריט B2): פינג סיום־הצלחה של הריצה היומית.
-     fire-and-forget ו־fail-open — כשל פינג לא משפיע על התשובה.
-     החזרת ה־"דולג כי לא 08:00" שלמעלה לא מפנגת: רק הריצה המלאה נחשבת. */
-  void pingCronDailyCheckin();
+  /* ‏check-in של Honeybadger (פריט B2): פינג סיום־הצלחה של הריצה היומית —
+     רק כשהריצה באמת הצליחה. כשל כלשהו (רץ שזרק, תוצאת ok:false, כשל
+     חלקי בתוך results, גיבוי חלקי) כבר מדווח ב־reportError, והיעדר
+     הפינג הוא בדיוק מה שה־check-in צריך להתריע עליו; פינג על ריצה מתה
+     היה מאותת "חי" בשקר. fire-and-forget ו־fail-open — כשל פינג לא
+     משפיע על התשובה. החזרת ה־"דולג כי לא 08:00" שלמעלה לא מפנגת:
+     רק הריצה המלאה נחשבת. */
+  if (!anyFailure) void pingCronDailyCheckin();
 
   return NextResponse.json({
     ok: true,

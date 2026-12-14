@@ -140,19 +140,93 @@ describe("honeybadger privacy sanitizer", () => {
     expect(out.count).toBe(3);
   });
 
-  it("beforeNotify sanitizes the notice and returns true", () => {
+  it("beforeNotify sanitizes the REAL flat SDK notice shape and returns true", () => {
+    /* מבנה ה־notice האמיתי של ‎@honeybadger-io/js 6.17.4 (שטוח, לא מקונן):
+       name/message/stack/backtrace/cause/context/tags, וב־payload גם
+       url/params/session/headers/cgiData/details/__breadcrumbs. */
+    const cause = new Error("root cause for admin@kupa.example, call 050-7654321");
     const notice = {
-      error: { message: "failed for eden@example.com", stack: "at 052-1234567" },
-      context: { token: "t", where: "wa-reminders" },
-      request: { headers: { authorization: "Bearer q" }, url: "https://x/?secret=s1" },
+      name: "Error",
+      message: "failed for eden@example.com phone 052-1234567 token=VALTOK9",
+      stack: "Error: failed for eden@example.com\n    at x (052-1234567)",
+      backtrace: [{ file: "/app/x.js", method: "send for eden@example.com", number: 1, column: 2 }],
+      cause,
+      context: { token: "t", where: "wa-reminders", note: "call 050-7654321" },
+      tags: ["wa-reminders", "call 052-1234567"],
+      url: "https://x/?secret=s1&auth=a1",
+      params: { password: "p", q: "eden@example.com" },
+      session: { user: "eden@example.com" },
+      headers: { authorization: "Bearer q", "x-ok": "fine" },
+      cgiData: { HTTP_X: "eden@example.com" },
+      details: { note: "call 052-1234567" },
+      __breadcrumbs: [{ category: "custom", message: "for eden@example.com", metadata: { phone: "052-1234567" }, timestamp: "t" }],
+      extra: { phone: "052-1234567" },
     };
     expect(sanitizeHbNotice(notice)).toBe(true);
-    expect(notice.error.message).not.toContain("eden@example.com");
-    expect(notice.error.stack).not.toContain("052-1234567");
+    const flat = JSON.stringify(notice) + String(notice.cause.message) + String(notice.cause.stack);
+    for (const secret of ["eden@example.com", "admin@kupa.example", "052-1234567", "050-7654321", "VALTOK9", "Bearer q", "s1", "a1"]) {
+      expect(flat).not.toContain(secret);
+    }
     expect(notice.context.token).toBe("[נמחק]");
     expect(notice.context.where).toBe("wa-reminders");
-    expect(notice.request.headers.authorization).toBe("[נמחק]");
-    expect(notice.request.url).not.toContain("s1");
+    expect(notice.headers["x-ok"]).toBe("fine");
+    expect(notice.params.password).toBe("[נמחק]");
+  });
+
+  it("regression (QA): dotted and (0)/4-3 phone formats do not leak", () => {
+    for (const s of [
+      "call 052.123.4567 end",
+      "call 052.1234567 end",
+      "call +972 (0)52-1234567 end",
+      "call +972-52-1234-567 end",
+      "call +972521234567 end",
+      "call +972 52 123 4567 end",
+      "call +1 202 555 0123 end",
+    ]) {
+      const out = sanitizeHbText(s);
+      expect(out, s).toContain("[נמחק]");
+      expect(out, s).not.toMatch(/\d{3}/);
+    }
+    /* לא למחוק מספרים תמימים: תאריכים וסכומים נשארים */
+    expect(sanitizeHbText("order 2026-12-14 total 1234567")).toBe("order 2026-12-14 total 1234567");
+  });
+
+  it("regression (QA): extra secret params and sensitive keys do not leak", () => {
+    for (const p of ["secret_key", "auth", "session", "key", "signature", "passwd", "otp"]) {
+      const out = sanitizeHbText(`go https://x/?${p}=VALSECRET&a=1 end`);
+      expect(out, p).not.toContain("VALSECRET");
+      expect(out, p).toContain("a=1");
+    }
+    const out = sanitizeHbValue({ auth: "V1", key: "V2", pwd: "V3", pass: "V4", author: "Eden", note: "hi" });
+    expect(out.auth).toBe("[נמחק]");
+    expect(out.key).toBe("[נמחק]");
+    expect(out.pwd).toBe("[נמחק]");
+    expect(out.pass).toBe("[נמחק]");
+    /* "author" אינו "auth" — ערך תמים לא נמחק */
+    expect(out.author).toBe("Eden");
+    expect(out.note).toBe("hi");
+  });
+
+  it("regression (QA): hbp_ token with dashes/underscores is fully redacted", () => {
+    const out = sanitizeHbText("key hbp_AbC-123_xYz end");
+    expect(out).not.toContain("AbC");
+    expect(out).not.toContain("123_xYz");
+    expect(out).toContain("[נמחק]");
+  });
+
+  it("reportToHoneybadger sanitizes the Error itself before notify (original untouched)", () => {
+    process.env.HONEYBADGER_API_KEY = "test-key-not-real";
+    const err = new Error("send failed for eden@example.com phone 052-1234567");
+    err.cause = new Error("root for admin@kupa.example");
+    expect(reportToHoneybadger(err, "x")).toBe(true);
+    const [sentErr] = hbMock.notify.mock.calls[0];
+    expect(sentErr).not.toBe(err);
+    expect(sentErr.message).not.toContain("eden@example.com");
+    expect(sentErr.message).not.toContain("052-1234567");
+    expect(sentErr.stack).not.toContain("eden@example.com");
+    expect(sentErr.cause.message).not.toContain("admin@kupa.example");
+    expect(err.message).toContain("eden@example.com");
+    expect(err.cause.message).toContain("admin@kupa.example");
   });
 
   it("does not mutate the original object in sanitizeHbValue", () => {
@@ -189,5 +263,33 @@ describe("honeybadger check-ins (B2)", () => {
     await expect(
       pingHoneybadgerCheckin("HONEYBADGER_CHECKIN_CRON_DAILY", { fetchImpl }),
     ).resolves.toBe(false);
+  });
+
+  it("regression (QA): whitespace-only id is treated as unconfigured (no fetch, false)", async () => {
+    process.env.HONEYBADGER_CHECKIN_CRON_DAILY = "   ";
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200 }));
+    await expect(
+      pingHoneybadgerCheckin("HONEYBADGER_CHECKIN_CRON_DAILY", { fetchImpl }),
+    ).resolves.toBe(false);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("regression (QA): an id with surrounding spaces is trimmed before the request", async () => {
+    process.env.HONEYBADGER_CHECKIN_CRON_DAILY = "  chk-9  ";
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200 }));
+    await expect(
+      pingHoneybadgerCheckin("HONEYBADGER_CHECKIN_CRON_DAILY", { fetchImpl }),
+    ).resolves.toBe(true);
+    expect(fetchImpl.mock.calls[0][0]).toBe("https://api.honeybadger.io/v1/check_in/chk-9");
+  });
+
+  it("regression (QA): non-ok HTTP responses (403/404/500) return false", async () => {
+    process.env.HONEYBADGER_CHECKIN_CRON_DAILY = "chk-daily-1";
+    for (const status of [403, 404, 500]) {
+      const fetchImpl = vi.fn(async () => ({ ok: false, status }));
+      await expect(
+        pingHoneybadgerCheckin("HONEYBADGER_CHECKIN_CRON_DAILY", { fetchImpl }),
+      ).resolves.toBe(false);
+    }
   });
 });
