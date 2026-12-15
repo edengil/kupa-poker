@@ -478,3 +478,57 @@ describe("Issue #42 — QA/Junior fix round", () => {
     expect(Date.now() - t0).toBeLessThan(3000);
   });
 });
+
+/* Issue #44: מופעים חוזרים של code= בטקסט חופשי — גם המופע שאחרי & נמחק. */
+describe("Issue #44 — repeated code= in free text", () => {
+  it("redacts every repeated code= pair in an &-chained free-text string", () => {
+    const out = scrubSentryString("code=AAA111&code=BBB222");
+    expect(out).not.toContain("AAA111");
+    expect(out).not.toContain("BBB222");
+    expect(out).toBe(`code=${SENTRY_REDACTED}&code=${SENTRY_REDACTED}`);
+    const three = scrubSentryString("leak code=AAA111&code=BBB222&code=CCC333 end");
+    expect(three).not.toContain("BBB222");
+    expect(three).not.toContain("CCC333");
+  });
+
+  it("redacts a repeated code= in quoted form after &", () => {
+    const out = scrubSentryString('x="code=AAA111&code=BBB222"');
+    expect(out).not.toContain("BBB222");
+  });
+
+  it("keeps the route-scoped URL rule: non-callback URL code params survive, callback redacts all", () => {
+    expect(scrubSentryString("go https://x.example/other?code=keepcode&state=keepstate end")).toBe(
+      "go https://x.example/other?code=keepcode&state=keepstate end",
+    );
+    expect(scrubSentryString("failed at /other?code=keep1&code=keep2 end")).toBe(
+      "failed at /other?code=keep1&code=keep2 end",
+    );
+    const cb = scrubSentryString("go https://x.example/auth/callback?code=CODEVAL42&code=CODEVAL43 end");
+    expect(cb).not.toContain("CODEVAL42");
+    expect(cb).not.toContain("CODEVAL43");
+  });
+
+
+  it("a ? smuggled inside an earlier free-text value does not fake a query context (QA round)", () => {
+    expect(scrubSentryString("note=foo/bar?x=1&code=SECRET_BBB")).not.toContain("SECRET_BBB");
+    expect(scrubSentryString("code=foo/bar?x=1&code=SECRET_BBB")).not.toContain("SECRET_BBB");
+    expect(scrubSentryString("a=b.c?d&code=REALCODE4")).not.toContain("REALCODE4");
+    expect(scrubSentryString("error=v1.2?&code=SECRET999&code=SECRET888")).not.toContain("SECRET999");
+    expect(scrubSentryString("error=v1.2?&code=SECRET999&code=SECRET888")).not.toContain("SECRET888");
+  });
+
+  it("a ? smuggled via colon/JSON/encoded separators does not fake a query context (QA round 2)", () => {
+    expect(scrubSentryString('{"note":"foo/bar?x&code=SECRET_JSON2"}')).not.toContain("SECRET_JSON2");
+    expect(scrubSentryString("password:foo/bar?x&code=SECRET_COLONPAIR")).not.toContain("SECRET_COLONPAIR");
+    expect(scrubSentryString("note:foo/bar?x=1&code=SECRET_COLON")).not.toContain("SECRET_COLON");
+    expect(scrubSentryString("note%3Dfoo/bar?x=1&code=SECRET_ENC")).not.toContain("SECRET_ENC");
+    expect(scrubSentryString("note;foo/bar?x=1&code=SECRET_SEMI")).not.toContain("SECRET_SEMI");
+    expect(scrubSentryString("note-foo/bar?x&code=SECRET_DASH")).not.toContain("SECRET_DASH");
+  });
+  it("plain text without secrets is untouched", () => {
+    expect(scrubSentryString("the code word is banana & the state is fine")).toBe(
+      "the code word is banana & the state is fine",
+    );
+    expect(scrubSentryString("status code=200 & mode=fast")).toBe("status code=200 & mode=fast");
+  });
+});
