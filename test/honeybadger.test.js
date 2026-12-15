@@ -492,3 +492,46 @@ describe("honeybadger sanitizer — round 2 QA regressions (Issue #42)", () => {
     expect(sanitizeHbText("sig: keepme end")).toBe("sig: keepme end");
   });
 });
+
+describe("Issue #42 — QA/Junior fix round", () => {
+  it("substring key names are not sensitive: secretary/tokenize survive", () => {
+    expect(sanitizeHbText("secretary: Jane called about the meeting")).toBe(
+      "secretary: Jane called about the meeting",
+    );
+    expect(sanitizeHbText("tokenize=abc123 done")).toBe("tokenize=abc123 done");
+  });
+
+  it("escaped JSON inside a string is scrubbed", () => {
+    const out = sanitizeHbText('payload={"data": "{\\"password\\": \\"hunter2ESC\\"}"}');
+    expect(out).not.toContain("hunter2ESC");
+    expect(sanitizeHbText('note "{\\"session\\": \\"abc123SESSIONID\\"}" end')).not.toContain("abc123SESSIONID");
+  });
+
+  it("weak-key colon values that are credential-shaped are scrubbed; prose survives", () => {
+    expect(sanitizeHbText("session: abc123SESSIONID logged")).not.toContain("abc123SESSIONID");
+    expect(sanitizeHbText("your verification code: 123456 please")).not.toContain("123456");
+    expect(sanitizeHbText("session: hunter2 is prose, not a secret")).toBe(
+      "session: hunter2 is prose, not a secret",
+    );
+    expect(sanitizeHbText("auth: pending, session: active")).toBe("auth: pending, session: active");
+  });
+
+  it("fragment params are scrubbed (OAuth implicit flow)", () => {
+    expect(sanitizeHbText("go https://x.com/cb#access_token=fragSECRET99&x=1 end")).not.toContain("fragSECRET99");
+  });
+
+  it("Basic prose survives; Basic base64 is scrubbed", () => {
+    expect(sanitizeHbText("Basic math: 2+2=4, basic training session")).toBe(
+      "Basic math: 2+2=4, basic training session",
+    );
+    expect(sanitizeHbText("Basic authentication failed")).toBe("Basic authentication failed");
+    expect(sanitizeHbText("creds Basic dXNlcjpwYXNz end")).not.toContain("dXNlcjpwYXNz");
+  });
+
+  it("route-scoped scan is bounded: long spaceless code= string stays fast", () => {
+    const s = "/callback?code=x&".repeat(3000);
+    const t0 = Date.now();
+    sanitizeHbText(s);
+    expect(Date.now() - t0).toBeLessThan(3000);
+  });
+});
