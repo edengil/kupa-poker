@@ -293,3 +293,245 @@ describe("honeybadger check-ins (B2)", () => {
     }
   });
 });
+
+/* Issue #42: זוגות מפתח=ערך בטקסט חופשי וטוקנים במקטעי נתיב. */
+describe("honeybadger sanitizer — free-form KV pairs and URL path tokens (Issue #42)", () => {
+  it("redacts free-form KV pairs in = form for several key names", () => {
+    for (const key of ["password", "token", "secret", "api_key", "access_token", "session", "client_secret"]) {
+      const out = sanitizeHbText(`failed ${key}=VALKV42 end`);
+      expect(out, key).not.toContain("VALKV42");
+      expect(out, key).toBe(`failed ${key}=[נמחק] end`);
+    }
+    expect(sanitizeHbText("login password=hunter2 done")).toBe("login password=[נמחק] done");
+  });
+
+  it("redacts free-form KV pairs in colon form", () => {
+    expect(sanitizeHbText("password: hunter2 end")).toBe("password: [נמחק] end");
+    expect(sanitizeHbText("Authorization: Bearer abc123xyz end")).not.toContain("abc123xyz");
+    expect(sanitizeHbText("token: VALTOK42, retry")).toBe("token: [נמחק], retry");
+    expect(sanitizeHbText("otp: 123456 end")).not.toContain("123456");
+  });
+
+  it("redacts JSON-style quoted KV pairs", () => {
+    expect(sanitizeHbText('{"password": "hunter2", "ok": 1}')).toBe(
+      '{"password": "[נמחק]", "ok": 1}',
+    );
+    expect(sanitizeHbText(`{'refresh_token': 'VALRT42'}`)).toBe(`{'refresh_token': '[נמחק]'}`);
+    expect(sanitizeHbText('{"secret": "my hidden value"}')).toBe('{"secret": "[נמחק]"}');
+    expect(sanitizeHbText('cfg "api_key": VALAK42 end')).not.toContain("VALAK42");
+  });
+
+  it("redacts tokens in URL path segments after keyword segments", () => {
+    expect(sanitizeHbText("go https://x.example/reset/abc123token456?next=/home now")).not.toContain(
+      "abc123token456",
+    );
+    expect(sanitizeHbText("go https://x.example/invite/InviteToken-42_x now")).not.toContain(
+      "InviteToken-42_x",
+    );
+    expect(sanitizeHbText("open /verify/verifyToken123 please")).toBe("open /verify/[נמחק] please");
+    expect(sanitizeHbText("open /reset/abc123token456.")).toBe("open /reset/[נמחק].");
+  });
+
+  it("redacts opaque path segments even without a keyword segment", () => {
+    const opaque = "Ab3dEf6hIj9Kl2Mn4Op5Qr7St8";
+    expect(sanitizeHbText(`link https://x.example/share/${opaque} end`)).not.toContain(opaque);
+    expect(sanitizeHbText(`link /files/${opaque} end`)).toBe("link /files/[נמחק] end");
+    const hex = "0123456789abcdef0123456789abcdef";
+    expect(sanitizeHbText(`link /download/${hex} end`)).not.toContain(hex);
+  });
+
+  it("passes clean messages and clean URLs through unchanged (no over-redaction)", () => {
+    for (const clean of [
+      "night settled with 3 players, total 450",
+      "הערב הסתיים, סכום 1,250 ש״ח, הכל תקין",
+      "author: Eden, note: the compass points north, passage: open",
+      "monkey=banana and donkey=cart stay",
+      "visit /preview/world now",
+      "route /auth/login and /auth/callback and /api/whatsapp stay",
+      "time: 12:30, count: 42, status: ok",
+      "go https://x.example/preview?page=2&filter=active end",
+    ]) {
+      expect(sanitizeHbText(clean), clean).toBe(clean);
+    }
+  });
+
+  it("redacts path tokens and KV pairs inside notice values too", () => {
+    const out = sanitizeHbValue({ note: "open /reset/abc123token456 password=hunter2" });
+    expect(out.note).not.toContain("abc123token456");
+    expect(out.note).not.toContain("hunter2");
+  });
+});
+
+/* Senior #2 memo (Issue #42): מחרוזות שחייבות לשרוד מילה־במילה, כללי
+   נתיב/שאילתה מצומצמים, וקיצור slug של /g/ כמו ב־Sentry. */
+describe("honeybadger sanitizer — Senior #2 memo regressions (Issue #42)", () => {
+  it("must-survive strings pass byte-for-byte (tiered vocab, status/null skips)", () => {
+    for (const clean of [
+      "deriveAliases: key missing from NAME_ALIASES: X",
+      "token_exchange:403",
+      "calendar_token_failed:403",
+      "session: null",
+      "author: Eden",
+      "password: null",
+      "auth: pending, session: active, code: missing, pass: none",
+      "session: hunter2 is prose, not a secret",
+    ]) {
+      expect(sanitizeHbText(clean), clean).toBe(clean);
+    }
+  });
+
+  it("weak keys still redact in = form and in JSON-quoted form", () => {
+    expect(sanitizeHbText("session=abc123val end")).toBe("session=[נמחק] end");
+    expect(sanitizeHbText('{"session": "abc123val"}')).toBe('{"session": "[נמחק]"}');
+    expect(sanitizeHbText('{"code": "abc123val"}')).toBe('{"code": "[נמחק]"}');
+    expect(sanitizeHbText("password: hunter2 end")).toBe("password: [נמחק] end");
+  });
+
+  it("redacts the group slug in /g/<slug> like Sentry does", () => {
+    expect(sanitizeHbText("visit /g/my-secret-slug/live now")).toBe("visit /g/…/live now");
+    expect(sanitizeHbText("visit /g/my-secret-slug/live now")).not.toContain("my-secret-slug");
+    expect(sanitizeHbText("visit /preview/world now")).toBe("visit /preview/world now");
+  });
+
+  it("real routes survive: hyphenated word slugs and segments after /w/, /api/, /preview/, /auth/", () => {
+    for (const clean of [
+      "go /w/payment-reminders and /api/settlement-closed and /preview/cron-daily end",
+      "link /blog/payment-reminders-2024 end",
+      "go /api/Ab3dEf6hIj9Kl2Mn4Op5Qr7St8 end",
+      "route /auth/login and /auth/register stay",
+    ]) {
+      expect(sanitizeHbText(clean), clean).toBe(clean);
+    }
+  });
+
+  it("redacts the RSVP two-part path token shape", () => {
+    const out = sanitizeHbText("open /api/rsvp-confirm/abcdefgh.abcdefghijklmnop12 end");
+    expect(out).not.toContain("abcdefghijklmnop12");
+    expect(out).toBe("open /api/rsvp-confirm/[נמחק] end");
+  });
+
+  it("route-scoped query rules: t only on /api/rsvp-confirm, code/state only on /callback", () => {
+    const rsvp = sanitizeHbText("go https://x.example/api/rsvp-confirm?t=SECRET_T_VAL&page=2 end");
+    expect(rsvp).not.toContain("SECRET_T_VAL");
+    expect(rsvp).toContain("page=2");
+    expect(sanitizeHbText("go https://x.example/other?t=keepme&page=2 end")).toBe(
+      "go https://x.example/other?t=keepme&page=2 end",
+    );
+    const cb = sanitizeHbText("go https://x.example/auth/callback?code=CODEVAL42&state=STATEVAL42&page=2 end");
+    expect(cb).not.toContain("CODEVAL42");
+    expect(cb).not.toContain("STATEVAL42");
+    expect(cb).toContain("page=2");
+    expect(sanitizeHbText("go https://x.example/other?code=keepcode&state=keepstate end")).toBe(
+      "go https://x.example/other?code=keepcode&state=keepstate end",
+    );
+    expect(sanitizeHbText("open /api/rsvp-confirm?t=SECRET_T_VAL end")).not.toContain("SECRET_T_VAL");
+    expect(sanitizeHbText("go https://x.example/preview?force=1&live=1&a=2&q=hi&keep=1 end")).toBe(
+      "go https://x.example/preview?force=1&live=1&a=2&q=hi&keep=1 end",
+    );
+  });
+});
+
+/* Issue #42 סבב 2: רגרסיות QA (A1–A4, ‏B3, ‏sig). */
+describe("honeybadger sanitizer — round 2 QA regressions (Issue #42)", () => {
+  it("A1: multi-word Authorization values (Basic and Digest) do not leak", () => {
+    const basic = sanitizeHbText("Authorization: Basic dXNlcjpwYXNz123");
+    expect(basic).not.toContain("dXNlcjpwYXNz123");
+    expect(basic).toContain("[נמחק]");
+    const basicMid = sanitizeHbText("failed Authorization: Basic dXNlcjpwYXNz123 retry");
+    expect(basicMid).not.toContain("dXNlcjpwYXNz123");
+    const digest = sanitizeHbText(
+      'Authorization: Digest username="u", response="deadbeefcafe1234567890abcdef"',
+    );
+    expect(digest).not.toContain("deadbeefcafe1234567890abcdef");
+    const digestBare = sanitizeHbText(
+      'Digest username="u", response="deadbeefcafe1234567890abcdef" end',
+    );
+    expect(digestBare).not.toContain("deadbeefcafe1234567890abcdef");
+    const cookie = sanitizeHbText("Cookie: sessionid=abc123secret; theme=dark");
+    expect(cookie).not.toContain("abc123secret");
+    /* אזכור בפרוזה בלי נקודתיים שורד */
+    expect(sanitizeHbText("the authorization header was missing")).toBe(
+      "the authorization header was missing",
+    );
+  });
+
+  it("A2: x-api-key and x-access-token redact in colon form", () => {
+    expect(sanitizeHbText("x-api-key: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+    expect(sanitizeHbText("x-access-token: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+    expect(sanitizeHbText("api-key: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+    expect(sanitizeHbText("api_key: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+  });
+
+  it("A3: embedded URL userinfo password is dropped and the hostname survives", () => {
+    const text = sanitizeHbText("go https://user:p4ssw0rdvalue@db.example.com/x end");
+    expect(text).not.toContain("p4ssw0rdvalue");
+    expect(text).toContain("db.example.com");
+  });
+
+  it("B3: an innocent primitive at depth 7 survives; deep objects are still capped", () => {
+    let deep = "innocent";
+    for (let i = 0; i < 7; i++) deep = { w: deep };
+    let cur = sanitizeHbValue(deep);
+    for (let i = 0; i < 7; i++) cur = cur.w;
+    expect(cur).toBe("innocent");
+    let deepNum = 42;
+    for (let i = 0; i < 7; i++) deepNum = { w: deepNum };
+    let curNum = sanitizeHbValue(deepNum);
+    for (let i = 0; i < 7; i++) curNum = curNum.w;
+    expect(curNum).toBe(42);
+    let deepObj = { leaf: "x" };
+    for (let i = 0; i < 8; i++) deepObj = { w: deepObj };
+    expect(JSON.stringify(sanitizeHbValue(deepObj))).toContain("[נמחק]");
+  });
+
+  it("sig: exact sig query param redacts, sig object key and prose survive", () => {
+    expect(sanitizeHbText("go https://x.example/p?sig=SIGVAL42&a=1 end")).not.toContain("SIGVAL42");
+    expect(sanitizeHbText("go https://x.example/p?a=1&sig=SIGVAL42 end")).not.toContain("SIGVAL42");
+    expect(sanitizeHbText("go https://x.example/p?sig=SIGVAL42&a=1 end")).toContain("a=1");
+    expect(sanitizeHbValue({ sig: "keepme" })).toEqual({ sig: "keepme" });
+    expect(sanitizeHbText("sig: keepme end")).toBe("sig: keepme end");
+  });
+});
+
+describe("Issue #42 — QA/Junior fix round", () => {
+  it("substring key names are not sensitive: secretary/tokenize survive", () => {
+    expect(sanitizeHbText("secretary: Jane called about the meeting")).toBe(
+      "secretary: Jane called about the meeting",
+    );
+    expect(sanitizeHbText("tokenize=abc123 done")).toBe("tokenize=abc123 done");
+  });
+
+  it("escaped JSON inside a string is scrubbed", () => {
+    const out = sanitizeHbText('payload={"data": "{\\"password\\": \\"hunter2ESC\\"}"}');
+    expect(out).not.toContain("hunter2ESC");
+    expect(sanitizeHbText('note "{\\"session\\": \\"abc123SESSIONID\\"}" end')).not.toContain("abc123SESSIONID");
+  });
+
+  it("weak-key colon values that are credential-shaped are scrubbed; prose survives", () => {
+    expect(sanitizeHbText("session: abc123SESSIONID logged")).not.toContain("abc123SESSIONID");
+    expect(sanitizeHbText("your verification code: 123456 please")).not.toContain("123456");
+    expect(sanitizeHbText("session: hunter2 is prose, not a secret")).toBe(
+      "session: hunter2 is prose, not a secret",
+    );
+    expect(sanitizeHbText("auth: pending, session: active")).toBe("auth: pending, session: active");
+  });
+
+  it("fragment params are scrubbed (OAuth implicit flow)", () => {
+    expect(sanitizeHbText("go https://x.com/cb#access_token=fragSECRET99&x=1 end")).not.toContain("fragSECRET99");
+  });
+
+  it("Basic prose survives; Basic base64 is scrubbed", () => {
+    expect(sanitizeHbText("Basic math: 2+2=4, basic training session")).toBe(
+      "Basic math: 2+2=4, basic training session",
+    );
+    expect(sanitizeHbText("Basic authentication failed")).toBe("Basic authentication failed");
+    expect(sanitizeHbText("creds Basic dXNlcjpwYXNz end")).not.toContain("dXNlcjpwYXNz");
+  });
+
+  it("route-scoped scan is bounded: long spaceless code= string stays fast", () => {
+    const s = "/callback?code=x&".repeat(3000);
+    const t0 = Date.now();
+    sanitizeHbText(s);
+    expect(Date.now() - t0).toBeLessThan(3000);
+  });
+});

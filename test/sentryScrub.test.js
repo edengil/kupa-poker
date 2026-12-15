@@ -201,3 +201,280 @@ describe("sentry env gating", () => {
     expect(options.beforeBreadcrumb).toBe(sentryBeforeBreadcrumb);
   });
 });
+
+/* Issue #42: זוגות מפתח=ערך בטקסט חופשי וטוקנים במקטעי נתיב. */
+describe("sentry scrubber — free-form KV pairs and URL path tokens (Issue #42)", () => {
+  it("redacts free-form KV pairs in = form for several key names", () => {
+    for (const key of ["password", "token", "secret", "api_key", "access_token", "session", "client_secret"]) {
+      const out = scrubSentryString(`failed ${key}=VALKV42 end`);
+      expect(out, key).not.toContain("VALKV42");
+      expect(out, key).toBe(`failed ${key}=${SENTRY_REDACTED} end`);
+    }
+    expect(scrubSentryString("login password=hunter2 done")).toBe(
+      `login password=${SENTRY_REDACTED} done`,
+    );
+  });
+
+  it("redacts free-form KV pairs in colon form", () => {
+    expect(scrubSentryString("password: hunter2 end")).toBe(`password: ${SENTRY_REDACTED} end`);
+    expect(scrubSentryString("Authorization: Bearer abc123xyz end")).not.toContain("abc123xyz");
+    expect(scrubSentryString("token: VALTOK42, retry")).toBe(`token: ${SENTRY_REDACTED}, retry`);
+    expect(scrubSentryString("otp: 123456 end")).not.toContain("123456");
+  });
+
+  it("redacts JSON-style quoted KV pairs", () => {
+    expect(scrubSentryString('{"password": "hunter2", "ok": 1}')).toBe(
+      `{"password": "${SENTRY_REDACTED}", "ok": 1}`,
+    );
+    expect(scrubSentryString(`{'refresh_token': 'VALRT42'}`)).toBe(
+      `{'refresh_token': '${SENTRY_REDACTED}'}`,
+    );
+    expect(scrubSentryString('{"secret": "my hidden value"}')).toBe(
+      `{"secret": "${SENTRY_REDACTED}"}`,
+    );
+    expect(scrubSentryString('cfg "api_key": VALAK42 end')).not.toContain("VALAK42");
+  });
+
+  it("redacts tokens in URL path segments after keyword segments", () => {
+    const out = scrubSentryUrl("https://x.example/reset/abc123token456?next=/home");
+    expect(out).not.toContain("abc123token456");
+    expect(out).toContain("next=/home");
+    expect(scrubSentryString("go https://x.example/invite/InviteToken-42_x now")).not.toContain(
+      "InviteToken-42_x",
+    );
+    expect(scrubSentryString("open /verify/verifyToken123 please")).toBe(
+      `open /verify/${SENTRY_REDACTED} please`,
+    );
+    expect(scrubSentryString("open /reset/abc123token456.")).toBe(
+      `open /reset/${SENTRY_REDACTED}.`,
+    );
+  });
+
+  it("redacts opaque path segments even without a keyword segment", () => {
+    const opaque = "Ab3dEf6hIj9Kl2Mn4Op5Qr7St8";
+    expect(scrubSentryUrl(`https://x.example/share/${opaque}`)).not.toContain(opaque);
+    expect(scrubSentryString(`link /files/${opaque} end`)).toBe(`link /files/${SENTRY_REDACTED} end`);
+    const hex = "0123456789abcdef0123456789abcdef";
+    expect(scrubSentryString(`link /download/${hex} end`)).not.toContain(hex);
+  });
+
+  it("passes clean messages and clean URLs through unchanged (no over-redaction)", () => {
+    for (const clean of [
+      "night settled with 3 players, total 450",
+      "הערב הסתיים, סכום 1,250 ש״ח, הכל תקין",
+      "author: Eden, note: the compass points north, passage: open",
+      "visit /preview/world now",
+      "route /auth/login and /auth/callback and /api/whatsapp stay",
+      "time: 12:30, count: 42, status: ok",
+    ]) {
+      expect(scrubSentryString(clean), clean).toBe(clean);
+    }
+    expect(scrubSentryUrl("https://poker.example/preview")).toBe("https://poker.example/preview");
+    expect(scrubSentryUrl("https://x.example/api/whatsapp?page=2&filter=active")).toBe(
+      "https://x.example/api/whatsapp?page=2&filter=active",
+    );
+    expect(scrubSentryString("go https://x.example/preview?page=2 end")).toBe(
+      "go https://x.example/preview?page=2 end",
+    );
+  });
+});
+
+/* Senior #2 memo (Issue #42): מחרוזות שחייבות לשרוד מילה־במילה, וכללי
+   נתיב/שאילתה מצומצמים. */
+describe("sentry scrubber — Senior #2 memo regressions (Issue #42)", () => {
+  it("must-survive strings pass byte-for-byte (tiered vocab, status/null skips)", () => {
+    for (const clean of [
+      "deriveAliases: key missing from NAME_ALIASES: X",
+      "token_exchange:403",
+      "calendar_token_failed:403",
+      "session: null",
+      "author: Eden",
+      "password: null",
+      "auth: pending, session: active, code: missing, pass: none",
+      "session: hunter2 is prose, not a secret",
+    ]) {
+      expect(scrubSentryString(clean), clean).toBe(clean);
+    }
+  });
+
+  it("weak keys still redact in = form and in JSON-quoted form", () => {
+    expect(scrubSentryString("session=abc123val end")).toBe(`session=${SENTRY_REDACTED} end`);
+    expect(scrubSentryString('{"session": "abc123val"}')).toBe(`{"session": "${SENTRY_REDACTED}"}`);
+    expect(scrubSentryString('{"code": "abc123val"}')).toBe(`{"code": "${SENTRY_REDACTED}"}`);
+    expect(scrubSentryString("password: hunter2 end")).toBe(`password: ${SENTRY_REDACTED} end`);
+  });
+
+  it("redacts credential/credentials object keys (SENSITIVE_KEY_RE)", () => {
+    expect(scrubSentryValue({ credential: "VALCRED42", credentials: "VALCRED43" })).toEqual({
+      credential: SENTRY_REDACTED,
+      credentials: SENTRY_REDACTED,
+    });
+  });
+
+  it("real routes survive: hyphenated word slugs and segments after /w/, /api/, /preview/, /auth/", () => {
+    for (const clean of [
+      "go /w/payment-reminders and /api/settlement-closed and /preview/cron-daily end",
+      "link /blog/payment-reminders-2024 end",
+      "go /api/Ab3dEf6hIj9Kl2Mn4Op5Qr7St8 end",
+      "route /auth/login and /auth/register stay",
+    ]) {
+      expect(scrubSentryString(clean), clean).toBe(clean);
+    }
+  });
+
+  it("redacts the RSVP two-part path token shape", () => {
+    const out = scrubSentryString("open /api/rsvp-confirm/abcdefgh.abcdefghijklmnop12 end");
+    expect(out).not.toContain("abcdefghijklmnop12");
+    expect(out).toBe(`open /api/rsvp-confirm/${SENTRY_REDACTED} end`);
+  });
+
+  it("route-scoped query rules: t only on /api/rsvp-confirm, code/state only on /callback", () => {
+    const rsvp = scrubSentryUrl("https://x.example/api/rsvp-confirm?t=SECRET_T_VAL&page=2");
+    expect(rsvp).not.toContain("SECRET_T_VAL");
+    expect(rsvp).toContain("page=2");
+    expect(scrubSentryUrl("https://x.example/other?t=keepme&page=2")).toBe(
+      "https://x.example/other?t=keepme&page=2",
+    );
+    const cb = scrubSentryUrl("https://x.example/auth/callback?code=CODEVAL42&state=STATEVAL42&page=2");
+    expect(cb).not.toContain("CODEVAL42");
+    expect(cb).not.toContain("STATEVAL42");
+    expect(cb).toContain("page=2");
+    expect(scrubSentryUrl("https://x.example/other?code=keepcode&state=keepstate")).toBe(
+      "https://x.example/other?code=keepcode&state=keepstate",
+    );
+    /* אותו כלל גם בטקסט חופשי */
+    expect(scrubSentryString("go https://x.example/other?code=keepcode end")).toBe(
+      "go https://x.example/other?code=keepcode end",
+    );
+    expect(scrubSentryString("open /api/rsvp-confirm?t=SECRET_T_VAL end")).not.toContain("SECRET_T_VAL");
+    /* פרמטרים תמימים נשמרים */
+    expect(scrubSentryUrl("https://x.example/preview?force=1&live=1&a=2&q=hi&keep=1")).toBe(
+      "https://x.example/preview?force=1&live=1&a=2&q=hi&keep=1",
+    );
+  });
+});
+
+/* Issue #42 סבב 2: רגרסיות QA (A1–A4, ‏B1–B2, ‏sig). */
+describe("sentry scrubber — round 2 QA regressions (Issue #42)", () => {
+  it("A1: multi-word Authorization values (Basic and Digest) do not leak", () => {
+    const basic = scrubSentryString("Authorization: Basic dXNlcjpwYXNz123");
+    expect(basic).not.toContain("dXNlcjpwYXNz123");
+    expect(basic).toContain(SENTRY_REDACTED);
+    const basicMid = scrubSentryString("failed Authorization: Basic dXNlcjpwYXNz123 retry");
+    expect(basicMid).not.toContain("dXNlcjpwYXNz123");
+    const digest = scrubSentryString(
+      'Authorization: Digest username="u", response="deadbeefcafe1234567890abcdef"',
+    );
+    expect(digest).not.toContain("deadbeefcafe1234567890abcdef");
+    const digestBare = scrubSentryString(
+      'Digest username="u", response="deadbeefcafe1234567890abcdef" end',
+    );
+    expect(digestBare).not.toContain("deadbeefcafe1234567890abcdef");
+    const cookie = scrubSentryString("Cookie: sessionid=abc123secret; theme=dark");
+    expect(cookie).not.toContain("abc123secret");
+    /* אזכור בפרוזה בלי נקודתיים שורד */
+    expect(scrubSentryString("the authorization header was missing")).toBe(
+      "the authorization header was missing",
+    );
+  });
+
+  it("A2: x-api-key and x-access-token redact in colon form", () => {
+    expect(scrubSentryString("x-api-key: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+    expect(scrubSentryString("x-access-token: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+    expect(scrubSentryString("api-key: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+    expect(scrubSentryString("api_key: KEYVALUE98765 end")).not.toContain("KEYVALUE98765");
+  });
+
+  it("A3: URL userinfo password is dropped and the hostname survives", () => {
+    const url = scrubSentryUrl("https://user:p4ssw0rdvalue@db.example.com/x");
+    expect(url).not.toContain("p4ssw0rdvalue");
+    expect(url).toContain("db.example.com");
+    const text = scrubSentryString("go https://user:p4ssw0rdvalue@db.example.com/x end");
+    expect(text).not.toContain("p4ssw0rdvalue");
+    expect(text).toContain("db.example.com");
+  });
+
+  it("B1: author/passage/compass/authority object keys survive, real secrets redact", () => {
+    const out = scrubSentryValue({
+      author: "Eden",
+      passage: "open",
+      compass: "north",
+      authority: "local",
+      credentials: "VALCRED1",
+      password: "VALPASS1",
+      accessToken: "VALTOK1",
+      api_key: "VALKEY1",
+    });
+    expect(out.author).toBe("Eden");
+    expect(out.passage).toBe("open");
+    expect(out.compass).toBe("north");
+    expect(out.authority).toBe("local");
+    expect(out.credentials).toBe(SENTRY_REDACTED);
+    expect(out.password).toBe(SENTRY_REDACTED);
+    expect(out.accessToken).toBe(SENTRY_REDACTED);
+    expect(out.api_key).toBe(SENTRY_REDACTED);
+  });
+
+  it("B2: a shared non-circular reference survives on second use; a true cycle redacts", () => {
+    const shared = { note: "hello" };
+    const out = scrubSentryValue({ a: shared, b: shared });
+    expect(out.a).toEqual({ note: "hello" });
+    expect(out.b).toEqual({ note: "hello" });
+    const cyclic = { note: "x" };
+    cyclic.self = cyclic;
+    const cleaned = scrubSentryValue(cyclic);
+    expect(cleaned.self).toBe(SENTRY_REDACTED);
+  });
+
+  it("sig: exact sig query param redacts, sig object key and prose survive", () => {
+    expect(scrubSentryUrl("https://x.example/p?sig=SIGVAL42&a=1")).not.toContain("SIGVAL42");
+    expect(scrubSentryUrl("https://x.example/p?sig=SIGVAL42&a=1")).toContain("a=1");
+    expect(scrubSentryString("go https://x.example/p?sig=SIGVAL42&a=1 end")).not.toContain("SIGVAL42");
+    expect(scrubSentryString("go https://x.example/p?a=1&sig=SIGVAL42 end")).not.toContain("SIGVAL42");
+    expect(scrubSentryValue({ sig: "keepme" })).toEqual({ sig: "keepme" });
+    expect(scrubSentryString("sig: keepme end")).toBe("sig: keepme end");
+  });
+});
+
+describe("Issue #42 — QA/Junior fix round", () => {
+  it("substring key names are not sensitive: secretary/tokenize survive", () => {
+    expect(scrubSentryString("secretary: Jane called about the meeting")).toBe(
+      "secretary: Jane called about the meeting",
+    );
+    expect(scrubSentryString("tokenize=abc123 done")).toBe("tokenize=abc123 done");
+  });
+
+  it("escaped JSON inside a string is scrubbed", () => {
+    const out = scrubSentryString('payload={"data": "{\\"password\\": \\"hunter2ESC\\"}"}');
+    expect(out).not.toContain("hunter2ESC");
+    expect(scrubSentryString('note "{\\"session\\": \\"abc123SESSIONID\\"}" end')).not.toContain("abc123SESSIONID");
+  });
+
+  it("weak-key colon values that are credential-shaped are scrubbed; prose survives", () => {
+    expect(scrubSentryString("session: abc123SESSIONID logged")).not.toContain("abc123SESSIONID");
+    expect(scrubSentryString("your verification code: 123456 please")).not.toContain("123456");
+    expect(scrubSentryString("session: hunter2 is prose, not a secret")).toBe(
+      "session: hunter2 is prose, not a secret",
+    );
+    expect(scrubSentryString("auth: pending, session: active")).toBe("auth: pending, session: active");
+  });
+
+  it("fragment params are scrubbed", () => {
+    expect(scrubSentryString("go https://x.com/cb#access_token=fragSECRET99&x=1 end")).not.toContain("fragSECRET99");
+  });
+
+  it("Basic prose survives; Basic base64 is scrubbed", () => {
+    expect(scrubSentryString("Basic math: 2+2=4, basic training session")).toBe(
+      "Basic math: 2+2=4, basic training session",
+    );
+    expect(scrubSentryString("Basic authentication failed")).toBe("Basic authentication failed");
+    expect(scrubSentryString("creds Basic dXNlcjpwYXNz end")).not.toContain("dXNlcjpwYXNz");
+  });
+
+  it("route-scoped scan is bounded: long spaceless code= string stays fast", () => {
+    const s = "/callback?code=x&".repeat(3000);
+    const t0 = Date.now();
+    scrubSentryString(s);
+    expect(Date.now() - t0).toBeLessThan(3000);
+  });
+});
