@@ -14,11 +14,108 @@ import {
 } from "@/lib/manualSettlement";
 import { POT_SINK_NAME, RESIDUAL_SINK_NAME } from "@/lib/nightShare";
 import { savedSettlement, settlementBasis } from "@/lib/savedSettlement";
+import { ceil5 } from "@/lib/settlement";
 import {
   buildSettlementInviteText,
   resolveBrowserInviteUrl,
   withSettlementLink,
 } from "@/lib/settlementInvite";
+
+/* מתאם העידנים (גל C1, מנה 2): כל הסתעפויות המודל הכפול מרוכזות כאן —
+   שני מימושים, pot ו־legacy, מאחורי נקודות קריאה אחידות. כל מימוש מחזיר
+   בדיוק מה שההסתעפות המקורית החזירה, באותם תנאים ובאותו סדר חישוב;
+   נעילת ההתנהגות: test/eraOpsMatrix.test.js. */
+const potEraOps = {
+  /* ערב קופה (מודל 25.10): יתרות הפתיחה כוללות את כיור הקופה. */
+  rawOpening: (players, cps, potAmount) =>
+    openingBalancesWithPot(players, cps, potAmount, POT_SINK_NAME),
+  /* אותן יתרות התחלה של ה־resolver בדיוק (unit5) — תקרות העורך
+     (maxPayable/applyManualPayment) עומדות מול אותן התחייבויות
+     שהשמירה אוכפת, לא מול מודל מקביל. */
+  opening: ({ players, cps, balancesPot, prefer, shortfallMap, dirs }) =>
+    editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
+      preferCreditors: prefer,
+      shortfallMap,
+      unit5: true,
+      roundingDirs: dirs,
+    }),
+  derive: ({
+    players,
+    cps,
+    manualPayments,
+    prefer,
+    dirs,
+    shortfallMap,
+    potAmount,
+    potLegAmount,
+    potDepositAmount,
+    edenName,
+  }) =>
+    savedSettlement(
+      players,
+      cps,
+      {
+        basis: settlementBasis(players, cps),
+        manualPayments,
+        preferCreditors: prefer,
+        roundingDirs: dirs,
+        shortfall: shortfallMap,
+      },
+      {
+        potAmount,
+        potLegAmount: potLegAmount ?? undefined,
+        potDepositAmount: potDepositAmount ?? undefined,
+        potSinkName: POT_SINK_NAME,
+        edenName: edenName || undefined,
+      }
+    ),
+  pickBalances: (derived, fallback) =>
+    derived && !derived.manualError ? derived.balances : fallback,
+  remaining: ({ derived, balances, cps, prefer, potAmount }) =>
+    derived && !derived.manualError
+      ? derived.remaining
+      : settleFromBalances(balances, cps, {
+          preferCreditors: potAmount > 0 ? [POT_SINK_NAME, ...prefer] : prefer,
+        }),
+  /* הקופה פרטית למנהל — שורות הכיור לא יוצאות לטקסט החלוקה. */
+  textRemaining: (remaining) => ({
+    ...remaining,
+    transfers: (remaining.transfers || []).filter(
+      (t) => t.to !== POT_SINK_NAME && t.to !== RESIDUAL_SINK_NAME
+    ),
+  }),
+  /* סכום ידני מתעגל למעלה לכפולת־5 כבר בעורך (§8). */
+  roundManualAmount: (n) => ceil5(n),
+};
+
+const legacyEraOps = {
+  rawOpening: (players, cps) => openingBalances(players, cps),
+  opening: ({ players, cps, balancesPot, potAmount, prefer, shortfallMap }) => {
+    if (potAmount > 0) {
+      return editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
+        preferCreditors: prefer,
+        shortfallMap,
+      });
+    }
+    const base = openingBalances(players, cps, { preferCreditors: prefer });
+    // ערב בלי־קופה עם מפת חוסר שמורה: תקרות העורך מול אותן יתרות
+    // שה־resolver מחיל (applyManualShortfall, דו־צדדי) — אחרת העורך
+    // מאשר תשלום מעבר לזכאות שאחרי המפה, וה־resolver זורק אותו
+    // (ממצא ביקורת 3).
+    if (shortfallMap && Object.keys(shortfallMap).length) {
+      return { ...base, balances: applyManualShortfall(base.balances, shortfallMap) };
+    }
+    return base;
+  },
+  derive: () => null,
+  pickBalances: (_derived, fallback) => fallback,
+  remaining: ({ balances, cps, prefer, potAmount }) =>
+    settleFromBalances(balances, cps, {
+      preferCreditors: potAmount > 0 ? [POT_SINK_NAME, ...prefer] : prefer,
+    }),
+  textRemaining: (remaining) => remaining,
+  roundManualAmount: (n) => Math.round(n),
+};
 
 /* ליבת החישוב של עורך החלוקה הידנית — חולצה מ־LiveSettlementBuilder
    (גל C1, מנה 1): מודל הפתיחה, ה־state המקומי, אפקט זריעת התשלומים
@@ -49,14 +146,11 @@ export function useSettlementEditorState({
      (settle בלי עיגול), התקרה שהוא הציע (179) נדחתה בשמירה (175) והכפתור
      נראה מת (באג 6.12.2026). במסלול לגאסי — ההתנהגות הקודמת בדיוק. */
   const potEra = unit5Era;
-  // ערב קופה (מודל 25.10): יתרות הפתיחה כוללות את כיור הקופה, וחוסר
-  // המימון (זכיות + קופה − חובות) הוא ה"חוסר" שהעורך מחלק בין המרוויחים.
+  const eraOps = potEra ? potEraOps : legacyEraOps;
+  // חוסר המימון (זכיות + קופה − חובות) הוא ה"חוסר" שהעורך מחלק בין המרוויחים.
   const rawOpening = useMemo(
-    () =>
-      potEra
-        ? openingBalancesWithPot(players, cps, potAmount, POT_SINK_NAME)
-        : openingBalances(players, cps),
-    [players, cps, potAmount, potEra]
+    () => eraOps.rawOpening(players, cps, potAmount),
+    [players, cps, potAmount, eraOps]
   );
   const winnerNames = useMemo(
     () =>
@@ -99,34 +193,17 @@ export function useSettlementEditorState({
         shortfallMap && Object.keys(shortfallMap).length > 0 && potDepositAmount != null
           ? potDepositAmount
           : potAmount;
-      if (potEra) {
-        /* אותן יתרות התחלה של ה־resolver בדיוק (unit5) — תקרות העורך
-           (maxPayable/applyManualPayment) עומדות מול אותן התחייבויות
-           שהשמירה אוכפת, לא מול מודל מקביל. */
-        return editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
-          preferCreditors: prefer,
-          shortfallMap,
-          unit5: true,
-          roundingDirs: dirs,
-        });
-      }
-      if (potAmount > 0) {
-        return editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
-          preferCreditors: prefer,
-          shortfallMap,
-        });
-      }
-      const base = openingBalances(players, cps, { preferCreditors: prefer });
-      // ערב בלי־קופה עם מפת חוסר שמורה: תקרות העורך מול אותן יתרות
-      // שה־resolver מחיל (applyManualShortfall, דו־צדדי) — אחרת העורך
-      // מאשר תשלום מעבר לזכאות שאחרי המפה, וה־resolver זורק אותו
-      // (ממצא ביקורת 3).
-      if (shortfallMap && Object.keys(shortfallMap).length) {
-        return { ...base, balances: applyManualShortfall(base.balances, shortfallMap) };
-      }
-      return base;
+      return eraOps.opening({
+        players,
+        cps,
+        balancesPot,
+        potAmount,
+        prefer,
+        shortfallMap,
+        dirs,
+      });
     },
-    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, potEra, dirs]
+    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, eraOps, dirs]
   );
 
   const [stateBalances, setBalances] = useState(opening.balances);
@@ -190,49 +267,38 @@ export function useSettlementEditorState({
      מה שהעורך מציג הוא בדיוק מה שיישמר: עיגול חמישיות, קיצוץ ביחידות־5,
      רגל קופה floor5 ושארית לעדן. בכשל ולידציה של ה־resolver (manualError)
      נופלים חזרה ליתרות המקומיות ומציגים את השגיאה ליד הרשימה. */
-  const derived = useMemo(() => {
-    if (!potEra) return null;
-    return savedSettlement(
-      players,
-      cps,
-      {
-        basis: settlementBasis(players, cps),
+  const derived = useMemo(
+    () =>
+      eraOps.derive({
+        players,
+        cps,
         manualPayments,
-        preferCreditors: prefer,
-        roundingDirs: dirs,
-        shortfall: shortfallKey ? JSON.parse(shortfallKey) : {},
-      },
-      { potAmount, potLegAmount: potLegAmount ?? undefined, potDepositAmount: potDepositAmount ?? undefined, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
-    );
-  }, [potEra, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, potLegAmount, potDepositAmount, edenName]);
-  const balances =
-    potEra && derived && !derived.manualError ? derived.balances : stateBalances;
+        prefer,
+        dirs,
+        shortfallMap: shortfallKey ? JSON.parse(shortfallKey) : {},
+        potAmount,
+        potLegAmount,
+        potDepositAmount,
+        edenName,
+      }),
+    [eraOps, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, potLegAmount, potDepositAmount, edenName]
+  );
+  const balances = eraOps.pickBalances(derived, stateBalances);
 
   const debtors = debtorsOf(balances);
   const creditors = creditorsOf(balances);
-  const remaining = useMemo(() => {
-    if (potEra && derived && !derived.manualError) return derived.remaining;
-    return settleFromBalances(balances, cps, {
-      preferCreditors: potAmount > 0 ? [POT_SINK_NAME, ...prefer] : prefer,
-    });
-  }, [potEra, derived, balances, cps, prefer, potAmount]);
+  const remaining = useMemo(
+    () => eraOps.remaining({ derived, balances, cps, prefer, potAmount }),
+    [eraOps, derived, balances, cps, prefer, potAmount]
+  );
   const settlementText = useMemo(
     () =>
       buildManualSettlementText({
         manualPayments,
-        // הקופה פרטית למנהל — שורות הכיור לא יוצאות לטקסט החלוקה.
-        remaining:
-          potEra
-            ? {
-                ...remaining,
-                transfers: (remaining.transfers || []).filter(
-                  (t) => t.to !== POT_SINK_NAME && t.to !== RESIDUAL_SINK_NAME
-                ),
-              }
-            : remaining,
+        remaining: eraOps.textRemaining(remaining),
         now: endedAt || openedAt,
       }),
-    [manualPayments, remaining, endedAt, openedAt, potEra]
+    [manualPayments, remaining, endedAt, openedAt, eraOps]
   );
 
   const inviteUrl = resolveBrowserInviteUrl(inviteSlug, sessionId);
@@ -258,6 +324,7 @@ export function useSettlementEditorState({
 
   return {
     potEra,
+    eraOps,
     rawOpening,
     winnerNames,
     prefer,

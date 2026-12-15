@@ -12,7 +12,6 @@ import {
   maxPayable,
 } from "@/lib/manualSettlement";
 import { POT_SINK_NAME } from "@/lib/nightShare";
-import { ceil5 } from "@/lib/settlement";
 import { withBotMark } from "@/lib/botMark";
 import { useSettlementEditorState } from "./useSettlementEditorState";
 
@@ -52,6 +51,7 @@ export function LiveSettlementBuilder({
 }) {
   const {
     potEra,
+    eraOps,
     rawOpening,
     winnerNames,
     prefer,
@@ -185,7 +185,7 @@ export function LiveSettlementBuilder({
     try {
       /* עידן־קופה: הסכום מתעגל למעלה לכפולת־5 כבר בעורך (§8) — אותו ערך
          שהשמירה תאכוף, כדי שהמוצג, הנרשם והנשמר יהיו אותו מספר. */
-      const amt = potEra ? ceil5(+amount) : Math.round(+amount);
+      const amt = eraOps.roundManualAmount(+amount);
       const next = applyManualPayment(balances, {
         from: fromName,
         to: toName,
@@ -243,7 +243,7 @@ export function LiveSettlementBuilder({
       setEditNonce((n) => n + 1);
       return;
     }
-    const amt = potEra ? ceil5(parsed) : parsed;
+    const amt = eraOps.roundManualAmount(parsed);
     if (amt === payment.amount) return;
     const candidate = manualPayments.map((p) =>
       p.id === payment.id ? { ...p, amount: amt } : p
