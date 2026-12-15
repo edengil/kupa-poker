@@ -1,1 +1,1 @@
-{"mcpServers":{"next-devtools":{"args":["-y","next-devtools-mcp@latest"],"command":"npx"},"supabase":{"url":"https://mcp.supabase.com/mcp?project_ref=aejtvdwrwirlpgbeoteq&read_only=true"}}}
+{"mcpServers":{"next-devtools":{"args":["-y","next-devtools-mcp@latest"],"command":"npx"},"supabase":{"url":"https://mcp.supabase.com/mcp?project_ref=aejtvdwrwirlpgbeoteq&read_only=true&features=database,debugging,docs"}}}

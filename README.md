@@ -247,11 +247,22 @@ supabase/schema.sql     טבלה, RLS, ופונקציית הקריאה הציב�
 הריפו מגדיר שני שרתי MCP לכלי פיתוח בלבד — `.cursor/mcp.json` (ולקוחות MCP
 אחרים: `.mcp.json` בשורש, אותו תוכן). אפס מגע בייצור, ואין בקבצים שום סוד:
 
-- **Supabase (רשמי, hosted):** `https://mcp.supabase.com/mcp?read_only=true` —
+- **Supabase (רשמי, hosted):** `https://mcp.supabase.com/mcp?project_ref=aejtvdwrwirlpgbeoteq&read_only=true&features=database,debugging,docs` —
   ההתחברות נעשית ב־OAuth בדפדפן מול Supabase כשהלקוח מתחבר לראשונה
   (ב־Cursor: ‏Settings ← Cursor Settings ← Tools & MCP, ואישור ההרשאה בדפדפן).
-  מצב `read_only=true` קבוע בכתובת. כדי לצמצם לפרויקט הזה בלבד אפשר להוסיף
-  `&project_ref=<מזהה־הפרויקט>` לכתובת — המזהה אינו סוד, אבל הוא לא נשמר בריפו.
+  מודל הגישה (פריט B7): השרת מוגבל **לפרויקט הזה בלבד** (`project_ref`),
+  **לקריאה בלבד** (`read_only=true` — כלי כתיבה/מיגרציה/ענפים מוסרים מהסשן),
+  ולקבוצות הכלים **database, debugging, docs** בלבד (`features`). אם חסר כלי
+  (למשל פריסת Edge Functions מתוך Cursor) — מרחיבים את רשימת ה־`features`
+  בשני הקבצים יחד, בידיעה.
+  שלוש הבהרות יושר: (1) `read_only` הוא דגל שהקליינט שולח, לא אכיפת שרת —
+  ההגנה האמיתית היא הרשאות המשתמש המחובר ב־OAuth; לא לערוך את הדגל החוצה.
+  (2) הפרויקט **משותף** עם אפליקציית הכספים (טבלאות `t_*`, ‏`of_secrets`) —
+  ההגבלה היא לפרויקט, לא לאפליקציה, וסשן קריאה רואה את שתי האפליקציות.
+  (3) כתיבות ו־DDL למסד החי נעשות **רק** בעורך ה־SQL בדשבורד של Supabase —
+  מסלול כתיבה פתוח ביודעין, לא דרך ה־MCP. טוקן השאילתות
+  `muse-kupa-queries-2` (Management API, קריאה־בלבד) הוא מסלול נפרד ואינו
+  חלק מהגדרת ה־MCP.
   **לעולם לא לשים בקבצים האלה personal access token, מפתח או מחרוזת חיבור.**
   מסלול ה־stdio הישן עם טוקן בקובץ סגור במפורש.
 - **Next.js DevTools (רשמי של Vercel):** `npx -y next-devtools-mcp@latest` —
