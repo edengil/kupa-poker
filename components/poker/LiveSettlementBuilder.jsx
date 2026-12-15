@@ -16,6 +16,8 @@ import { withBotMark } from "@/lib/botMark";
 import { useSettlementEditorState } from "./useSettlementEditorState";
 import { ShortfallPreferPicker } from "./ShortfallPreferPicker";
 import { RoundingDirsPicker } from "./RoundingDirsPicker";
+import { ManualPaymentForm } from "./ManualPaymentForm";
+import { ManualPaymentsList } from "./ManualPaymentsList";
 
 /**
  * חלוקה ידנית (מנהל):
@@ -387,82 +389,18 @@ export function LiveSettlementBuilder({
           />
         )}
 
-        {debtors.length === 0 ? (
-          <p role="status" style={{ color: C.win, fontWeight: 600 }}>
-            הכול סגור — אין חובות פתוחים.
-          </p>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-            <div style={{ fontSize: 12, color: C.dim }}>מי שצריך לשלם — בחר כדי לשייך מקבל</div>
-            {debtors.map((d) => (
-              <button
-                key={d.name}
-                type="button"
-                onClick={() => selectDebtor(d.name)}
-                style={{
-                  textAlign: "right",
-                  padding: "10px 12px",
-                  borderRadius: 12,
-                  border: `1px solid ${fromName === d.name ? C.brass : C.line}`,
-                  background: fromName === d.name ? `${C.brass}22` : C.feltDeep,
-                  color: C.cream,
-                  fontFamily: "inherit",
-                  cursor: "pointer",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: 8,
-                }}
-              >
-                <span>{d.name}</span>
-                <b style={{ color: C.loss }}>{d.owe}₪</b>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {fromName && creditors.length > 0 && (
-          <div
-            style={{
-              border: `1px solid ${C.line}`,
-              borderRadius: 14,
-              padding: 12,
-              marginBottom: 14,
-              display: "flex",
-              flexDirection: "column",
-              gap: 10,
-            }}
-          >
-            <div style={{ fontSize: 13, fontWeight: 600 }}>{fromName} יעביר למי?</div>
-            <label style={{ fontSize: 12, color: C.dim }}>
-              מקבל
-              <select
-                aria-label="בחירת מקבל"
-                value={toName}
-                onChange={(e) => onPickCreditor(e.target.value)}
-                style={{ ...sel, marginTop: 4 }}
-              >
-                {creditors.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name} · נותר {c.due}₪
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label style={{ fontSize: 12, color: C.dim }}>
-              סכום (₪)
-              <input
-                inputMode="numeric"
-                aria-label="סכום העברה"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-                style={{ ...sel, marginTop: 4 }}
-              />
-            </label>
-            <button type="button" onClick={addPayment} style={{ ...brassCta, width: "100%", padding: 12, borderRadius: 12 }}>
-              רשום העברה
-            </button>
-          </div>
-        )}
+        <ManualPaymentForm
+          debtors={debtors}
+          creditors={creditors}
+          fromName={fromName}
+          toName={toName}
+          amount={amount}
+          sel={sel}
+          onSelectDebtor={selectDebtor}
+          onPickCreditor={onPickCreditor}
+          onAmountChange={setAmount}
+          onAddPayment={addPayment}
+        />
 
         {/* שגיאת רישום/עריכה מוצגת צמוד לטופס ולרשימה — לא רק בתחתית
             המודל, שם היא נבלעה מחוץ למסך והכפתור נראה מת (באג 6.12). */}
@@ -473,61 +411,12 @@ export function LiveSettlementBuilder({
         )}
 
         {manualPayments.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ fontSize: 12, color: C.dim }}>נרשם ידנית</div>
-              <button
-                type="button"
-                onClick={undoLastManual}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: C.brass,
-                  fontSize: 12,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                }}
-              >
-                בטל אחרונה
-              </button>
-            </div>
-            <ul style={{ margin: "6px 0 0", paddingInlineStart: 18, lineHeight: 1.7, fontSize: 13 }}>
-              {manualPayments.map((p) => (
-                <li key={p.id}>
-                  {p.from} → {p.to} ·{" "}
-                  {p.fromSplit ? (
-                    <>{p.amount}₪</>
-                  ) : (
-                    <input
-                      key={`${p.id}:${p.amount}:${editNonce}`}
-                      defaultValue={p.amount}
-                      inputMode="numeric"
-                      aria-label={`סכום העברה ${p.from} אל ${p.to}`}
-                      data-testid="manual-payment-amount"
-                      onBlur={(e) => editManualPayment(p, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") e.currentTarget.blur();
-                      }}
-                      style={{
-                        width: 72,
-                        padding: "2px 8px",
-                        borderRadius: 8,
-                        border: `1px solid ${C.line}`,
-                        background: C.feltDeep,
-                        color: C.cream,
-                        fontFamily: "inherit",
-                        fontSize: 13,
-                      }}
-                    />
-                  )}
-                  {!p.fromSplit && <>₪</>}
-                </li>
-              ))}
-            </ul>
-            <div style={{ fontSize: 11, color: C.dim, marginTop: 4 }}>
-              אפשר לשנות סכום של העברה רשומה — הקלידו סכום חדש בשדה והיתרות יתעדכנו.
-            </div>
-          </div>
+          <ManualPaymentsList
+            manualPayments={manualPayments}
+            editNonce={editNonce}
+            onUndoLastManual={undoLastManual}
+            onEditManualPayment={editManualPayment}
+          />
         )}
 
         <div style={{ marginBottom: 12 }}>
