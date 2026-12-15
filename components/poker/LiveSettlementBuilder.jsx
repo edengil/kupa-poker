@@ -1,32 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { C } from "@/lib/poker/colors";
 import { IconBtn } from "./ui";
 import { X, Send, Copy, CheckCircle2 } from "./icons";
 import { brassCta, sectionEyebrow } from "@/lib/poker/festive";
 import { postToGroup } from "@/lib/postToGroup";
 import {
-  openingBalances,
-  openingBalancesWithPot,
-  editorBalancesWithPot,
-  applyManualShortfall,
-  debtorsOf,
   creditorsOf,
   applyManualPayment,
-  settleFromBalances,
-  buildManualSettlementText,
   maxPayable,
 } from "@/lib/manualSettlement";
-import { POT_SINK_NAME, RESIDUAL_SINK_NAME } from "@/lib/nightShare";
-import { savedSettlement, settlementBasis } from "@/lib/savedSettlement";
+import { POT_SINK_NAME } from "@/lib/nightShare";
 import { ceil5 } from "@/lib/settlement";
-import {
-  buildSettlementInviteText,
-  resolveBrowserInviteUrl,
-  withSettlementLink,
-} from "@/lib/settlementInvite";
 import { withBotMark } from "@/lib/botMark";
+import { useSettlementEditorState } from "./useSettlementEditorState";
 
 /**
  * חלוקה ידנית (מנהל):
@@ -62,219 +50,63 @@ export function LiveSettlementBuilder({
   settlementApproved = false,
   amountsApproved = false,
 }) {
-  /* עידן־הקופה (unit5Era): העורך חייב לחשב בדיוק כמו ה־resolver ששומר את
-     התוכנית (savedSettlement) — יתרות מעוגלות לחמישיות, הצעות ממנוע
-     החמישיות, וסכום ידני מעוגל למעלה (§8). כשהעורך חישב במודל הישן
-     (settle בלי עיגול), התקרה שהוא הציע (179) נדחתה בשמירה (175) והכפתור
-     נראה מת (באג 6.12.2026). במסלול לגאסי — ההתנהגות הקודמת בדיוק. */
-  const potEra = unit5Era;
-  // ערב קופה (מודל 25.10): יתרות הפתיחה כוללות את כיור הקופה, וחוסר
-  // המימון (זכיות + קופה − חובות) הוא ה"חוסר" שהעורך מחלק בין המרוויחים.
-  const rawOpening = useMemo(
-    () =>
-      potEra
-        ? openingBalancesWithPot(players, cps, potAmount, POT_SINK_NAME)
-        : openingBalances(players, cps),
-    [players, cps, potAmount, potEra]
-  );
-  const winnerNames = useMemo(
-    () =>
-      Object.entries(rawOpening.balances)
-        .filter(([name, n]) => n > 0 && name !== POT_SINK_NAME)
-        .map(([name]) => name)
-        .sort((a, b) => a.localeCompare(b, "he")),
-    [rawOpening.balances]
-  );
-
-  const [prefer, setPrefer] = useState(() =>
-    Array.isArray(initialPreferCreditors) ? [...initialPreferCreditors] : []
-  );
-  /* כיווני עיגול אישיים (הכרעת עדן 6.12.2026): מפה שם → "up"|"down" על
-     סכום ההעברה בפועל; שם חסר = אוטומטי. כמו ההעדפה, שינוי כיוון משנה
-     את בסיס החישוב ולכן מאפס העברות ידניות רשומות (עם אישור). */
-  const [dirs, setDirs] = useState(() => {
-    const out = {};
-    if (initialRoundingDirs && typeof initialRoundingDirs === "object") {
-      for (const [n, d] of Object.entries(initialRoundingDirs)) {
-        if (d === "up" || d === "down") out[n] = d;
-      }
-    }
-    return out;
+  const {
+    potEra,
+    rawOpening,
+    winnerNames,
+    prefer,
+    setPrefer,
+    dirs,
+    setDirs,
+    opening,
+    setBalances,
+    manualPayments,
+    setManualPayments,
+    fromName,
+    setFromName,
+    toName,
+    setToName,
+    amount,
+    setAmount,
+    err,
+    setErr,
+    sending,
+    setSending,
+    sent,
+    setSent,
+    updateSending,
+    setUpdateSending,
+    updateSent,
+    setUpdateSent,
+    copied,
+    setCopied,
+    derived,
+    balances,
+    debtors,
+    creditors,
+    settlementText,
+    inviteUrl,
+    inviteText,
+  } = useSettlementEditorState({
+    players,
+    cps,
+    endedAt,
+    summaryText,
+    title,
+    initialPayments,
+    initialPreferCreditors,
+    initialRoundingDirs,
+    onChange,
+    inviteSlug,
+    sessionId,
+    dateLabel,
+    potAmount,
+    potLegAmount,
+    potDepositAmount,
+    initialShortfall,
+    edenName,
+    unit5Era,
   });
-  // יתרות העבודה של העורך הן הזכאויות נטו (אחרי חלוקת החוסר): במסלול הקופה —
-  // אחרי מפת החוסר השמורה אם יש, אחרת אחרי החלוקה האוטומטית לפי ההעדפה.
-  // ככה תקרת ההעברה (maxPayable/ולידציית applyManualPayment) היא תמיד
-  // min(חוב נותר, זכאות נטו נותרת) — אי אפשר לרשום מעבר למה שמגיע למקבל.
-  // מפת החוסר היא אובייקט prop — המפתח ל־useMemo הוא החתימה הטקסטואלית
-  // שלה (פרימיטיב יציב), לא זהות האובייקט שמשתנה בין רינדורים.
-  const shortfallKey = initialShortfall ? JSON.stringify(initialShortfall) : "";
-  const opening = useMemo(
-    () => {
-      const shortfallMap = shortfallKey ? JSON.parse(shortfallKey) : undefined;
-      /* הזנת קופה ליתרות העורך (איחוד §8, 6.12.2026): עם מפת חוסר שמורה —
-         ההפקדה בפועל (כמו ענף המפה ב־resolver); בלעדיה — סכום התוכנית
-         (הרשום). ככה תקרות העורך זהות לאלה שהשמירה אוכפת בכל מסלול. */
-      const balancesPot =
-        shortfallMap && Object.keys(shortfallMap).length > 0 && potDepositAmount != null
-          ? potDepositAmount
-          : potAmount;
-      if (potEra) {
-        /* אותן יתרות התחלה של ה־resolver בדיוק (unit5) — תקרות העורך
-           (maxPayable/applyManualPayment) עומדות מול אותן התחייבויות
-           שהשמירה אוכפת, לא מול מודל מקביל. */
-        return editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
-          preferCreditors: prefer,
-          shortfallMap,
-          unit5: true,
-          roundingDirs: dirs,
-        });
-      }
-      if (potAmount > 0) {
-        return editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
-          preferCreditors: prefer,
-          shortfallMap,
-        });
-      }
-      const base = openingBalances(players, cps, { preferCreditors: prefer });
-      // ערב בלי־קופה עם מפת חוסר שמורה: תקרות העורך מול אותן יתרות
-      // שה־resolver מחיל (applyManualShortfall, דו־צדדי) — אחרת העורך
-      // מאשר תשלום מעבר לזכאות שאחרי המפה, וה־resolver זורק אותו
-      // (ממצא ביקורת 3).
-      if (shortfallMap && Object.keys(shortfallMap).length) {
-        return { ...base, balances: applyManualShortfall(base.balances, shortfallMap) };
-      }
-      return base;
-    },
-    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, potEra, dirs]
-  );
-
-  const [stateBalances, setBalances] = useState(opening.balances);
-  const [manualPayments, setManualPayments] = useState(initialPayments);
-  const [fromName, setFromName] = useState("");
-  const [toName, setToName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [err, setErr] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [updateSending, setUpdateSending] = useState(false);
-  const [updateSent, setUpdateSent] = useState(false);
-  const [copied, setCopied] = useState(false);
-  /* חותמת הפתיחה של הבונה — לטקסט החלוקה כשאין endedAt (במקום Date.now בתוך useMemo). */
-  const [openedAt] = useState(() => Date.now());
-  const preferKey = prefer.slice().sort().join("\0");
-  const dirsKey = Object.entries(dirs)
-    .sort(([a], [b]) => a.localeCompare(b, "he"))
-    .map(([n, d]) => `${n}=${d}`)
-    .join("\0");
-  /* בסיס החישוב = העדפת זוכים + כיווני עיגול. שינוי בכל אחד מהם מאפס
-     את ההעברות הידניות ושומר רשומה מעודכנת — אותו מנגנון בדיוק. */
-  const basisKey = `${preferKey}\n${dirsKey}`;
-  const lastBasisKey = React.useRef(basisKey);
-
-  useEffect(() => {
-    const basisChanged = lastBasisKey.current !== basisKey;
-    lastBasisKey.current = basisKey;
-    const seed = basisChanged ? [] : initialPayments;
-    let next = { ...opening.balances };
-    const kept = [];
-    for (const p of seed) {
-      try {
-        next = applyManualPayment(next, p);
-        kept.push(p);
-      } catch {
-        break;
-      }
-    }
-    setBalances(next);
-    setManualPayments(kept);
-    if (basisChanged) {
-      /* שער שמירה (למשל נעילת העברה מסומנת בעורך שמור) עלול לזרוק —
-         תופסים ומציגים כ־err במקום לקרוס בתוך האפקט. */
-      let saveErr = "";
-      try {
-        onChange?.([], { preferCreditors: prefer, roundingDirs: dirs });
-      } catch (e) {
-        saveErr = e.message || "לא ניתן לשמור את החלוקה";
-      }
-      setFromName("");
-      setToName("");
-      setAmount("");
-      setErr(saveErr);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [basisKey, players, cps, opening.shortfall]);
-
-  /* עידן־קופה: היתרות השוטפות וההצעות נגזרות מה־resolver עצמו
-     (savedSettlement על אותן כניסות שהעורך של הערב השמור שומר איתן) —
-     מה שהעורך מציג הוא בדיוק מה שיישמר: עיגול חמישיות, קיצוץ ביחידות־5,
-     רגל קופה floor5 ושארית לעדן. בכשל ולידציה של ה־resolver (manualError)
-     נופלים חזרה ליתרות המקומיות ומציגים את השגיאה ליד הרשימה. */
-  const derived = useMemo(() => {
-    if (!potEra) return null;
-    return savedSettlement(
-      players,
-      cps,
-      {
-        basis: settlementBasis(players, cps),
-        manualPayments,
-        preferCreditors: prefer,
-        roundingDirs: dirs,
-        shortfall: shortfallKey ? JSON.parse(shortfallKey) : {},
-      },
-      { potAmount, potLegAmount: potLegAmount ?? undefined, potDepositAmount: potDepositAmount ?? undefined, potSinkName: POT_SINK_NAME, edenName: edenName || undefined }
-    );
-  }, [potEra, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, potLegAmount, potDepositAmount, edenName]);
-  const balances =
-    potEra && derived && !derived.manualError ? derived.balances : stateBalances;
-
-  const debtors = debtorsOf(balances);
-  const creditors = creditorsOf(balances);
-  const remaining = useMemo(() => {
-    if (potEra && derived && !derived.manualError) return derived.remaining;
-    return settleFromBalances(balances, cps, {
-      preferCreditors: potAmount > 0 ? [POT_SINK_NAME, ...prefer] : prefer,
-    });
-  }, [potEra, derived, balances, cps, prefer, potAmount]);
-  const settlementText = useMemo(
-    () =>
-      buildManualSettlementText({
-        manualPayments,
-        // הקופה פרטית למנהל — שורות הכיור לא יוצאות לטקסט החלוקה.
-        remaining:
-          potEra
-            ? {
-                ...remaining,
-                transfers: (remaining.transfers || []).filter(
-                  (t) => t.to !== POT_SINK_NAME && t.to !== RESIDUAL_SINK_NAME
-                ),
-              }
-            : remaining,
-        now: endedAt || openedAt,
-      }),
-    [manualPayments, remaining, endedAt, openedAt, potEra]
-  );
-
-  const inviteUrl = resolveBrowserInviteUrl(inviteSlug, sessionId);
-  const inviteText = useMemo(() => {
-    if (summaryText) return withSettlementLink(summaryText, inviteUrl);
-    let siteUrl;
-    let slug = inviteSlug;
-    if (inviteUrl) {
-      const m = inviteUrl.match(/^(https?:\/\/[^/]+)\/g\/([^/?#]+)/i);
-      if (m) {
-        siteUrl = m[1];
-        slug = decodeURIComponent(m[2]);
-      }
-    }
-    return buildSettlementInviteText({
-      dateLabel,
-      siteUrl,
-      slug,
-      sessionId,
-      headline: title || "חשבון סופי",
-    });
-  }, [summaryText, inviteUrl, inviteSlug, dateLabel, title, sessionId]);
-
   const togglePrefer = (name) => {
     if (
       manualPayments.length > 0 &&
