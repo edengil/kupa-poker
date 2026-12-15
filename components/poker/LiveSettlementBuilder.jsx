@@ -3,8 +3,8 @@
 import React, { useMemo, useState } from "react";
 import { C } from "@/lib/poker/colors";
 import { IconBtn } from "./ui";
-import { X, Send, Copy, CheckCircle2 } from "./icons";
-import { brassCta, sectionEyebrow } from "@/lib/poker/festive";
+import { X } from "./icons";
+import { sectionEyebrow } from "@/lib/poker/festive";
 import { postToGroup } from "@/lib/postToGroup";
 import {
   creditorsOf,
@@ -18,6 +18,8 @@ import { ShortfallPreferPicker } from "./ShortfallPreferPicker";
 import { RoundingDirsPicker } from "./RoundingDirsPicker";
 import { ManualPaymentForm } from "./ManualPaymentForm";
 import { ManualPaymentsList } from "./ManualPaymentsList";
+import { SettlementSendActions } from "./SettlementSendActions";
+import { SettlementFullDetail } from "./SettlementFullDetail";
 
 /**
  * חלוקה ידנית (מנהל):
@@ -419,163 +421,35 @@ export function LiveSettlementBuilder({
           />
         )}
 
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>תצוגה מקדימה (רק אצלך)</div>
-          <pre
-            dir="rtl"
-            style={{
-              margin: 0,
-              whiteSpace: "pre-wrap",
-              fontFamily: "inherit",
-              fontSize: 13,
-              lineHeight: 1.6,
-              background: C.feltDeep,
-              borderRadius: 12,
-              padding: 12,
-              border: `1px solid ${C.line}`,
-            }}
-          >
-            {settlementText}
-          </pre>
-          <details style={{ marginTop: 8 }} data-testid="settlement-group-preview">
-            <summary style={{ cursor: "pointer", color: C.dim, fontSize: 12 }}>
-              ההודעה שתישלח לקבוצה
-            </summary>
-            <pre
-              dir="rtl"
-              style={{
-                margin: "6px 0 0",
-                whiteSpace: "pre-wrap",
-                fontFamily: "inherit",
-                fontSize: 13,
-                lineHeight: 1.6,
-                background: C.feltDeep,
-                borderRadius: 12,
-                padding: 12,
-                border: `1px solid ${C.line}`,
-              }}
-            >
-              {inviteText}
-            </pre>
-          </details>
-        </div>
+        <SettlementSendActions
+          settlementText={settlementText}
+          inviteText={inviteText}
+          err={err}
+          copied={copied}
+          sending={sending}
+          sent={sent}
+          updateSending={updateSending}
+          updateSent={updateSent}
+          hasSendUpdate={Boolean(onSendUpdate)}
+          onCopy={copy}
+          onSend={send}
+          onSendUpdateClick={sendUpdate}
+        />
 
-        {/* בלי role=alert כאן — ההתראה האחת של המודל היא זו שליד הטופס
-            (שני alerts שברו strict-mode ב־e2e של נעילת החלטה 4). */}
-        {err && (
-          <p style={{ color: C.loss, fontSize: 13 }}>
-            {err}
-          </p>
-        )}
-
-        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-          <button
-            type="button"
-            onClick={() => copy(settlementText)}
-            style={{
-              flex: 1,
-              padding: 12,
-              borderRadius: 12,
-              border: `1px solid ${C.line}`,
-              background: "transparent",
-              color: C.cream,
-              fontFamily: "inherit",
-              fontWeight: 600,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-            }}
-          >
-            <Copy size={16} />
-            {copied ? "הועתק" : "העתק פירוט"}
-          </button>
-          <button
-            type="button"
-            disabled={sending}
-            data-testid="settlement-send-invite"
-            onClick={async () => {
-              await send(inviteText);
-            }}
-            style={{
-              ...brassCta,
-              flex: 1.6,
-              padding: 12,
-              borderRadius: 12,
-              opacity: sending ? 0.7 : 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-            }}
-          >
-            {sent ? <CheckCircle2 size={16} /> : <Send size={16} />}
-            {sent ? "אושר ונשלח" : sending ? "שולח…" : "אשר ושלח לינק"}
-          </button>
-        </div>
-
-        {onSendUpdate ? (
-          <button
-            type="button"
-            disabled={updateSending || sending}
-            data-testid="settlement-send-update"
-            onClick={sendUpdate}
-            style={{
-              width: "100%",
-              marginTop: 8,
-              padding: 12,
-              borderRadius: 12,
-              border: `1px solid ${C.brass}`,
-              background: updateSent ? C.win : "transparent",
-              color: updateSent ? "#06301B" : C.brass,
-              fontFamily: "inherit",
-              fontWeight: 700,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              opacity: updateSending ? 0.7 : 1,
-            }}
-          >
-            {updateSent ? <CheckCircle2 size={16} /> : <Send size={16} />}
-            {updateSent ? "העדכון נשלח לקבוצה" : updateSending ? "שולח עדכון…" : "שלח עדכון לקבוצה"}
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          disabled={sending || !settlementApproved || !amountsApproved}
-          title={
-            settlementApproved && amountsApproved
-              ? undefined
-              : "פירוט מלא לקבוצה — רק אחרי אישור צפייה ואישור סכומים לערב (כלל 3)"
-          }
-          onClick={() =>
+        {/* שערי כלל 3 נשארים כאן באב: רק כאן מחושב canSendFullDetail
+            מהדגלים, וטקסט הפירוט המלא נבנה כאן בתוך ה־callback — רכיב
+            הפירוט לא מקבל את הדגלים ולא שום נתון פירוט. */}
+        <SettlementFullDetail
+          sending={sending}
+          canSendFullDetail={settlementApproved && amountsApproved}
+          onSendFullDetail={() =>
             send(
               withBotMark(
                 `${title || "חלוקה"}\n\n${settlementText}\n\n📱 סימון שולם באפליקציה:\n${inviteUrl || ""}`
               )
             )
           }
-          style={{
-            width: "100%",
-            marginTop: 8,
-            padding: 10,
-            borderRadius: 12,
-            border: "none",
-            background: "transparent",
-            color: C.dim,
-            fontFamily: "inherit",
-            fontSize: 12,
-            textDecoration: "underline",
-            cursor: settlementApproved && amountsApproved ? "pointer" : "not-allowed",
-            opacity: settlementApproved && amountsApproved ? 1 : 0.45,
-          }}
-        >
-          שלח גם פירוט מלא לקבוצה (ישן)
-        </button>
+        />
       </div>
     </div>
   );
