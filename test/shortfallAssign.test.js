@@ -425,6 +425,21 @@ describe("רגרסיית QA — ערך־חייב במפה לא מנפח את ת�
     expect(shortfallCapForFrame({ shortfall: 0, surplus: 0, balances: {} }, twoSided)).toBe(0);
   });
 
+  it("ערך־חייב מנופח מעבר לחובו נספר רק עד החוב (חוסם QA, סבב שני)", () => {
+    /* הרפרודוקציה של ה־QA: ערב־עודף בלי עדן — מנצח +500, קטן −10,
+       גדול −560 (עודף 70). ערך של 100000 על קטן (חוב 10) הרים את
+       התקרה ל־70 וחתך מהמנצח 70 במקום 10, וה־60 העודפים זרמו בשקט
+       לכיור "עודף ערב". עם החסם־בחוב: הפנטום ≡ מפה מאוזנת. */
+    const frame = {
+      shortfall: 0,
+      surplus: 70,
+      balances: { "מנצח": 500, "קטן": -10, "גדול": -560 },
+    };
+    expect(shortfallCapForFrame(frame, { "מנצח": 70, "קטן": 10 }, "קופת חיסכון")).toBe(10);
+    expect(shortfallCapForFrame(frame, { "מנצח": 70, "קטן": 100000 }, "קופת חיסכון")).toBe(10);
+    expect(shortfallCapForFrame(frame, { "מנצח": 70, "קטן": 70 }, "קופת חיסכון")).toBe(10);
+  });
+
   it("resolver: מפה עם ערך־חייב ≡ אותה מפה בלעדיו (יתרות, תוכנית, גבייה)", () => {
     const a = savedOf(storedWith(WITH_DEBTOR));
     const b = savedOf(storedWith(WITHOUT_DEBTOR));
@@ -572,5 +587,33 @@ describe("ערב־עודף — מפה דו־צדדית היסטורית נצרכ
     const withDead = savedSurplus({ "עדן גיל": 7, "אורן גיל": 3 });
     const auto = savedSurplus({});
     expect(withDead.opening).toEqual(auto.opening);
+  });
+
+  it("ערך־חייב פנטום בערב־עודף (resolver): מפה מנופחת ≡ מפה מאוזנת", () => {
+    /* פיקסצ׳ר ה־QA מסבב שני, הפעם דרך ה־resolver המלא: בלי עדן בערב,
+       מנצח +500, קטן −10, גדול −560. המאוזנת חותכת 10 מהמנצח (490);
+       המנופחת חייבת לתת בדיוק אותו דבר — לא 430. */
+    const PHANTOM_SESSION = {
+      id: "sf-phantom",
+      iso: "2026-10-10",
+      d: 10, mo: 10, y: 2026,
+      endedAt: Date.parse("2026-10-10T22:00:00+02:00"),
+      entries: [
+        { name: "מנצח", amount: 500 },
+        { name: "קטן", amount: -10 },
+        { name: "גדול", amount: -560 },
+      ],
+    };
+    const savedPhantom = (shortfall) =>
+      savedSettlement(settlementPlayersFor(PHANTOM_SESSION), 1, {
+        basis: settlementBasis(settlementPlayersFor(PHANTOM_SESSION), 1),
+        manualPayments: [],
+        preferCreditors: [],
+        shortfall,
+      }, { potAmount: 0, potSinkName: "קופת חיסכון", edenName: "עדן גיל" });
+    const balanced = savedPhantom({ "מנצח": 70, "קטן": 10 });
+    const phantom = savedPhantom({ "מנצח": 70, "קטן": 100000 });
+    expect(openingNet(phantom, "מנצח")).toBe(490);
+    expect(phantom.opening).toEqual(balanced.opening);
   });
 });
