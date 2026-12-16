@@ -15,6 +15,7 @@ import { POT_SINK_NAME } from "@/lib/nightShare";
 import { withBotMark } from "@/lib/botMark";
 import { useSettlementEditorState } from "./useSettlementEditorState";
 import { ShortfallPreferPicker } from "./ShortfallPreferPicker";
+import { ShortfallAssignPicker } from "./ShortfallAssignPicker";
 import { RoundingDirsPicker } from "./RoundingDirsPicker";
 import { ManualPaymentForm } from "./ManualPaymentForm";
 import { ManualPaymentsList } from "./ManualPaymentsList";
@@ -64,6 +65,9 @@ export function LiveSettlementBuilder({
     setPrefer,
     dirs,
     setDirs,
+    shortfallAssign,
+    setShortfallAssign,
+    coverage,
     opening,
     setBalances,
     manualPayments,
@@ -150,6 +154,50 @@ export function LiveSettlementBuilder({
     setDirs(next);
   };
 
+  /* שיוך חוסר ידני: קביעת סכום לזוכה (commit ב־blur/Enter, כמו עריכת
+     העברה ידנית). 0/ריק מוחק את השיוך של אותו שחקן. כמו שינוי העדפה —
+     משנה בסיס ולכן מאפס ידניות, עם אותו אישור. nonce מרענן את שדות
+     הקלט אחרי דחייה/ניקוי. */
+  const [assignNonce, setAssignNonce] = useState(0);
+  const confirmAssignReset = () =>
+    manualPayments.length === 0 ||
+    typeof window === "undefined" ||
+    window.confirm(
+      "יש העברות ידניות רשומות. שינוי שיוך החוסר משנה את בסיס החישוב ויאפס אותן. להמשיך?"
+    );
+  const setPlayerAssign = (name, rawValue) => {
+    const cleaned = String(rawValue ?? "").replace(/\D/g, "");
+    const parsed = cleaned === "" ? 0 : Math.round(+cleaned);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      setErr("סכום השיוך חייב להיות מספר שלם וחיובי.");
+      setAssignNonce((n) => n + 1);
+      return;
+    }
+    const next = { ...shortfallAssign };
+    if (parsed > 0) next[name] = parsed;
+    else delete next[name];
+    const changed =
+      Object.keys(next).length !== Object.keys(shortfallAssign).length ||
+      Object.entries(next).some(([n, v]) => shortfallAssign[n] !== v);
+    if (!changed) {
+      setAssignNonce((n) => n + 1);
+      return;
+    }
+    if (!confirmAssignReset()) {
+      setAssignNonce((n) => n + 1);
+      return;
+    }
+    setErr("");
+    setShortfallAssign(next);
+  };
+  const clearAssign = () => {
+    if (Object.keys(shortfallAssign).length === 0) return;
+    if (!confirmAssignReset()) return;
+    setErr("");
+    setShortfallAssign({});
+    setAssignNonce((n) => n + 1);
+  };
+
   /* שחקנים עם יתרה לא־אפסית — שורת כיוון העיגול חלה עליהם (הקופה לא שחקן). */
   const dirPlayerNames = useMemo(
     () =>
@@ -201,7 +249,7 @@ export function LiveSettlementBuilder({
         ...manualPayments,
         { from: fromName, to: toName, amount: amt, id: crypto.randomUUID() },
       ];
-      onChange?.(payments, { preferCreditors: prefer, roundingDirs: dirs });
+      onChange?.(payments, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign });
       setBalances(next);
       setManualPayments(payments);
       const stillOwes = Math.max(0, -(next[fromName] || 0));
@@ -226,7 +274,7 @@ export function LiveSettlementBuilder({
     let next = { ...opening.balances };
     for (const p of kept) next = applyManualPayment(next, p);
     try {
-      onChange?.(kept, { preferCreditors: prefer, roundingDirs: dirs });
+      onChange?.(kept, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign });
     } catch (e) {
       /* שער שמירה חסם (למשל נעילת העברה מסומנת) — לא מעדכנים מצב מקומי */
       setErr(e.message || "לא ניתן לשמור את החלוקה");
@@ -263,7 +311,7 @@ export function LiveSettlementBuilder({
       return;
     }
     try {
-      onChange?.(candidate, { preferCreditors: prefer, roundingDirs: dirs });
+      onChange?.(candidate, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign });
     } catch (e) {
       /* שער שמירה חסם (למשל נעילת העברה מסומנת) — לא מעדכנים מצב מקומי */
       setErr(e.message || "לא ניתן לשמור את החלוקה");
@@ -379,6 +427,22 @@ export function LiveSettlementBuilder({
             winnerNames={winnerNames}
             prefer={prefer}
             onTogglePrefer={togglePrefer}
+          />
+        )}
+
+        {/* שיוך חוסר ידני — עידן־קופה בלבד: בלגאסי המפה דו־צדדית
+            (applyManualShortfall) והפיצ׳ר לא נתמך שם, אז ה־UI מוסתר
+            במפורש ומפה שמורה קיימת ממשיכה להיצרך כמו תמיד. */}
+        {potEra && rawOpening.shortfall > 0 && winnerNames.length > 0 && (
+          <ShortfallAssignPicker
+            shortfall={rawOpening.shortfall}
+            winnerNames={winnerNames}
+            grossOf={(name) => rawOpening.balances[name] || 0}
+            assign={shortfallAssign}
+            coverage={coverage}
+            assignNonce={assignNonce}
+            onSetPlayerAssign={setPlayerAssign}
+            onClearAssign={clearAssign}
           />
         )}
 

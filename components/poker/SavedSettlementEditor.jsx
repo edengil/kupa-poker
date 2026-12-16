@@ -98,7 +98,10 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
            לא מתבצעת. ביטול הסימון (מכרטיס הערב/החלוקה) פותח את העריכה. */
         const preferCreditors = meta?.preferCreditors ?? saved.preferCreditors;
         const roundingDirs = meta?.roundingDirs ?? saved.roundingDirs;
-        const blocked = markedTransfersBlockingSave(session, payments, { preferCreditors, roundingDirs });
+        /* שיוך החוסר הידני נוסע באותו meta כמו ההעדפה והכיוונים —
+           בלעדיו נשמרת המפה הקיימת של הערב. */
+        const shortfall = meta?.shortfall ?? saved.shortfall;
+        const blocked = markedTransfersBlockingSave(session, payments, { preferCreditors, roundingDirs, shortfall });
         if (blocked.length) {
           throw new Error(markedSaveBlockMessage(blocked));
         }
@@ -106,7 +109,7 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
           ...db,
           sessions: db.sessions.map((s) =>
             s.id === session.id
-              ? saveManualPayments(s, payments, { preferCreditors, roundingDirs })
+              ? saveManualPayments(s, payments, { preferCreditors, roundingDirs, shortfall })
               : s
           ),
         });

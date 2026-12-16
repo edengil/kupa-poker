@@ -20,6 +20,11 @@ import {
   resolveBrowserInviteUrl,
   withSettlementLink,
 } from "@/lib/settlementInvite";
+import {
+  normalizeShortfallAssign,
+  shortfallAssignKey,
+  shortfallCoverage,
+} from "@/lib/shortfallAssign";
 
 /* מתאם העידנים (גל C1, מנה 2): כל הסתעפויות המודל הכפול מרוכזות כאן —
    שני מימושים, pot ו־legacy, מאחורי נקודות קריאה אחידות. כל מימוש מחזיר
@@ -176,16 +181,23 @@ export function useSettlementEditorState({
     }
     return out;
   });
+  /* שיוך חוסר ידני (בקשת עדן): מפת שם → סכום שכל זוכה סופג בפועל.
+     ברירת המחדל היא המפה השמורה (initialShortfall) — ריקה = החלוקה
+     האוטומטית הקיימת. שינוי במפה הוא שינוי בסיס (כמו prefer/dirs):
+     מאפס העברות ידניות ושומר דרך onChange עם opts.shortfall. */
+  const [shortfallAssign, setShortfallAssign] = useState(() =>
+    normalizeShortfallAssign(initialShortfall)
+  );
   // יתרות העבודה של העורך הן הזכאויות נטו (אחרי חלוקת החוסר): במסלול הקופה —
   // אחרי מפת החוסר השמורה אם יש, אחרת אחרי החלוקה האוטומטית לפי ההעדפה.
   // ככה תקרת ההעברה (maxPayable/ולידציית applyManualPayment) היא תמיד
   // min(חוב נותר, זכאות נטו נותרת) — אי אפשר לרשום מעבר למה שמגיע למקבל.
-  // מפת החוסר היא אובייקט prop — המפתח ל־useMemo הוא החתימה הטקסטואלית
+  // מפת החוסר היא state מקומי — המפתח ל־useMemo הוא החתימה הקנונית
   // שלה (פרימיטיב יציב), לא זהות האובייקט שמשתנה בין רינדורים.
-  const shortfallKey = initialShortfall ? JSON.stringify(initialShortfall) : "";
+  const shortfallKey = shortfallAssignKey(shortfallAssign);
   const opening = useMemo(
     () => {
-      const shortfallMap = shortfallKey ? JSON.parse(shortfallKey) : undefined;
+      const shortfallMap = shortfallKey ? shortfallAssign : undefined;
       /* הזנת קופה ליתרות העורך (איחוד §8, 6.12.2026): עם מפת חוסר שמורה —
          ההפקדה בפועל (כמו ענף המפה ב־resolver); בלעדיה — סכום התוכנית
          (הרשום). ככה תקרות העורך זהות לאלה שהשמירה אוכפת בכל מסלול. */
@@ -203,7 +215,7 @@ export function useSettlementEditorState({
         dirs,
       });
     },
-    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, eraOps, dirs]
+    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, eraOps, dirs, shortfallAssign]
   );
 
   const [stateBalances, setBalances] = useState(opening.balances);
@@ -224,9 +236,10 @@ export function useSettlementEditorState({
     .sort(([a], [b]) => a.localeCompare(b, "he"))
     .map(([n, d]) => `${n}=${d}`)
     .join("\0");
-  /* בסיס החישוב = העדפת זוכים + כיווני עיגול. שינוי בכל אחד מהם מאפס
-     את ההעברות הידניות ושומר רשומה מעודכנת — אותו מנגנון בדיוק. */
-  const basisKey = `${preferKey}\n${dirsKey}`;
+  /* בסיס החישוב = העדפת זוכים + כיווני עיגול + שיוך חוסר ידני. שינוי
+     בכל אחד מהם מאפס את ההעברות הידניות ושומר רשומה מעודכנת — אותו
+     מנגנון בדיוק. */
+  const basisKey = `${preferKey}\n${dirsKey}\n${shortfallKey}`;
   const lastBasisKey = React.useRef(basisKey);
 
   useEffect(() => {
@@ -250,7 +263,11 @@ export function useSettlementEditorState({
          תופסים ומציגים כ־err במקום לקרוס בתוך האפקט. */
       let saveErr = "";
       try {
-        onChange?.([], { preferCreditors: prefer, roundingDirs: dirs });
+        onChange?.([], {
+          preferCreditors: prefer,
+          roundingDirs: dirs,
+          shortfall: shortfallAssign,
+        });
       } catch (e) {
         saveErr = e.message || "לא ניתן לשמור את החלוקה";
       }
@@ -275,15 +292,22 @@ export function useSettlementEditorState({
         manualPayments,
         prefer,
         dirs,
-        shortfallMap: shortfallKey ? JSON.parse(shortfallKey) : {},
+        shortfallMap: shortfallAssign,
         potAmount,
         potLegAmount,
         potDepositAmount,
         edenName,
       }),
-    [eraOps, players, cps, manualPayments, prefer, dirs, shortfallKey, potAmount, potLegAmount, potDepositAmount, edenName]
+    [eraOps, players, cps, manualPayments, prefer, dirs, potAmount, potLegAmount, potDepositAmount, edenName, shortfallAssign]
   );
   const balances = eraOps.pickBalances(derived, stateBalances);
+
+  /* כיסוי החוסר על ידי השיוך הידני — מול החוסר הגולמי שהמנוע מדווח
+     (rawOpening.shortfall), במדידת העולם המעוגל (ראו lib/shortfallAssign). */
+  const coverage = useMemo(
+    () => shortfallCoverage(rawOpening.shortfall, shortfallAssign),
+    [rawOpening.shortfall, shortfallAssign]
+  );
 
   const debtors = debtorsOf(balances);
   const creditors = creditorsOf(balances);
@@ -331,6 +355,9 @@ export function useSettlementEditorState({
     setPrefer,
     dirs,
     setDirs,
+    shortfallAssign,
+    setShortfallAssign,
+    coverage,
     opening,
     setBalances,
     manualPayments,
