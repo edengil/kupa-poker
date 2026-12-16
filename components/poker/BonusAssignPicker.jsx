@@ -25,7 +25,9 @@ export function BonusAssignPicker({
   onSetPlayerBonus,
   onClearBonuses,
 }) {
-  const hasBonuses = Object.keys(bonuses || {}).length > 0;
+  /* רק תוספת חיה (על יעד תקף) נחשבת "יש תוספות": מפה שכולה ערכים
+     מתים שקולה למפה ריקה גם בתצוגה — בלי שורת סך ובלי כפתור ניקוי. */
+  const hasBonuses = playerNames.some((n) => (bonuses || {})[n] > 0);
   const over = bonusCheck && !bonusCheck.ok && bonusCheck.total > 0;
   return (
     <div

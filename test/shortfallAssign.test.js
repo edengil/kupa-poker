@@ -19,7 +19,12 @@ import {
   parseShortfallAssignInput,
 } from "../lib/shortfallAssign.js";
 import { saveManualPayments, paymentPlan } from "../lib/paymentTracking.js";
-import { savedSettlement, settlementBasis } from "../lib/savedSettlement.js";
+import { savedSettlement, settlementBasis, recordManualPayments } from "../lib/savedSettlement.js";
+import {
+  editorBalancesWithPot,
+  openingBalancesWithPot,
+  shortfallCapForFrame,
+} from "../lib/manualSettlement.js";
 import { settlementPlayersFor, settlementTextForSession } from "../lib/nightShare.js";
 import { LiveSettlementBuilder } from "../components/poker/LiveSettlementBuilder.jsx";
 
@@ -368,5 +373,204 @@ describe("ShortfallAssignPicker בעורך — תצוגה", () => {
   it("בלגאסי (בלי עידן־קופה) ה־UI מוסתר במפורש", () => {
     const html = render({ unit5Era: false });
     expect(html).not.toContain('data-testid="shortfall-assign"');
+  });
+});
+
+describe("רגרסיית QA — ערך־חייב במפה לא מנפח את תקרת החיתוך (חוסם 3)", () => {
+  /* הרפרודוקציה של ה־QA העוין: חוסר 100, מפה שמורה {רוני: 200, אבי: 100}.
+     אבי הוא חייב — הערך עליו מת לחלוטין במסלול הקופה (liveShortfallMap
+     מסנן אותו והוא לא מקל על חובו), אבל shortfallDebtorOffset הישן הוסיף
+     אותו לתקרת החיתוך בשלוש נקודות הצריכה: התקרה קפצה ל־200, רוני נחתך
+     200, ו־100₪ נוספים זרמו לעדן בשקט בלי שום דגל. הנעילה: מפה עם
+     ערך־חייב ≡ אותה מפה בלעדיו — ב־resolver, בנתיב הכתיבה ובעורך. */
+  const WITH_DEBTOR = { "רוני": 200, "אבי": 100 };
+  const WITHOUT_DEBTOR = { "רוני": 200 };
+  const storedWith = (shortfall) => ({
+    ...SESSION,
+    manualSettlement: {
+      basis: settlementBasis(settlementPlayersFor(SESSION), 1),
+      manualPayments: [],
+      preferCreditors: [],
+      shortfall,
+    },
+  });
+  const collectedOf = (session) => {
+    const plan = paymentPlan(session);
+    return {
+      plan,
+      total: plan.transfers.reduce((s, t) => s + t.amount, 0) + (plan.potTransfer?.amount || 0),
+    };
+  };
+
+  it("shortfallCapForFrame: בערב עם חוסר — ceil5 של החוסר בלבד, המפה לא משנה", () => {
+    const frame = { shortfall: 100, surplus: 0, balances: { "רוני": 200, "אבי": -250 } };
+    expect(shortfallCapForFrame(frame, WITH_DEBTOR, "קופת חיסכון")).toBe(100);
+    expect(shortfallCapForFrame(frame, { "רוני": 200, "אבי": 100000 }, "קופת חיסכון")).toBe(100);
+    expect(shortfallCapForFrame({ shortfall: 62.5, surplus: 0, balances: {} }, {})).toBe(65);
+    expect(shortfallCapForFrame(null)).toBe(0);
+  });
+
+  it("shortfallCapForFrame: בערב־עודף — היסט המפה הדו־צדדית חסום בעודף", () => {
+    const frame = {
+      shortfall: 0,
+      surplus: 70,
+      balances: { "דן ינקלויץ": 535, "אופיר סנה": 260, "עדן גיל": -290, "אורן גיל": -110 },
+    };
+    const twoSided = { "דן ינקלויץ": 5, "אופיר סנה": 5, "עדן גיל": 7, "אורן גיל": 3 };
+    expect(shortfallCapForFrame(frame, twoSided, "קופת חיסכון")).toBe(10);
+    /* היסט מעבר לעודף נחתך לעודף עצמו */
+    expect(shortfallCapForFrame(frame, { "עדן גיל": 100000 }, "קופת חיסכון")).toBe(70);
+    /* בלי צד־חייבים אין תקרה בערב־עודף */
+    expect(shortfallCapForFrame(frame, { "דן ינקלויץ": 5 }, "קופת חיסכון")).toBe(0);
+    expect(shortfallCapForFrame({ shortfall: 0, surplus: 0, balances: {} }, twoSided)).toBe(0);
+  });
+
+  it("resolver: מפה עם ערך־חייב ≡ אותה מפה בלעדיו (יתרות, תוכנית, גבייה)", () => {
+    const a = savedOf(storedWith(WITH_DEBTOR));
+    const b = savedOf(storedWith(WITHOUT_DEBTOR));
+    expect(a.balances).toEqual(b.balances);
+    expect(a.balances["רוני"]).toBe(100); // נחתך רק החוסר (100), לא 200
+    const ca = collectedOf(storedWith(WITH_DEBTOR));
+    const cb = collectedOf(storedWith(WITHOUT_DEBTOR));
+    expect(ca.plan.fingerprint).toBe(cb.plan.fingerprint);
+    expect(ca.plan.problems).toEqual([]);
+    expect(ca.total).toBe(250); // הגבייה מאבי היא בדיוק חובו — שום זרימה שקטה
+    expect(ca.plan.potTransfer?.amount).toBe(50);
+  });
+
+  it("resolver: ערך־חייב ענק (100000) לא משנה כלום", () => {
+    const a = savedOf(storedWith({ "רוני": 200, "אבי": 100000 }));
+    const b = savedOf(storedWith(WITHOUT_DEBTOR));
+    expect(a.balances).toEqual(b.balances);
+    expect(collectedOf(storedWith({ "רוני": 200, "אבי": 100000 })).total).toBe(250);
+  });
+
+  it("נתיב כתיבה: הוולידציה רצה מול אותן יתרות בשני הנוסחים", () => {
+    const players = settlementPlayersFor(SESSION);
+    const optsFor = (shortfall) => ({
+      potAmount: 50,
+      potDepositAmount: 50,
+      potSinkName: "קופת חיסכון",
+      edenName: "עדן גיל",
+      shortfall,
+    });
+    for (const shortfall of [WITH_DEBTOR, WITHOUT_DEBTOR]) {
+      /* רוני זכאי ל־100 אחרי המפה: תשלום של 100 עובר, 105 נזרק — זהה */
+      const rec = recordManualPayments(
+        players, 1,
+        [{ from: "אבי", to: "רוני", amount: 100 }],
+        optsFor(shortfall)
+      );
+      expect(rec.manualPayments).toHaveLength(1);
+      expect(() =>
+        recordManualPayments(
+          players, 1,
+          [{ from: "אבי", to: "רוני", amount: 105 }],
+          optsFor(shortfall)
+        )
+      ).toThrow();
+    }
+  });
+
+  it("עורך: יתרות הפתיחה עם ערך־חייב במפה זהות לבלעדיו", () => {
+    const players = settlementPlayersFor(SESSION);
+    const frame = openingBalancesWithPot(players, 1, 50, "קופת חיסכון");
+    const open = (shortfallMap) =>
+      editorBalancesWithPot(players, 1, 50, "קופת חיסכון", {
+        shortfallMap,
+        shortfallCapAmount: shortfallCapForFrame(frame, shortfallMap, "קופת חיסכון"),
+        unit5: true,
+      });
+    const a = open(WITH_DEBTOR);
+    const b = open(WITHOUT_DEBTOR);
+    expect(a.balances).toEqual(b.balances);
+    expect(a.balances["רוני"]).toBe(100);
+  });
+
+  it("תצוגת הכיסוי בעורך: ערך־חייב שנטען למצב לא נספר ככיסוי", () => {
+    /* פיקסצ׳ר 5.12 (כמו טסטי הבורר למעלה): חוסר 48, קובי זוכה, דן חייב.
+       עם ערך־החייב נספר, הכיסוי היה מדווח "מדויק" (20+30 ≥ 48) כשה־resolver
+       חותך רק את ה־20 של קובי. אחרי הסינון־החי: נותרו 30₪ לכסות. */
+    const PLAYERS = [
+      { name: "עדן גיל", buyin: 200, cashout: "500" },
+      { name: "אורן גיל", buyin: 250, cashout: "270" },
+      { name: "דוד בני גיל", buyin: 350, cashout: "240" },
+      { name: "איציק תפילין", buyin: 100, cashout: "600" },
+      { name: "ירין מלאך", buyin: 50, cashout: "620" },
+      { name: "קובי סעדה", buyin: 200, cashout: "1000" },
+      { name: "דן ינקלויץ", buyin: 150, cashout: "0" },
+      { name: "דור לירז", buyin: 200, cashout: "0" },
+      { name: "עדן לירז", buyin: 150, cashout: "0" },
+    ];
+    const html = renderToString(
+      React.createElement(LiveSettlementBuilder, {
+        players: PLAYERS,
+        cps: 2,
+        endedAt: Date.UTC(2026, 11, 5, 22, 48),
+        title: "חלוקה 5.12.2026",
+        initialPayments: [],
+        initialPreferCreditors: [],
+        initialRoundingDirs: {},
+        initialShortfall: { "קובי סעדה": 20, "דן ינקלויץ": 30 },
+        potAmount: 83,
+        edenName: "עדן גיל",
+        unit5Era: true,
+        onChange: () => {},
+        onClose: () => {},
+      })
+    ).replace(/<!-- -->/g, "");
+    expect(html).toContain("נותרו 30₪");
+    expect(html).not.toContain("מכסה את החוסר במלואו");
+  });
+});
+
+describe("ערב־עודף — מפה דו־צדדית היסטורית נצרכת כפי שנרשמה (נעילת 10.10)", () => {
+  /* אותו מבנה כמו ערב 10.10.2026 האמיתי (test/manualShortfall.test.js):
+     סך הנטו −70 (עודף 70), בלי חוסר מימון. המפה הדו־צדדית שנרשמה אז
+     היא רשומת חלוקה־מחדש: הזוכים סופגים 5+5, וצד־החייבים (7+3) הוא
+     שמרים את התקרה — חסום בעודף. מפה חד־צדדית באותו ערב לא חותכת
+     כלום, כי אין חוסר לשייך. */
+  const SURPLUS_SESSION = {
+    id: "sf-surplus",
+    iso: "2026-10-10",
+    d: 10, mo: 10, y: 2026,
+    endedAt: Date.parse("2026-10-10T22:00:00+02:00"),
+    entries: [
+      { name: "דן ינקלויץ", amount: 535 },
+      { name: "אופיר סנה", amount: 260 },
+      { name: "קובי סעדה", amount: 210 },
+      { name: "אורן גיל", amount: -110 },
+      { name: "איציק תפילין", amount: -175 },
+      { name: "נתנאל כהן", amount: -200 },
+      { name: "עדן גיל", amount: -290 },
+      { name: "דור לירז", amount: -300 },
+    ],
+  };
+  const TWO_SIDED = { "דן ינקלויץ": 5, "אופיר סנה": 5, "עדן גיל": 7, "אורן גיל": 3 };
+  const savedSurplus = (shortfall) =>
+    savedSettlement(settlementPlayersFor(SURPLUS_SESSION), 1, {
+      basis: settlementBasis(settlementPlayersFor(SURPLUS_SESSION), 1),
+      manualPayments: [],
+      preferCreditors: [],
+      shortfall,
+    }, { potAmount: 0, potSinkName: "קופת חיסכון", edenName: "עדן גיל" });
+  const openingNet = (saved, name) => saved.opening.find((e) => e.name === name)?.net;
+
+  it("מפה דו־צדדית: הזוכים נחתכים 5+5 בדיוק כפי שנרשם", () => {
+    const saved = savedSurplus(TWO_SIDED);
+    expect(openingNet(saved, "דן ינקלויץ")).toBe(530);
+    expect(openingNet(saved, "אופיר סנה")).toBe(255);
+  });
+
+  it("מפה חד־צדדית באותו ערב־עודף: אין חיתוך (אין חוסר לשייך)", () => {
+    const saved = savedSurplus({ "דן ינקלויץ": 5, "אופיר סנה": 5 });
+    expect(openingNet(saved, "דן ינקלויץ")).toBe(535);
+    expect(openingNet(saved, "אופיר סנה")).toBe(260);
+  });
+
+  it("מפה שכולה ערכי־חייבים בערב־עודף ≡ בלי מפה כלל", () => {
+    const withDead = savedSurplus({ "עדן גיל": 7, "אורן גיל": 3 });
+    const auto = savedSurplus({});
+    expect(withDead.opening).toEqual(auto.opening);
   });
 });

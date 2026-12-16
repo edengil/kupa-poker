@@ -6,6 +6,8 @@ import {
   openingBalancesWithPot,
   editorBalancesWithPot,
   applyManualShortfall,
+  liveShortfallMap,
+  shortfallCapForFrame,
   debtorsOf,
   creditorsOf,
   applyManualPayment,
@@ -222,10 +224,15 @@ export function useSettlementEditorState({
       /* הזנת קופה ליתרות העורך (איחוד §8, 6.12.2026): עם מפת חוסר שמורה —
          ההפקדה בפועל (כמו ענף המפה ב־resolver); בלעדיה — סכום התוכנית
          (הרשום). ככה תקרות העורך זהות לאלה שהשמירה אוכפת בכל מסלול. */
-      /* רק שיוך חי (על זוכה בפועל) מפעיל את הזנת ההפקדה — מפה שכולה
-         ערכים מתים שקולה למפה ריקה (תיקון QA). */
+      /* רק שיוך חי מפעיל את הזנת ההפקדה — מפה שכולה ערכים מתים שקולה
+         למפה ריקה (תיקון QA). החיות היא בדיוק של ה־resolver
+         (liveShortfallMap מול אותה מסגרת): גם ערך על שחקן ביתרת 0 הוא
+         חי ומפעיל את מסלול־המפה, אף שחיתוכו 0 — בדיקת winnerNames
+         (נטו > 0 בלבד) החמיצה אותו ופתחה פער הזנה מול ה־resolver
+         (סריקת אותה־משפחה, חוסם QA 3). */
       const hasLiveAssign =
-        shortfallMap && Object.keys(shortfallMap).some((n) => winnerNames.includes(n));
+        shortfallMap &&
+        Object.keys(liveShortfallMap(rawOpening.balances, shortfallMap, POT_SINK_NAME)).length > 0;
       const balancesPot =
         hasLiveAssign && potDepositAmount != null
           ? potDepositAmount
@@ -239,14 +246,10 @@ export function useSettlementEditorState({
         shortfallMap,
         dirs,
         /* תקרת חיתוך במסגרת הרשום (כמו ב־resolver): rawOpening חושב מול
-           potAmount הרשום, גם כשהיתרות מוזנות בהפקדה; ועוד היסט־החייבים
-           של מפה דו־צדדית. */
-        shortfallCapAmount:
-          (rawOpening.shortfall > 0 ? ceil5(rawOpening.shortfall) : 0) +
-          Object.entries(shortfallAssign || {}).reduce(
-            (s, [n, v]) => s + ((rawOpening.balances[n] ?? 0) < 0 ? Math.round(+v || 0) : 0),
-            0
-          ),
+           potAmount הרשום, גם כשהיתרות מוזנות בהפקדה. התקרה היא
+           shortfallCapForFrame על אותה מסגרת — בערב עם חוסר, ceil5 של
+           החוסר בלבד וערך־חייב במפה מת לחלוטין (חוסם QA 3). */
+        shortfallCapAmount: shortfallCapForFrame(rawOpening, shortfallAssign, POT_SINK_NAME),
       });
     },
     [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, eraOps, dirs, shortfallAssign, winnerNames]
@@ -355,10 +358,17 @@ export function useSettlementEditorState({
   const balances = eraOps.pickBalances(derived, stateBalances);
 
   /* כיסוי החוסר על ידי השיוך הידני — מול החוסר הגולמי שהמנוע מדווח
-     (rawOpening.shortfall), במדידת העולם המעוגל (ראו lib/shortfallAssign). */
+     (rawOpening.shortfall), במדידת העולם המעוגל (ראו lib/shortfallAssign).
+     רק ערכים חיים נספרים: ערך־חייב/כיור/זר שנטען מהאחסון הוא מת לחלוטין
+     (אותו סינון של ה־resolver) — אחרת התצוגה הייתה מדווחת "מכוסה"
+     כשה־resolver חותך פחות (אותה משפחת חוסם QA 3). */
   const coverage = useMemo(
-    () => shortfallCoverage(rawOpening.shortfall, shortfallAssign),
-    [rawOpening.shortfall, shortfallAssign]
+    () =>
+      shortfallCoverage(
+        rawOpening.shortfall,
+        liveShortfallMap(rawOpening.balances, shortfallAssign, POT_SINK_NAME)
+      ),
+    [rawOpening, shortfallAssign]
   );
 
   const debtors = debtorsOf(balances);

@@ -216,6 +216,14 @@ export function LiveSettlementBuilder({
      לעדן — מעבר לכך השינוי נדחה בהודעה, בלי לגעת במצב. ה־resolver
      ונתיב הכתיבה אוכפים את אותה חסימה כגיבוי. */
   const [bonusNonce, setBonusNonce] = useState(0);
+  /* יעדי תוספת: כל שחקני הערב חוץ מעדן עצמו וחוץ מכיור הקופה. */
+  const bonusTargetNames = useMemo(
+    () =>
+      Object.keys(rawOpening.balances)
+        .filter((name) => name !== POT_SINK_NAME && name !== bonusCheck?.edenKey)
+        .sort((a, b) => a.localeCompare(b, "he")),
+    [rawOpening.balances, bonusCheck?.edenKey]
+  );
   const confirmBonusReset = () =>
     manualPayments.length === 0 ||
     typeof window === "undefined" ||
@@ -239,7 +247,13 @@ export function LiveSettlementBuilder({
       setBonusNonce((n) => n + 1);
       return;
     }
-    const nextTotal = Object.values(next).reduce((s, v) => s + ceil5(v), 0);
+    /* רק יעדים חיים נספרים בסך שמול הזמין: ערך מת במצב (על עדן עצמו,
+       על הכיור או על שם לא קיים) אינרטי לחלוטין — כמו ב־resolver
+       ובנתיב הכתיבה (liveBonuses) — ואסור לו לחסום עריכה לגיטימית או
+       לנפח את הסך שבהודעת השגיאה (סריקת אותה־משפחה, חוסם QA 3). */
+    const nextTotal = Object.entries(next)
+      .filter(([n]) => bonusTargetNames.includes(n))
+      .reduce((s, [, v]) => s + ceil5(v), 0);
     if (nextTotal > (bonusCheck?.available ?? 0)) {
       setErr(
         `סך התוספות (${nextTotal}₪) גדול ממה שזמין לך בחלוקה (${bonusCheck?.available ?? 0}₪). הקטן סכום או נקה תוספת.`
@@ -261,15 +275,6 @@ export function LiveSettlementBuilder({
     setBonuses({});
     setBonusNonce((n) => n + 1);
   };
-  /* יעדי תוספת: כל שחקני הערב חוץ מעדן עצמו וחוץ מכיור הקופה. */
-  const bonusTargetNames = useMemo(
-    () =>
-      Object.keys(rawOpening.balances)
-        .filter((name) => name !== POT_SINK_NAME && name !== bonusCheck?.edenKey)
-        .sort((a, b) => a.localeCompare(b, "he")),
-    [rawOpening.balances, bonusCheck?.edenKey]
-  );
-
   /* שחקנים עם יתרה לא־אפסית — שורת כיוון העיגול חלה עליהם (הקופה לא שחקן). */
   const dirPlayerNames = useMemo(
     () =>

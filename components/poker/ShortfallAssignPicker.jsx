@@ -24,7 +24,9 @@ export function ShortfallAssignPicker({
   onSetPlayerAssign,
   onClearAssign,
 }) {
-  const hasAssign = Object.keys(assign || {}).length > 0;
+  /* רק שיוך חי (על זוכה בפועל) נחשב "יש שיוך": מפה שכולה ערכים מתים
+     שקולה למפה ריקה גם בתצוגה — בלי כפתור ניקוי ובלי שורת מצב. */
+  const hasAssign = winnerNames.some((n) => (assign || {})[n] > 0);
   return (
     <div
       data-testid="shortfall-assign"
