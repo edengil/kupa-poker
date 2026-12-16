@@ -47,6 +47,14 @@ const SECURITY_HEADERS = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // גופני כרטיס הסיכום (lib/cardFonts) חייבים להיכנס לחבילות הפונקציות
+  // שמרנדרות אותו בשרת — @vercel/nft לא עוקב אחרי קבצים שנקראים ב־fs
+  // דרך fonts.conf, אז בלי השורות האלה הגופנים לא יגיעו לפריסה והכרטיס
+  // יחזור ל־tofu עברי. לאמת אחרי build בקובצי ה־.nft.json של שני הנתיבים.
+  outputFileTracingIncludes: {
+    "/api/cron-daily": ["./lib/cardFonts/**"],
+    "/api/reports": ["./lib/cardFonts/**"],
+  },
   // מעברי מסך חלקים בין טאבים (React ViewTransition) — נוסף 2026-10-16
   experimental: { viewTransition: true },
   async headers() {
