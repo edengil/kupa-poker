@@ -12,6 +12,7 @@ import {
   maxPayable,
 } from "@/lib/manualSettlement";
 import { POT_SINK_NAME } from "@/lib/nightShare";
+import { parseShortfallAssignInput } from "@/lib/shortfallAssign";
 import { withBotMark } from "@/lib/botMark";
 import { useSettlementEditorState } from "./useSettlementEditorState";
 import { ShortfallPreferPicker } from "./ShortfallPreferPicker";
@@ -166,9 +167,11 @@ export function LiveSettlementBuilder({
       "יש העברות ידניות רשומות. שינוי שיוך החוסר משנה את בסיס החישוב ויאפס אותן. להמשיך?"
     );
   const setPlayerAssign = (name, rawValue) => {
-    const cleaned = String(rawValue ?? "").replace(/\D/g, "");
-    const parsed = cleaned === "" ? 0 : Math.round(+cleaned);
-    if (!Number.isFinite(parsed) || parsed < 0) {
+    /* פירוק sane (תיקון QA): עשרוני נקרא כמות שהוא ("62.5" → 63, לא
+       625) ושלילי נדחה בהודעה — לא הופך לחיובי. ראו
+       parseShortfallAssignInput ב־lib/shortfallAssign. */
+    const { ok, value: parsed } = parseShortfallAssignInput(rawValue);
+    if (!ok) {
       setErr("סכום השיוך חייב להיות מספר שלם וחיובי.");
       setAssignNonce((n) => n + 1);
       return;

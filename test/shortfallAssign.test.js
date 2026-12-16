@@ -16,9 +16,10 @@ import {
   normalizeShortfallAssign,
   shortfallCoverage,
   sameShortfallAssign,
+  parseShortfallAssignInput,
 } from "../lib/shortfallAssign.js";
 import { saveManualPayments, paymentPlan } from "../lib/paymentTracking.js";
-import { savedSettlement } from "../lib/savedSettlement.js";
+import { savedSettlement, settlementBasis } from "../lib/savedSettlement.js";
 import { settlementPlayersFor, settlementTextForSession } from "../lib/nightShare.js";
 import { LiveSettlementBuilder } from "../components/poker/LiveSettlementBuilder.jsx";
 
@@ -184,6 +185,129 @@ describe("saveManualPayments עם opts.shortfall — שיוך נשמר בהסד�
   });
 });
 
+describe("רגרסיית QA — שיוך עודף לעולם לא מוחק כסף (חוסם 1)", () => {
+  /* סך הגבייה מאבי: העברות־השחקנים + שורת הקופה. החוב הוא 250. */
+  const collectedOf = (session) => {
+    const plan = paymentPlan(session);
+    const fromTransfers = plan.transfers.reduce((s, t) => s + t.amount, 0);
+    return { plan, total: fromTransfers + (plan.potTransfer?.amount || 0) };
+  };
+
+  it("{רוני: 200} על חוסר 100 → נגבה 250/250, בלי בעיות", () => {
+    const next = saveManualPayments(SESSION, [], { shortfall: { "רוני": 200 } });
+    const { plan, total } = collectedOf(next);
+    expect(plan.problems).toEqual([]);
+    expect(total).toBe(250);
+    expect(plan.potTransfer?.amount).toBe(50);
+    const saved = savedOf(next);
+    expect(saved.balances["רוני"]).toBe(100); // נחתך רק החוסר (100), לא כל ה־200
+    expect(saved.balances["מיכל"]).toBe(100);
+  });
+
+  it("{רוני: 150, מיכל: 150} → נגבה 250/250", () => {
+    const next = saveManualPayments(SESSION, [], {
+      shortfall: { "רוני": 150, "מיכל": 150 },
+    });
+    const { plan, total } = collectedOf(next);
+    expect(plan.problems).toEqual([]);
+    expect(total).toBe(250);
+    expect(plan.potTransfer?.amount).toBe(50);
+  });
+
+  it("{רוני: 100000} → עדיין נגבה 250/250 (העודף פשוט לא נחתך)", () => {
+    const next = saveManualPayments(SESSION, [], { shortfall: { "רוני": 100000 } });
+    const { plan, total } = collectedOf(next);
+    expect(plan.problems).toEqual([]);
+    expect(total).toBe(250);
+  });
+
+  it("מפה עודפת שמגיעה ישירות לאחסון (לא דרך העורך) בטוחה בצריכה", () => {
+    const stored = {
+      ...SESSION,
+      manualSettlement: {
+        basis: settlementBasis(settlementPlayersFor(SESSION), 1),
+        manualPayments: [],
+        preferCreditors: [],
+        shortfall: { "רוני": 200 },
+      },
+    };
+    const { plan, total } = collectedOf(stored);
+    expect(plan.problems).toEqual([]);
+    expect(total).toBe(250);
+    expect(savedOf(stored).balances["רוני"]).toBe(100);
+  });
+});
+
+describe("רגרסיית QA — ערכי מפה על לא־זוכה הם אינרטיים לחלוטין (חוסם 2)", () => {
+  const DEAD_MAPS = [
+    { "אבי": 100 }, // חייב
+    { "קופת חיסכון": 100 }, // הכיור
+    { "זר לא קיים": 100 }, // שם לא קיים
+  ];
+
+  it.each(DEAD_MAPS)("מפה מתה %o דרך השמירה: לא נשמרת, והחלוקה זהה לאוטומטי", (dead) => {
+    const auto = saveManualPayments(SESSION, [], {});
+    const withDead = saveManualPayments(SESSION, [], { shortfall: dead });
+    expect(withDead.manualSettlement.shortfall).toBeUndefined();
+    const planDead = paymentPlan(withDead);
+    const planAuto = paymentPlan(auto);
+    expect(planDead.transfers).toEqual(planAuto.transfers);
+    expect(planDead.potTransfer?.amount).toBe(50); // הקופה מקבלת 50/50
+    expect(planDead.potUnderfunded).toBeNull();
+    expect(planDead.problems).toEqual([]);
+  });
+
+  it.each(DEAD_MAPS)("מפה מתה %o שמגיעה ישירות לאחסון: צריכה זהה לאוטומטי בדיוק", (dead) => {
+    const auto = saveManualPayments(SESSION, [], {});
+    const stored = {
+      ...SESSION,
+      manualSettlement: {
+        basis: settlementBasis(settlementPlayersFor(SESSION), 1),
+        manualPayments: [],
+        preferCreditors: [],
+        shortfall: dead,
+      },
+    };
+    const planDead = paymentPlan(stored);
+    const planAuto = paymentPlan(auto);
+    expect(planDead.transfers).toEqual(planAuto.transfers);
+    expect(planDead.fingerprint).toBe(planAuto.fingerprint);
+    expect(planDead.potTransfer?.amount).toBe(50);
+    expect(planDead.potUnderfunded).toBeNull();
+    expect(savedOf(stored).shortfall).toEqual({});
+  });
+
+  it("מפה מעורבת: הערך המת מסונן, החי נשמר ופועל", () => {
+    const next = saveManualPayments(SESSION, [], {
+      shortfall: { "אבי": 100, "רוני": 100 },
+    });
+    expect(next.manualSettlement.shortfall).toEqual({ "רוני": 100 });
+    expect(savedOf(next).balances["רוני"]).toBe(100);
+  });
+});
+
+describe("רגרסיית QA — פירוק קלט שיוך (ממצא 3) וסדר מפתחות (ממצא 4)", () => {
+  it("parseShortfallAssignInput: עשרוני לא מוכפל ב־10, שלילי נדחה", () => {
+    expect(parseShortfallAssignInput("62.5")).toEqual({ ok: true, value: 63 });
+    expect(parseShortfallAssignInput("62")).toEqual({ ok: true, value: 62 });
+    expect(parseShortfallAssignInput("-50")).toEqual({ ok: false, value: 0 });
+    expect(parseShortfallAssignInput("")).toEqual({ ok: true, value: 0 });
+    expect(parseShortfallAssignInput("abc")).toEqual({ ok: false, value: 0 });
+  });
+
+  it("שמירת אותה מפה בסדר מפתחות הפוך היא no-op (אין קידום גרסה כוזב)", () => {
+    const first = saveManualPayments(SESSION, [], {
+      shortfall: { "רוני": 60, "מיכל": 40 },
+      now: "2026-12-10T21:00:00.000Z",
+    });
+    const reversed = saveManualPayments(first, [], {
+      shortfall: { "מיכל": 40, "רוני": 60 },
+      now: "2026-12-10T21:05:00.000Z",
+    });
+    expect(reversed).toBe(first);
+  });
+});
+
 describe("ShortfallAssignPicker בעורך — תצוגה", () => {
   /* ערב 5.12.2026 (אותו פיקסצ׳ר כמו manualEditorParity): קופה 83, חוסר 48 */
   const PLAYERS = [
@@ -233,6 +357,12 @@ describe("ShortfallAssignPicker בעורך — תצוגה", () => {
     expect(partial).toContain('data-testid="shortfall-assign-clear"');
     const exact = render({ initialShortfall: { "קובי סעדה": 50 } });
     expect(exact).toContain("מכסה את החוסר במלואו");
+  });
+
+  it("אזהרת העודף אומרת את האמת: העודף מעבר לחוסר לא ייחתך", () => {
+    const html = render({ initialShortfall: { "קובי סעדה": 100 } });
+    expect(html).toContain("העודף מעבר לחוסר לא ייחתך");
+    expect(html).not.toContain("לא ייחתך מעבר לזכאות");
   });
 
   it("בלגאסי (בלי עידן־קופה) ה־UI מוסתר במפורש", () => {

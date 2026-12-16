@@ -37,10 +37,11 @@ const potEraOps = {
   /* אותן יתרות התחלה של ה־resolver בדיוק (unit5) — תקרות העורך
      (maxPayable/applyManualPayment) עומדות מול אותן התחייבויות
      שהשמירה אוכפת, לא מול מודל מקביל. */
-  opening: ({ players, cps, balancesPot, prefer, shortfallMap, dirs }) =>
+  opening: ({ players, cps, balancesPot, prefer, shortfallMap, dirs, shortfallCapAmount }) =>
     editorBalancesWithPot(players, cps, balancesPot, POT_SINK_NAME, {
       preferCreditors: prefer,
       shortfallMap,
+      shortfallCapAmount,
       unit5: true,
       roundingDirs: dirs,
     }),
@@ -201,8 +202,12 @@ export function useSettlementEditorState({
       /* הזנת קופה ליתרות העורך (איחוד §8, 6.12.2026): עם מפת חוסר שמורה —
          ההפקדה בפועל (כמו ענף המפה ב־resolver); בלעדיה — סכום התוכנית
          (הרשום). ככה תקרות העורך זהות לאלה שהשמירה אוכפת בכל מסלול. */
+      /* רק שיוך חי (על זוכה בפועל) מפעיל את הזנת ההפקדה — מפה שכולה
+         ערכים מתים שקולה למפה ריקה (תיקון QA). */
+      const hasLiveAssign =
+        shortfallMap && Object.keys(shortfallMap).some((n) => winnerNames.includes(n));
       const balancesPot =
-        shortfallMap && Object.keys(shortfallMap).length > 0 && potDepositAmount != null
+        hasLiveAssign && potDepositAmount != null
           ? potDepositAmount
           : potAmount;
       return eraOps.opening({
@@ -213,9 +218,18 @@ export function useSettlementEditorState({
         prefer,
         shortfallMap,
         dirs,
+        /* תקרת חיתוך במסגרת הרשום (כמו ב־resolver): rawOpening חושב מול
+           potAmount הרשום, גם כשהיתרות מוזנות בהפקדה; ועוד היסט־החייבים
+           של מפה דו־צדדית. */
+        shortfallCapAmount:
+          (rawOpening.shortfall > 0 ? ceil5(rawOpening.shortfall) : 0) +
+          Object.entries(shortfallAssign || {}).reduce(
+            (s, [n, v]) => s + ((rawOpening.balances[n] ?? 0) < 0 ? Math.round(+v || 0) : 0),
+            0
+          ),
       });
     },
-    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, eraOps, dirs, shortfallAssign]
+    [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, eraOps, dirs, shortfallAssign, winnerNames]
   );
 
   const [stateBalances, setBalances] = useState(opening.balances);

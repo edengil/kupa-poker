@@ -101,7 +101,7 @@ export function ShortfallAssignPicker({
         {coverage.status === "excess" && (
           <div role="alert" style={{ fontSize: 13, fontWeight: 700, color: C.loss }}>
             שויכו {coverage.assigned}₪ — {coverage.excess}₪ מעבר לחוסר ({coverage.targetCover}₪).
-            העודף לא ייחתך מעבר לזכאות של כל שחקן; הקטינו סכום כדי לכסות בדיוק.
+            העודף מעבר לחוסר לא ייחתך — רק סכום החוסר עצמו נחתך מהזוכים; הקטינו סכום כדי לכסות בדיוק.
           </div>
         )}
       </div>
