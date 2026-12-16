@@ -14,8 +14,7 @@ import { envValue } from "@/lib/env";
    של Whapi — בלי סריקת QR מחדש).
 
    הפעלה:  GET /api/whapi-setup?secret=<ADMIN_SECRET>
-   (עד להשלמת רוטציית הסודות של גל 4ב מתקבל גם סוד ה־webhook — ראו
-   authorizedAdmin ב־lib/cronAuth.js.)
+   (רק ADMIN_SECRET מתקבל — ראו authorizedAdmin ב־lib/cronAuth.js.)
    ============================================================================ */
 
 export const dynamic = "force-dynamic";

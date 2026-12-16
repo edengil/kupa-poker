@@ -12,10 +12,10 @@ function req({ secret, auth, vercelCron } = {}) {
 }
 
 describe("authorizedCron", () => {
-  it("accepts webhook secret query", () => {
+  it("rejects the webhook secret query — the cron←webhook fallback was removed (16.12.2026)", () => {
     process.env.WHATSAPP_WEBHOOK_SECRET = "s3cret";
     delete process.env.CRON_SECRET;
-    expect(authorizedCron(req({ secret: "s3cret" }))).toBe(true);
+    expect(authorizedCron(req({ secret: "s3cret" }))).toBe(false);
     expect(authorizedCron(req({ secret: "nope" }))).toBe(false);
   });
 
@@ -26,15 +26,15 @@ describe("authorizedCron", () => {
     expect(authorizedCron(req({ auth: "Bearer wrong" }))).toBe(false);
   });
 
-  it("accepts Vercel cron header so daily jobs are not 403", () => {
+  it("rejects the Vercel cron header alone — the header fallback was removed (16.12.2026)", () => {
     delete process.env.WHATSAPP_WEBHOOK_SECRET;
     delete process.env.CRON_SECRET;
-    expect(authorizedCron(req({ vercelCron: true }))).toBe(true);
+    expect(authorizedCron(req({ vercelCron: true }))).toBe(false);
     expect(authorizedCron(req({}))).toBe(false);
   });
 });
 
-/* גל 4ב (ממצא 23): הפרדת סודות לפי תפקיד + הנפילות המבוקרות. */
+/* גל 4ב (ממצא 23): הפרדת סודות לפי תפקיד. הנפילות המבוקרות הוסרו ב־16.12.2026. */
 describe("authorizedCron — role separation (wave 4b)", () => {
   it("rejects a spoofed x-vercel-cron header once CRON_SECRET is configured", () => {
     delete process.env.WHATSAPP_WEBHOOK_SECRET;
@@ -43,10 +43,10 @@ describe("authorizedCron — role separation (wave 4b)", () => {
     expect(authorizedCron(req({ auth: "Bearer cron-secret", vercelCron: true }))).toBe(true);
   });
 
-  it("keeps the header bootstrap only while CRON_SECRET is unset", () => {
+  it("rejects the header bootstrap even while CRON_SECRET is unset (fail-closed)", () => {
     process.env.WHATSAPP_WEBHOOK_SECRET = "webhook-secret";
     delete process.env.CRON_SECRET;
-    expect(authorizedCron(req({ vercelCron: true }))).toBe(true);
+    expect(authorizedCron(req({ vercelCron: true }))).toBe(false);
   });
 
   it("rejects wrong credentials in every mode", () => {
@@ -75,10 +75,10 @@ describe("authorizedAdmin — admin gate (wave 4b)", () => {
     expect(authorizedAdmin(adminReq(null))).toBe(false);
   });
 
-  it("falls back to the webhook secret while ADMIN_SECRET is not configured", () => {
+  it("rejects the webhook secret while ADMIN_SECRET is not configured — the admin←webhook fallback was removed (16.12.2026)", () => {
     delete process.env.ADMIN_SECRET;
     process.env.WHATSAPP_WEBHOOK_SECRET = "webhook-secret";
-    expect(authorizedAdmin(adminReq("webhook-secret"))).toBe(true);
+    expect(authorizedAdmin(adminReq("webhook-secret"))).toBe(false);
     expect(authorizedAdmin(adminReq("nope"))).toBe(false);
   });
 

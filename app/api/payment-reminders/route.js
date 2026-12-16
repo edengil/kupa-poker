@@ -6,7 +6,7 @@ import { reportError } from "@/lib/monitor";
 /* ============================================================================
    תזכורת ביום שאחרי המשחק ב־10:00 שעון ישראל.
 
-   בדיקה: /api/payment-reminders?secret=<סוד>&force=1
+   בדיקה: /api/payment-reminders?force=1 עם כותרת Authorization: Bearer <CRON_SECRET>
    ============================================================================ */
 
 export const dynamic = "force-dynamic";

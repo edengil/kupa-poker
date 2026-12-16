@@ -27,8 +27,8 @@ import { pingCronDailyCheckin } from "@/lib/honeybadgerCheckin";
    2) תזכורת חלוקה כל בוקר כל עוד בערב האחרון נשארו העברות פתוחות
    3) פוש להתראות הפתוחות, ומייל גיבוי אחרי שלוש התעלמויות
 
-   ידני: /api/cron-daily?secret=<סוד>
-         /api/cron-daily?secret=<סוד>&forcePay=1
+   ידני: /api/cron-daily עם כותרת Authorization: Bearer <CRON_SECRET>
+         /api/cron-daily?forcePay=1 עם אותה כותרת
 
    הריצה היומית הזו היא גם מנגנון ההשארה־חיה של הפרויקט: runNoticeEmails
    ו־runNoticePushes קוראים את טבלת הקבוצות בכל ריצה, כך שהמסד רואה פעילות

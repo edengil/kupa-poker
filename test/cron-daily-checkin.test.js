@@ -64,7 +64,10 @@ vi.mock("@/lib/groupCas", () => ({
 }));
 
 const { GET } = await import("../app/api/cron-daily/route.js");
-const url = (qs = "?secret=s") => new Request(`https://x.example/api/cron-daily${qs}`);
+const url = (qs = "", auth = true) =>
+  new Request(`https://x.example/api/cron-daily${qs}`, {
+    headers: auth ? { authorization: "Bearer cron-test" } : {},
+  });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -72,16 +75,16 @@ beforeEach(() => {
   h.hour = 8;
   h.failMode = null;
   h.backupsPartial = false;
-  process.env.WHATSAPP_WEBHOOK_SECRET = "s";
-  delete process.env.CRON_SECRET;
+  delete process.env.WHATSAPP_WEBHOOK_SECRET;
+  process.env.CRON_SECRET = "cron-test";
 });
 afterEach(() => {
-  delete process.env.WHATSAPP_WEBHOOK_SECRET;
+  delete process.env.CRON_SECRET;
 });
 
 describe("cron-daily check-in gating", () => {
   it("403 -> no ping", async () => {
-    const res = await GET(url(""));
+    const res = await GET(url("", false));
     expect(res.status).toBe(403);
     expect(h.pingCron).not.toHaveBeenCalled();
   });

@@ -6,7 +6,7 @@ import { runPeriodReports } from "@/lib/runPeriodReports";
    הדוחות התקופתיים לקבוצה.
 
    נקרא גם מ־/api/cron-daily (Hobby: פעם ביום) וגם ידנית:
-   /api/reports?secret=<סוד>&force=m   (או q / h / y)
+   /api/reports?force=m   (או q / h / y) עם כותרת Authorization: Bearer <CRON_SECRET>
    ============================================================================ */
 
 export const dynamic = "force-dynamic";

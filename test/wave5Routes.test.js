@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "pub-key";
 process.env.WHATSAPP_WEBHOOK_SECRET = "s3cret";
-delete process.env.CRON_SECRET;
+process.env.CRON_SECRET = "cron-test";
 
 const h = vi.hoisted(() => ({
   row: null,
@@ -143,7 +143,7 @@ beforeEach(() => {
   process.env.WHAPI_TOKEN = "tok";
   process.env.WHAPI_GROUP_ID = "120363@g.us";
   process.env.WHATSAPP_WEBHOOK_SECRET = "s3cret";
-  delete process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "cron-test";
 });
 
 describe("POST /api/settlement-closed", () => {
@@ -288,7 +288,7 @@ describe("GET /api/payment-reminders", () => {
 
   it("עם סוד — מאציל למריץ ומחזיר את הפלט שלו", async () => {
     h.runPaymentReminders.mockResolvedValue({ ok: true, today: "2026-10-31", results: [{ id: "night-1", sent: true }] });
-    const res = await paymentRemindersGET(new Request(`${base}?secret=s3cret&force=1`));
+    const res = await paymentRemindersGET(new Request(`${base}?force=1`, { headers: { authorization: "Bearer cron-test" } }));
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.results).toHaveLength(1);
@@ -297,7 +297,7 @@ describe("GET /api/payment-reminders", () => {
 
   it("שגיאת מריץ — 500 ודיווח", async () => {
     h.runPaymentReminders.mockResolvedValue({ ok: false, error: "no group" });
-    const res = await paymentRemindersGET(new Request(`${base}?secret=s3cret`));
+    const res = await paymentRemindersGET(new Request(base, { headers: { authorization: "Bearer cron-test" } }));
     expect(res.status).toBe(500);
     expect(h.reportError).toHaveBeenCalled();
   });
@@ -321,7 +321,7 @@ describe("GET /api/wa-scan", () => {
       "fetch",
       vi.fn(async () => ({ ok: true, text: async () => JSON.stringify({ messages }) }))
     );
-    const res = await waScanGET(new Request(`${base}?secret=s3cret&count=50`));
+    const res = await waScanGET(new Request(`${base}?count=50`, { headers: { authorization: "Bearer cron-test" } }));
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(body.scanned).toBe(3);
@@ -335,7 +335,7 @@ describe("GET /api/wa-scan", () => {
       "fetch",
       vi.fn(async () => ({ ok: false, status: 401, text: async () => "unauthorized" }))
     );
-    const res = await waScanGET(new Request(`${base}?secret=s3cret`));
+    const res = await waScanGET(new Request(base, { headers: { authorization: "Bearer cron-test" } }));
     expect(res.status).toBe(502);
     vi.unstubAllGlobals();
   });
