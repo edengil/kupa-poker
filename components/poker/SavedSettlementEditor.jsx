@@ -76,6 +76,7 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
       initialPreferCreditors={saved.preferCreditors}
       initialRoundingDirs={saved.roundingDirs}
       initialShortfall={saved.shortfall}
+      initialBonuses={saved.bonuses}
       potAmount={potAmount}
       potLegAmount={potLegAmount}
       potDepositAmount={potDepositAmount}
@@ -101,7 +102,10 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
         /* שיוך החוסר הידני נוסע באותו meta כמו ההעדפה והכיוונים —
            בלעדיו נשמרת המפה הקיימת של הערב. */
         const shortfall = meta?.shortfall ?? saved.shortfall;
-        const blocked = markedTransfersBlockingSave(session, payments, { preferCreditors, roundingDirs, shortfall });
+        /* תוספות־עדן נוסעות באותו meta בדיוק — בלעדיהן נשמרת המפה
+           הקיימת. */
+        const bonuses = meta?.bonuses ?? saved.bonuses;
+        const blocked = markedTransfersBlockingSave(session, payments, { preferCreditors, roundingDirs, shortfall, bonuses });
         if (blocked.length) {
           throw new Error(markedSaveBlockMessage(blocked));
         }
@@ -109,7 +113,7 @@ export function SavedSettlementEditor({ db, sessionId, commit, onClose }) {
           ...db,
           sessions: db.sessions.map((s) =>
             s.id === session.id
-              ? saveManualPayments(s, payments, { preferCreditors, roundingDirs, shortfall })
+              ? saveManualPayments(s, payments, { preferCreditors, roundingDirs, shortfall, bonuses })
               : s
           ),
         });

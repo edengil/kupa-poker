@@ -13,10 +13,13 @@ import {
 } from "@/lib/manualSettlement";
 import { POT_SINK_NAME } from "@/lib/nightShare";
 import { parseShortfallAssignInput } from "@/lib/shortfallAssign";
+import { parseBonusInput } from "@/lib/bonusAssign";
+import { ceil5 } from "@/lib/settlement";
 import { withBotMark } from "@/lib/botMark";
 import { useSettlementEditorState } from "./useSettlementEditorState";
 import { ShortfallPreferPicker } from "./ShortfallPreferPicker";
 import { ShortfallAssignPicker } from "./ShortfallAssignPicker";
+import { BonusAssignPicker } from "./BonusAssignPicker";
 import { RoundingDirsPicker } from "./RoundingDirsPicker";
 import { ManualPaymentForm } from "./ManualPaymentForm";
 import { ManualPaymentsList } from "./ManualPaymentsList";
@@ -50,6 +53,7 @@ export function LiveSettlementBuilder({
   potLegAmount = null,
   potDepositAmount = null,
   initialShortfall = null,
+  initialBonuses = null,
   edenName = "",
   unit5Era = false,
   /* אישורי כלל 3 של הערב השמור — כפתור ה«פירוט מלא» הישן פעיל רק
@@ -69,6 +73,9 @@ export function LiveSettlementBuilder({
     shortfallAssign,
     setShortfallAssign,
     coverage,
+    bonuses,
+    setBonuses,
+    bonusCheck,
     opening,
     setBalances,
     manualPayments,
@@ -115,6 +122,7 @@ export function LiveSettlementBuilder({
     potLegAmount,
     potDepositAmount,
     initialShortfall,
+    initialBonuses,
     edenName,
     unit5Era,
   });
@@ -201,6 +209,67 @@ export function LiveSettlementBuilder({
     setAssignNonce((n) => n + 1);
   };
 
+  /* תוספות־עדן: קביעת סכום לשחקן על חשבון עדן (commit ב־blur/Enter).
+     0/ריק מוחק את התוספת של אותו שחקן. כמו שיוך החוסר — שינוי בסיס
+     שמאפס ידניות, עם אישור. חסימת הזמינות היא כאן, בממשק: הסך הנצרך
+     (אחרי ceil5 לכל תוספת, כמו שה־resolver יחיל) לא יעבור את הזמין
+     לעדן — מעבר לכך השינוי נדחה בהודעה, בלי לגעת במצב. ה־resolver
+     ונתיב הכתיבה אוכפים את אותה חסימה כגיבוי. */
+  const [bonusNonce, setBonusNonce] = useState(0);
+  const confirmBonusReset = () =>
+    manualPayments.length === 0 ||
+    typeof window === "undefined" ||
+    window.confirm(
+      "יש העברות ידניות רשומות. שינוי התוספות משנה את בסיס החישוב ויאפס אותן. להמשיך?"
+    );
+  const setPlayerBonus = (name, rawValue) => {
+    const { ok, value: parsed } = parseBonusInput(rawValue);
+    if (!ok) {
+      setErr("סכום התוספת חייב להיות מספר שלם וחיובי.");
+      setBonusNonce((n) => n + 1);
+      return;
+    }
+    const next = { ...bonuses };
+    if (parsed > 0) next[name] = parsed;
+    else delete next[name];
+    const changed =
+      Object.keys(next).length !== Object.keys(bonuses).length ||
+      Object.entries(next).some(([n, v]) => bonuses[n] !== v);
+    if (!changed) {
+      setBonusNonce((n) => n + 1);
+      return;
+    }
+    const nextTotal = Object.values(next).reduce((s, v) => s + ceil5(v), 0);
+    if (nextTotal > (bonusCheck?.available ?? 0)) {
+      setErr(
+        `סך התוספות (${nextTotal}₪) גדול ממה שזמין לך בחלוקה (${bonusCheck?.available ?? 0}₪). הקטן סכום או נקה תוספת.`
+      );
+      setBonusNonce((n) => n + 1);
+      return;
+    }
+    if (!confirmBonusReset()) {
+      setBonusNonce((n) => n + 1);
+      return;
+    }
+    setErr("");
+    setBonuses(next);
+  };
+  const clearBonuses = () => {
+    if (Object.keys(bonuses).length === 0) return;
+    if (!confirmBonusReset()) return;
+    setErr("");
+    setBonuses({});
+    setBonusNonce((n) => n + 1);
+  };
+  /* יעדי תוספת: כל שחקני הערב חוץ מעדן עצמו וחוץ מכיור הקופה. */
+  const bonusTargetNames = useMemo(
+    () =>
+      Object.keys(rawOpening.balances)
+        .filter((name) => name !== POT_SINK_NAME && name !== bonusCheck?.edenKey)
+        .sort((a, b) => a.localeCompare(b, "he")),
+    [rawOpening.balances, bonusCheck?.edenKey]
+  );
+
   /* שחקנים עם יתרה לא־אפסית — שורת כיוון העיגול חלה עליהם (הקופה לא שחקן). */
   const dirPlayerNames = useMemo(
     () =>
@@ -252,7 +321,7 @@ export function LiveSettlementBuilder({
         ...manualPayments,
         { from: fromName, to: toName, amount: amt, id: crypto.randomUUID() },
       ];
-      onChange?.(payments, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign });
+      onChange?.(payments, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign, bonuses });
       setBalances(next);
       setManualPayments(payments);
       const stillOwes = Math.max(0, -(next[fromName] || 0));
@@ -277,7 +346,7 @@ export function LiveSettlementBuilder({
     let next = { ...opening.balances };
     for (const p of kept) next = applyManualPayment(next, p);
     try {
-      onChange?.(kept, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign });
+      onChange?.(kept, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign, bonuses });
     } catch (e) {
       /* שער שמירה חסם (למשל נעילת העברה מסומנת) — לא מעדכנים מצב מקומי */
       setErr(e.message || "לא ניתן לשמור את החלוקה");
@@ -314,7 +383,7 @@ export function LiveSettlementBuilder({
       return;
     }
     try {
-      onChange?.(candidate, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign });
+      onChange?.(candidate, { preferCreditors: prefer, roundingDirs: dirs, shortfall: shortfallAssign, bonuses });
     } catch (e) {
       /* שער שמירה חסם (למשל נעילת העברה מסומנת) — לא מעדכנים מצב מקומי */
       setErr(e.message || "לא ניתן לשמור את החלוקה");
@@ -449,6 +518,20 @@ export function LiveSettlementBuilder({
           />
         )}
 
+        {/* תוספות־עדן — עידן־קופה בלבד, ורק כשעדן עצמו בערב (הוא
+            המממן). בלגאסי ה־UI מוסתר במפורש והשדה לא נצרך. */}
+        {potEra && bonusCheck?.edenKey && (
+          <BonusAssignPicker
+            playerNames={bonusTargetNames}
+            balanceOf={(name) => rawOpening.balances[name] || 0}
+            bonuses={bonuses}
+            bonusCheck={bonusCheck}
+            bonusNonce={bonusNonce}
+            onSetPlayerBonus={setPlayerBonus}
+            onClearBonuses={clearBonuses}
+          />
+        )}
+
         {potEra && dirPlayerNames.length > 0 && (
           <RoundingDirsPicker
             dirPlayerNames={dirPlayerNames}
@@ -473,9 +556,9 @@ export function LiveSettlementBuilder({
 
         {/* שגיאת רישום/עריכה מוצגת צמוד לטופס ולרשימה — לא רק בתחתית
             המודל, שם היא נבלעה מחוץ למסך והכפתור נראה מת (באג 6.12). */}
-        {(err || derived?.manualError) && (
+        {(err || derived?.manualError || derived?.bonusError) && (
           <p role="alert" style={{ color: C.loss, fontSize: 13, margin: "0 0 14px" }}>
-            {err || derived.manualError.message}
+            {err || derived.manualError?.message || derived.bonusError?.message}
           </p>
         )}
 

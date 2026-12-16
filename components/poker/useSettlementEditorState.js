@@ -13,7 +13,7 @@ import {
   buildManualSettlementText,
 } from "@/lib/manualSettlement";
 import { POT_SINK_NAME, RESIDUAL_SINK_NAME } from "@/lib/nightShare";
-import { savedSettlement, settlementBasis } from "@/lib/savedSettlement";
+import { savedSettlement, settlementBasis, roundShortfallMapUp5 } from "@/lib/savedSettlement";
 import { ceil5 } from "@/lib/settlement";
 import {
   buildSettlementInviteText,
@@ -25,6 +25,13 @@ import {
   shortfallAssignKey,
   shortfallCoverage,
 } from "@/lib/shortfallAssign";
+import {
+  normalizeBonuses,
+  bonusesKey,
+  roundBonusesUp5,
+  bonusStatus,
+  applyBonuses,
+} from "@/lib/bonusAssign";
 
 /* מתאם העידנים (גל C1, מנה 2): כל הסתעפויות המודל הכפול מרוכזות כאן —
    שני מימושים, pot ו־legacy, מאחורי נקודות קריאה אחידות. כל מימוש מחזיר
@@ -52,6 +59,7 @@ const potEraOps = {
     prefer,
     dirs,
     shortfallMap,
+    bonusesMap,
     potAmount,
     potLegAmount,
     potDepositAmount,
@@ -66,6 +74,7 @@ const potEraOps = {
         preferCreditors: prefer,
         roundingDirs: dirs,
         shortfall: shortfallMap,
+        bonuses: bonusesMap,
       },
       {
         potAmount,
@@ -143,6 +152,7 @@ export function useSettlementEditorState({
   potLegAmount = null,
   potDepositAmount = null,
   initialShortfall = null,
+  initialBonuses = null,
   edenName = "",
   unit5Era = false,
 }) {
@@ -186,9 +196,19 @@ export function useSettlementEditorState({
      ברירת המחדל היא המפה השמורה (initialShortfall) — ריקה = החלוקה
      האוטומטית הקיימת. שינוי במפה הוא שינוי בסיס (כמו prefer/dirs):
      מאפס העברות ידניות ושומר דרך onChange עם opts.shortfall. */
-  const [shortfallAssign, setShortfallAssign] = useState(() =>
-    normalizeShortfallAssign(initialShortfall)
+  /* הזריעה היא בצורה הנצרכת (מעוגלת־למעלה §8.5, כמו שה־resolver צורך
+     מפה שמורה) — כך שיתרות העורך וה«זמין» של התוספות מחושבים מול אותה
+     מפה בדיוק שהשמירה אוכפת, גם כשהאחסון נשא ערך לא־כפול־5 ישן. */
+  const [shortfallAssign, setShortfallAssign] = useState(
+    () => roundShortfallMapUp5(normalizeShortfallAssign(initialShortfall)).map
   );
+  /* תוספות־עדן ידניות (בקשת עדן): מפת שם → סכום שעדן מוסיף לשחקן
+     מכיסו. ברירת המחדל היא המפה השמורה (initialBonuses) — ריקה = אין
+     תוספות, התנהגות זהה לקודם. כמו שיוך החוסר, שינוי במפה הוא שינוי
+     בסיס: מאפס העברות ידניות ושומר דרך onChange עם opts.bonuses.
+     נצרך בעידן־הקופה בלבד (ה־resolver בלגאסי מתעלם מהשדה). */
+  const [bonuses, setBonuses] = useState(() => normalizeBonuses(initialBonuses));
+  const bonusesKeyStr = bonusesKey(bonuses);
   // יתרות העבודה של העורך הן הזכאויות נטו (אחרי חלוקת החוסר): במסלול הקופה —
   // אחרי מפת החוסר השמורה אם יש, אחרת אחרי החלוקה האוטומטית לפי ההעדפה.
   // ככה תקרת ההעברה (maxPayable/ולידציית applyManualPayment) היא תמיד
@@ -196,7 +216,7 @@ export function useSettlementEditorState({
   // מפת החוסר היא state מקומי — המפתח ל־useMemo הוא החתימה הקנונית
   // שלה (פרימיטיב יציב), לא זהות האובייקט שמשתנה בין רינדורים.
   const shortfallKey = shortfallAssignKey(shortfallAssign);
-  const opening = useMemo(
+  const openingBase = useMemo(
     () => {
       const shortfallMap = shortfallKey ? shortfallAssign : undefined;
       /* הזנת קופה ליתרות העורך (איחוד §8, 6.12.2026): עם מפת חוסר שמורה —
@@ -232,6 +252,22 @@ export function useSettlementEditorState({
     [players, cps, prefer, potAmount, potDepositAmount, shortfallKey, eraOps, dirs, shortfallAssign, winnerNames]
   );
 
+  /* תוספות־עדן מול יתרות הפתיחה של העורך: המפה הנצרכת היא המעוגלת
+     למעלה (§8.5) — בדיוק מה שה־resolver יחיל — והזמין הוא יתרתו
+     החיובית של עדן ביתרות שלפני התוספות, אותו בסיס כמו ב־resolver.
+     יתרות העבודה הן אחרי התוספות (כשהמפה תקינה), כדי שתקרות ההעברה
+     והזריעה יעמדו מול אותן יתרות שהשמירה אוכפת. מפה לא־תקינה לא
+     מוחלת גם כאן — ה־resolver ידווח עליה ב־derived.bonusError. */
+  const consumedBonuses = potEra ? roundBonusesUp5(bonuses).map : bonuses;
+  const bonusCheck = bonusStatus(openingBase.balances, consumedBonuses, edenName, POT_SINK_NAME);
+  const opening =
+    potEra && bonusCheck.ok && bonusCheck.total > 0
+      ? {
+          ...openingBase,
+          balances: applyBonuses(openingBase.balances, bonusCheck.map, edenName, POT_SINK_NAME),
+        }
+      : openingBase;
+
   const [stateBalances, setBalances] = useState(opening.balances);
   const [manualPayments, setManualPayments] = useState(initialPayments);
   const [fromName, setFromName] = useState("");
@@ -250,10 +286,10 @@ export function useSettlementEditorState({
     .sort(([a], [b]) => a.localeCompare(b, "he"))
     .map(([n, d]) => `${n}=${d}`)
     .join("\0");
-  /* בסיס החישוב = העדפת זוכים + כיווני עיגול + שיוך חוסר ידני. שינוי
-     בכל אחד מהם מאפס את ההעברות הידניות ושומר רשומה מעודכנת — אותו
-     מנגנון בדיוק. */
-  const basisKey = `${preferKey}\n${dirsKey}\n${shortfallKey}`;
+  /* בסיס החישוב = העדפת זוכים + כיווני עיגול + שיוך חוסר ידני + תוספות־
+     עדן. שינוי בכל אחד מהם מאפס את ההעברות הידניות ושומר רשומה
+     מעודכנת — אותו מנגנון בדיוק. */
+  const basisKey = `${preferKey}\n${dirsKey}\n${shortfallKey}\n${bonusesKeyStr}`;
   const lastBasisKey = React.useRef(basisKey);
 
   useEffect(() => {
@@ -281,6 +317,7 @@ export function useSettlementEditorState({
           preferCreditors: prefer,
           roundingDirs: dirs,
           shortfall: shortfallAssign,
+          bonuses,
         });
       } catch (e) {
         saveErr = e.message || "לא ניתן לשמור את החלוקה";
@@ -307,12 +344,13 @@ export function useSettlementEditorState({
         prefer,
         dirs,
         shortfallMap: shortfallAssign,
+        bonusesMap: bonuses,
         potAmount,
         potLegAmount,
         potDepositAmount,
         edenName,
       }),
-    [eraOps, players, cps, manualPayments, prefer, dirs, potAmount, potLegAmount, potDepositAmount, edenName, shortfallAssign]
+    [eraOps, players, cps, manualPayments, prefer, dirs, potAmount, potLegAmount, potDepositAmount, edenName, shortfallAssign, bonuses]
   );
   const balances = eraOps.pickBalances(derived, stateBalances);
 
@@ -372,6 +410,9 @@ export function useSettlementEditorState({
     shortfallAssign,
     setShortfallAssign,
     coverage,
+    bonuses,
+    setBonuses,
+    bonusCheck,
     opening,
     setBalances,
     manualPayments,
