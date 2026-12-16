@@ -140,6 +140,25 @@ describe("POST /api/diag — legitimate writes (wave 2.3)", () => {
     expect(res.status).toBe(403);
     expect(h.inserts).toHaveLength(0);
   });
+
+  it("rejects the webhook secret on every admin channel — the diag admin←webhook fallback was removed (16.12.2026)", async () => {
+    process.env.WHATSAPP_WEBHOOK_SECRET = "webhook-test-secret";
+    const body = JSON.stringify({ kind: "error", message: "m", componentStack: "CS" });
+    const viaQuery = await POST(
+      makeReq({ url: "https://kupa-poker.vercel.app/api/diag?secret=webhook-test-secret", body })
+    );
+    expect(viaQuery.status).toBe(403);
+    const viaBearer = await POST(
+      makeReq({ headers: { authorization: "Bearer webhook-test-secret" }, body })
+    );
+    expect(viaBearer.status).toBe(403);
+    const viaHeader = await POST(
+      makeReq({ headers: { "x-admin-secret": "webhook-test-secret" }, body })
+    );
+    expect(viaHeader.status).toBe(403);
+    expect(h.inserts).toHaveLength(0);
+    delete process.env.WHATSAPP_WEBHOOK_SECRET;
+  });
 });
 
 describe("POST /api/diag — size and rate limits (wave 2.3)", () => {

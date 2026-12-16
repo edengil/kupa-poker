@@ -15,8 +15,7 @@ import { recordWaRequest } from "@/lib/wa/requestMeter.js";
    דלוק ומתי נשלח כל דוח לאחרונה.
 
    שימוש:  GET /api/health?secret=<ADMIN_SECRET>
-   (עד להשלמת רוטציית הסודות של גל 4ב מתקבל גם סוד ה־webhook — ראו
-   authorizedAdmin ב־lib/cronAuth.js.)
+   (רק ADMIN_SECRET מתקבל — ראו authorizedAdmin ב־lib/cronAuth.js.)
 
    מוגן בסוד ולא דולף ערכים רגישים: הטוקן לא מוחזר, והסוד בכתובת ה-webhook
    מוסתר. מה שכן מוחזר הוא רק "קיים / לא קיים" ומצב תפעולי.

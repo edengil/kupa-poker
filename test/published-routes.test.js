@@ -185,8 +185,8 @@ describe("published daily cron", () => {
     h.runNoticeEmails.mockClear();
     h.runNoticePushes.mockClear();
     h.hour = 8;
-    process.env.WHATSAPP_WEBHOOK_SECRET = "s3cret";
-    delete process.env.CRON_SECRET;
+    delete process.env.WHATSAPP_WEBHOOK_SECRET;
+    process.env.CRON_SECRET = "cron-test";
   });
 
   it("rejects an open call and does not run the jobs", async () => {
@@ -201,7 +201,9 @@ describe("published daily cron", () => {
   it("skips before 08:00 Israel and does not send reports or reminders", async () => {
     h.hour = 5;
     const res = await cronGET(
-      new Request("https://kupa-poker.vercel.app/api/cron-daily?secret=s3cret")
+      new Request("https://kupa-poker.vercel.app/api/cron-daily", {
+        headers: { authorization: "Bearer cron-test" },
+      })
     );
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -214,7 +216,9 @@ describe("published daily cron", () => {
 
   it("runs reports and payment reminders on the morning cron", async () => {
     const res = await cronGET(
-      new Request("https://kupa-poker.vercel.app/api/cron-daily?secret=s3cret")
+      new Request("https://kupa-poker.vercel.app/api/cron-daily", {
+        headers: { authorization: "Bearer cron-test" },
+      })
     );
     expect(res.status).toBe(200);
     const body = await res.json();

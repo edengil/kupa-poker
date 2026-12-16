@@ -67,15 +67,18 @@ const { GET } = await import("../app/api/cron-daily/route.js");
 
 /* יום מעבר שעון אביב 2026: 05:00 UTC = 08:00 ישראל, מפתח 2026-03-27 */
 const FIRE = "2026-03-27T05:00:00.000Z";
-const url = (qs = "?secret=s3cret") => new Request(`https://kupa-poker.vercel.app/api/cron-daily${qs}`);
+const url = (qs = "", auth = true) =>
+  new Request(`https://kupa-poker.vercel.app/api/cron-daily${qs}`, {
+    headers: auth ? { authorization: "Bearer cron-test" } : {},
+  });
 
 beforeEach(() => {
   vi.clearAllMocks();
   h.row = { id: "group-1", slug: "kupa", config: {} };
   h.hour = 8;
   h.failNext = {};
-  process.env.WHATSAPP_WEBHOOK_SECRET = "s3cret";
-  delete process.env.CRON_SECRET;
+  delete process.env.WHATSAPP_WEBHOOK_SECRET;
+  process.env.CRON_SECRET = "cron-test";
   vi.useFakeTimers();
   vi.setSystemTime(Date.parse(FIRE));
 });
@@ -86,7 +89,7 @@ afterEach(() => {
 
 describe("cron-daily — הרשאה ושער שעה (ללא שינוי)", () => {
   it("בלי הרשאה: 403 ואף רץ לא רץ", async () => {
-    const res = await GET(url(""));
+    const res = await GET(url("", false));
     expect(res.status).toBe(403);
     expect(h.runPeriodReports).not.toHaveBeenCalled();
   });
@@ -138,7 +141,7 @@ describe("cron-daily — תביעת יום (אידמפוטנטיות)", () => {
   it("force ידני עוקף תביעה קיימת (התנהגות ידנית קיימת נשמרת)", async () => {
     await GET(url());
     vi.clearAllMocks();
-    const body = await (await GET(url("?secret=s3cret&forcePay=1"))).json();
+    const body = await (await GET(url("?forcePay=1"))).json();
     expect(body.ok).toBe(true);
     expect(h.runPaymentReminders).toHaveBeenCalledTimes(1);
   });

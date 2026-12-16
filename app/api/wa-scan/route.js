@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { authorizedCron } from "@/lib/cronAuth";
 
 /* סריקת הודעות אחרונות בקבוצה — איתור סיכום/חלוקה לשחזור ערב.
-   GET /api/wa-scan?secret=...   או כותרת x-vercel-cron: 1
+   GET /api/wa-scan — רק עם כותרת Authorization: Bearer <CRON_SECRET>
 */
 
 export const dynamic = "force-dynamic";
