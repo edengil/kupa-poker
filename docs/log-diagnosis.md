@@ -11,7 +11,8 @@ Logs; (ג) צעדי הדשבורד המדויקים שנשארים לביצוע 
 |---|---|---|
 | Honeybadger — שגיאות | כל `reportError(err, where)` בצד שרת: הודעה + `where` כ־tag | `lib/monitor.js` → `lib/honeybadger.js` (מושער ב־`HONEYBADGER_API_KEY`) |
 | Honeybadger — check-ins | פינג סיום־הצלחה בלבד. `cron-daily`: רק כשהריצה המלאה הצליחה (אף רץ לא נכשל). `wa-reminders`: בכל יציאה עם `ok:true`, כולל «אין קבוצה»/«הבוט כבוי» | `lib/honeybadgerCheckin.js`; מזהים: `HONEYBADGER_CHECKIN_CRON_DAILY`, `HONEYBADGER_CHECKIN_WA_REMINDERS` |
-| Sentry | שגיאות בקשה של Next ‏(`onRequestError`) + שגיאות שורש בלקוח (`global-error`). **לא** כל `reportError` מגיע ל־Sentry — שגיאה שנתפסה ב־catch ודווחה ב־`reportError` מופיעה ב־Honeybadger ובמייל, ולא בהכרח ב־Sentry | `instrumentation.js`, `lib/sentryOptions.js` (מושער ב־`NEXT_PUBLIC_SENTRY_DSN`) |
+| Sentry | שגיאות בקשה של Next ‏(`onRequestError`) + שגיאות שורש בלקוח (`global-error`) + כל `reportError` בצד שרת (פריט #40 — אותו fan-out כמו Honeybadger, דרך `lib/sentryReport.js`) + לכידת דפדפן של ה־SDK. מקבל גם את ה־Log Drain של Supabase (צעד דשבורד פתוח) | `instrumentation.js`, `lib/sentryOptions.js` (מושער ב־`NEXT_PUBLIC_SENTRY_DSN`) |
+| מנקה פרטיות | **מנקה אחד משותף לשני השירותים** (פריט 6): כל דיווח יוצא עובר את אותה מדיניות ניקוי לפני שהוא עוזב את המערכת | `lib/privacyScrub.js`; מתאמים: `lib/sentryScrub.js`, `lib/honeybadgerSanitize.js` |
 | מייל התראה | כל `reportError` שולח גם מייל (עם cooldown) ל־edengil94@gmail.com | `lib/monitor.js` → `lib/alertMail.js` |
 | לוגי Vercel | כל `console.error`: שורת `🚨 kupa-poker · <where>: …` של `reportError`, ושורות `DIAG::…` של נתיב האבחון | Vercel Dashboard → הפרויקט → Logs |
 | `GET /api/health?secret=<ADMIN_SECRET>` | תמונת מצב אחת: משתני סביבה קיימים/חסרים, Whapi חי (`ok`, סטטוס, מספר מחובר), webhook רשום ב־Whapi, `botOn`, `botHealth` (כשל שליחה אחרון), מכסות Whapi. חלקי Whapi ממטמון 5 דקות — `&live=1` מכריח טרי | `app/api/health/route.js` |
@@ -53,8 +54,7 @@ Logs; (ג) צעדי הדשבורד המדויקים שנשארים לביצוע 
 ב־Honeybadger מחפשים שגיאות בחלון הזמן, מסוננות לפי ה־tag שהוא ה־`where`
 של `reportError` (למשל `wa-reminders`, ‏`cron-daily/<runner>`,
 ‏`whatsapp/reply`). אחר כך בודקים ב־Sentry את אותו חלון — בעיקר שגיאות
-בקשה שלא עברו דרך `reportError`. זוכרים את ההבדל מהטבלה למעלה:
-היעדר ב־Sentry לא אומר שאין שגיאה; היעדר בשניהם אומר שהקוד לא זרק —
+בקשה שלא עברו דרך `reportError`. היעדר בשניהם אומר שהקוד לא זרק —
 הכשל שקט (שליחה שנכשלה בלי חריגה, שער שבלע, מכסה) — ממשיכים לשלב 3.
 
 **שלב 3 — אירועי הבוט במסד (`diag_events`).**
