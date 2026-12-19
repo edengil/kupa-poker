@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { pingViewersBody, isRealtimeReplayEnabledServer } from "./realtimeReplay";
 
 /* ============================================================================
    לקוח צד-שרת עם מפתח סודי.
@@ -32,9 +33,11 @@ export async function pingViewers(slug: string) {
         Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        messages: [{ topic: `group:${slug}`, event: "update", payload: { at: Date.now() } }],
-      }),
+      /* ניסוי Realtime Replay: כשהדגל כבוי הגוף זהה בייטית להיום;
+         כשהוא דלוק (REALTIME_REPLAY=1) ההודעה פרטית ונשמרת לשחזור. */
+      body: JSON.stringify(
+        pingViewersBody({ slug, enabled: isRealtimeReplayEnabledServer() })
+      ),
     });
   } catch (e) {
     console.warn("broadcast failed, viewers will poll:", e.message);
