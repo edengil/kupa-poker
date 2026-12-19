@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "size:report": "node scripts/bundle-size-report.mjs",
     "start": "next start",
     "icons": "node scripts/make-icons.mjs",
     "test": "vitest run",
