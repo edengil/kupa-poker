@@ -616,13 +616,13 @@ const EXPECTED = {
           },
           {
             "from": "בני",
-            "to": "עודף ערב",
+            "to": "עדן",
             "amount": 150,
             "residual": true
           },
           {
             "from": "דני",
-            "to": "עודף ערב",
+            "to": "עדן",
             "amount": 100,
             "residual": true
           }
@@ -674,13 +674,13 @@ const EXPECTED = {
             },
             {
               "from": "בני",
-              "to": "עודף ערב",
+              "to": "עדן",
               "amount": 150,
               "residual": true
             },
             {
               "from": "דני",
-              "to": "עודף ערב",
+              "to": "עדן",
               "amount": 100,
               "residual": true
             }

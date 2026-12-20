@@ -3,7 +3,8 @@
    היא התקפה כיום: העודף מזוכה לעדן גיל על שמו בחלוקה — כל חייב משלם את
    מלוא חובו הגולמי, כל זוכה מקבל את מלוא זכייתו, שאריות של חייבים אחרים
    הן העברות residual לעדן, ושאריתו שלו נספגת ומקטינה את חובו הצפוי.
-   הנטו הגולמי והסטטיסטיקה לא משתנים. רק כשעדן לא בערב נשאר הכיור. */
+   הנטו הגולמי והסטטיסטיקה לא משתנים. רק כשעדן לא בערב נשאר הכיור
+   (מאז הכרעת עדן 20.12.2026 הכיור נקרא «עדן»). */
 import { describe, it, expect } from "vitest";
 import {
   paymentPlan,
@@ -85,7 +86,7 @@ describe("כלל העודף — זיכוי לעדן על שמו (הכרעת 19.1
       { from: "איציק תפילין", to: "עדן גיל", amount: 75, residual: true },
     ]);
     expect(got["עדן גיל"]).toBe(75);
-    expect(got["עודף ערב"]).toBeUndefined();
+    expect(got["עדן"]).toBeUndefined();
     expect(expected.find((e) => e.name === "עדן גיל").net).toBe(-205);
     for (const t of transfers) {
       expect(Number.isInteger(t.amount) && t.amount > 0).toBe(true);
@@ -128,7 +129,7 @@ describe("כלל העודף — זיכוי לעדן על שמו (הכרעת 19.1
     // (100 זכייה + 50 עודף), וצפויו 150. הגולמי 100 נשמר בשדה raw.
     expect(got["עדן גיל"]).toBe(150);
     expect(got["דן ינקלויץ"]).toBe(50);
-    expect(got["עודף ערב"]).toBeUndefined();
+    expect(got["עדן"]).toBeUndefined();
     const edenExpected = expected.find((e) => e.name === "עדן גיל");
     expect(edenExpected.net).toBe(150);
     expect(edenExpected.raw).toBe(100);
@@ -147,7 +148,7 @@ describe("כלל העודף — זיכוי לעדן על שמו (הכרעת 19.1
     const { transfers } = resolveSettlement(session);
     const { got, gave } = sums(transfers);
     expect(got["דן ינקלויץ"]).toBe(100);
-    expect(got["עודף ערב"]).toBe(50);
+    expect(got["עדן"]).toBe(50);
     expect(gave["אורן גיל"]).toBe(150);
   });
 });
