@@ -19,3 +19,4 @@ REVIEW-2026-09-08.md
 _audit_wa/
 scripts/audit-nights.json
 hidden_files/
+.c5-synthetic/
