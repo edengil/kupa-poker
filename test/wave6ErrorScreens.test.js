@@ -5,7 +5,7 @@
    - נתיב /g: קורא לבדיקת הקיום ו־notFound() על שלילי (מעבר מקור), ויש
      מסך not-found עברי.
    - מסך שגיאת השורש: לא מציג עוד את message הגולמי של המסד — הודעה
-     עברית נקייה + הפניית אבחון, והגולמי הולך ל־reportDiag (מעבר מקור). */
+     עברית נקייה בלבד (מעבר מקור). */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { groupExists } from "../lib/groupExists.js";
@@ -58,8 +58,8 @@ describe("6.3 — מעברי מקור: נתיב ציבורי ומסכי שגיא
     "utf8"
   );
   const owner = readFileSync(new URL("../components/OwnerApp.jsx", import.meta.url), "utf8");
-  /* גל 8 (8.2): זרימת ה־boot חולצה ל־useGroupBoot — קריאת reportDiag על
-     כשל נחיתה חיה שם; מסך השגיאה עצמו נשאר ב־OwnerApp. */
+  /* גל 8 (8.2): זרימת ה־boot חולצה ל־useGroupBoot — כשל נחיתה מטופל שם;
+     מסך השגיאה עצמו נשאר ב־OwnerApp. */
   const boot = readFileSync(new URL("../components/useGroupBoot.js", import.meta.url), "utf8");
 
   it("/g בודק קיום בשרת וקורא notFound על חסר", () => {
@@ -80,7 +80,9 @@ describe("6.3 — מעברי מקור: נתיב ציבורי ומסכי שגיא
   it("מסך שגיאת השורש לא מציג טקסט מסד גולמי", () => {
     expect(owner).not.toContain("{message || \"משהו השתבש\"}");
     expect(owner).toContain("לא הצלחנו לטעון את הקבוצה כרגע");
-    expect(boot).toContain('reportDiag("root-landing"');
-    expect(owner).toContain("מזהה אירוע");
+    /* ג.3: בילד האבחון הוסר — אין עוד דיווח diag על כשל נחיתה ואין
+       "מזהה אירוע" על המסך. */
+    expect(boot).not.toContain("reportDiag");
+    expect(owner).not.toContain("מזהה אירוע");
   });
 });

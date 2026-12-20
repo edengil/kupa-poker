@@ -6,7 +6,6 @@ import { ShareBar } from "./ShareBar";
 import { newSlug } from "./newSlug";
 import { useGroupBoot } from "./useGroupBoot";
 import AppErrorBoundary from "./AppErrorBoundary";
-import { reportBeacon, reportDiag } from "@/lib/diagReport";
 import { getSupabase } from "@/lib/supabaseClient";
 import { configureStore, makeSupabaseStore, flushStore, clearLocalCache, forgetStoreKey, seedStoreLive, snapshotStoreLive, publishStoreKey, store, LIVE_KEY, DB_KEY, CONFIG_KEY } from "@/lib/store";
 import { liveFingerprint, mergeLiveStates, decideLivePoll } from "@/lib/liveMerge";
@@ -48,7 +47,6 @@ export default function OwnerApp({ hosts } = {}) {
   const supabase = getSupabase();
   const [phase, setPhase] = useState("loading"); // loading | signedOut | ready | error
   const [group, setGroup] = useState(null);
-  const [message, setMessage] = useState("");
   const [saveStatus, setSaveStatus] = useState("saved");
   const [online, setOnline] = useState([]); // מי צופה עכשיו — נוכחות חיה
   const [viewerAuth, setViewerAuth] = useState(null);
@@ -62,12 +60,6 @@ export default function OwnerApp({ hosts } = {}) {
      החנות שהשתנה (publishStoreKey), ו־PokerApp/LiveTab מאמצים את הערך החדש
      למצב במקום. ההרכבה הישנה (key על PokerApp) הבהבה, החזירה מסך טעינה
      ואיבדה גלילה ומצב חולף על כל סימון שולם של צופה או יציאה מהבוט. */
-
-  /* משואת אבחון (fix/diag-capture): כל שינוי פאזה/קבוצה בעליית הבעלים */
-  const groupSlug = group?.slug ?? null;
-  useEffect(() => {
-    reportBeacon("owner-phase", groupSlug ? `${phase} group=${groupSlug}` : phase);
-  }, [phase, groupSlug]);
 
   /* ------------------------------ סשן ------------------------------ */
   useEffect(() => {
@@ -187,10 +179,9 @@ export default function OwnerApp({ hosts } = {}) {
       /* הזריעה מפרסמת את מפתח הלייב — הטאב מאמץ את הממוזג במקום, בלי הרכבה */
       seedStoreLive(nextLive);
     } catch (e) {
-      /* פריט 1.6: כשל ב־checkLive לא נבלע בשקט — warn + משואת אבחון, כדי
-         שכשל עתידי בנתיב הזה (אותו נתיב של 1.1/1.2) לא יהיה בלתי־נראה. */
+      /* פריט 1.6: כשל ב־checkLive לא נבלע בשקט — warn, כדי שכשל עתידי
+         בנתיב הזה (אותו נתיב של 1.1/1.2) לא יהיה בלתי־נראה. */
       console.warn("checkLive failed:", e?.message || e);
-      reportBeacon("checklive-failed", String(e?.message || e));
     } finally {
       checkingLiveRef.current = false;
     }
@@ -207,7 +198,6 @@ export default function OwnerApp({ hosts } = {}) {
     setSaveStatus,
     setGroup,
     setPhase,
-    setMessage,
     groupRef,
     broadcasterRef,
     lastLiveRef,
@@ -387,9 +377,8 @@ export default function OwnerApp({ hosts } = {}) {
   if (phase === "error")
     return (
       <Splash tone="error">
-        {/* גל 6 (6.3): הודעה עברית נקייה + מזהה אירוע לאבחון — בלי טקסט מסד. */}
+        {/* גל 6 (6.3): הודעה עברית נקייה — בלי טקסט מסד גולמי. */}
         לא הצלחנו לטעון את הקבוצה כרגע. נסו שוב בעוד רגע.
-        {message ? <div style={{ fontSize: 12.5, opacity: 0.75, marginTop: 8 }}>מזהה אירוע: {message}</div> : null}
         {/* פריט 1.4: מסך השגיאה הוא מסך נסה־שוב — כשל חולף בנחיתת השורש
             לא יוצר קבוצה ולא תוקע את המשתמש; רענון מנסה את ההכרעה מחדש. */}
         <div>

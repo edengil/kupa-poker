@@ -12,7 +12,6 @@ import { snapshotForViewer, viewerCps } from "@/lib/publicShare";
 import { DEFAULT_BUYIN } from "@/lib/report";
 import { PushPrompt } from "./PushPrompt";
 import { markPaymentViaRpc, rpcMarkTarget } from "@/lib/paymentTracking";
-import { reportDiag } from "@/lib/diagReport";
 import { votePlayerViaRpc } from "@/lib/poker/playerOfNight";
 import InstallButton from "./InstallButton";
 import { RsvpCard } from "./Rsvp";
@@ -33,10 +32,6 @@ const C = {
 
 // גיבוי ל-WebSocket. בטלפון הערוץ נופל כשהמסך ננעל, ולא תמיד מתאושש.
 const POLL_MS = 12000;
-
-/* גל 5, פריט 5.3: כשל אימוץ מקומי אחרי סימון תשלום מדווח ל־diag פעם
-   אחת בטעינת דף — לא בכל ניסיון. */
-let markAdoptReported = false;
 
 function bootViewerStore(snap) {
   configureStore(makeReadOnlyStore(snapshotForViewer(snap)));
@@ -144,8 +139,8 @@ export default function PublicApp({ slug, nightId = null }) {
          המקומי נכשל, עד היום החריגה עלתה בשקט והצופה פשוט לא ראה את
          הסימון שלו — ולחץ שוב (וה־retry הכפיל אירועי confirmation,
          עד שהידוק ה־RPC של אותו פריט סגר גם את זה). עכשיו: האימוץ
-         עטוף, הכשל מדווח ל־diag פעם אחת בטעינת הדף, והפונקציה עדיין
-         מחזירה true — הסקר של 12 השניות מרפא את התצוגה המקומית. */
+         עטוף, והפונקציה עדיין מחזירה true — הסקר של 12 השניות מרפא
+         את התצוגה המקומית. */
       try {
         const snap = snapshotForViewer({
           id: groupId,
@@ -161,13 +156,8 @@ export default function PublicApp({ slug, nightId = null }) {
         try {
           localStorage.setItem(`poker:cache:pub:${slug}`, JSON.stringify({ v2: true, snap }));
         } catch {}
-      } catch (e) {
-        if (!markAdoptReported) {
-          markAdoptReported = true;
-          reportDiag("mark-adopt-failed", e, {
-            detail: `session=${session.id} index=${target.index} field=${field}`,
-          });
-        }
+      } catch {
+        /* אימוץ מקומי שנכשל לא מבטל סימון שכבר נחת בשרת — הסקר מרפא. */
       }
       try {
         const ch = supabase.channel(`group:${slug}`);

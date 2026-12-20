@@ -1,8 +1,10 @@
 /* גל 3 — בדיקות יחידה JS:
    3.2 גיבוי מלא (round-trip של שלושת הבלובים, שם קובץ עם חותמת מלאה,
-   תאימות לאחור לקובץ db ישן); 3.4 סניטציית אבחון (slug החוצה, טוקנים
-   החוצה, חיתוך); 3.1/3.4 מריץ הצילומים והגיזום מול לקוח מזויף; 3.3
-   runNoticeEmails עם order+limit מפורשים. */
+   תאימות לאחור לקובץ db ישן); 3.1/3.4 מריץ הצילומים והגיזום מול לקוח
+   מזויף; 3.3 runNoticeEmails עם order+limit מפורשים.
+   (בלוק סניטציית האבחון 3.4 הוסר ב־ג.3 יחד עם בילד האבחון —
+   ‏lib/diagSanitize.js ו־lib/diagGuard.js נמחקו; גיזום ה־diag_events
+   במריץ הצילומים נשאר, כי רישום בריאות הבוט בשרת עדיין כותב לטבלה.) */
 import { describe, it, expect, vi } from "vitest";
 
 const noticeH = vi.hoisted(() => ({ orderArgs: null, limitArgs: null }));
@@ -14,11 +16,6 @@ import {
   fullBackupTimestamp,
   parseFullBackup,
 } from "../lib/poker/db.js";
-import {
-  sanitizeDiagText,
-  stripGroupSlugFromUrl,
-} from "../lib/diagSanitize.js";
-import { sanitizeDiagEntry } from "../lib/diagGuard.js";
 import { runGroupSnapshots } from "../lib/groupSnapshots.js";
 
 const DB = {
@@ -85,44 +82,6 @@ describe("3.2 full backup round-trip", () => {
       parseFullBackup({ format: FULL_BACKUP_FORMAT, db: { nope: true }, config: {}, live: null })
     ).toThrow();
     expect(() => parseFullBackup(null)).toThrow();
-  });
-});
-
-describe("3.4 diag sanitize", () => {
-  it("ה־slug יוצא מה־URL; query ו־hash נושרים", () => {
-    expect(
-      stripGroupSlugFromUrl("https://kupa-poker.vercel.app/g/502329063a21?token=abc#x")
-    ).toBe("https://kupa-poker.vercel.app/g/%E2%80%A6");
-    expect(stripGroupSlugFromUrl("https://x.example/")).toBe("https://x.example/");
-    expect(stripGroupSlugFromUrl("")).toBe("");
-    expect(stripGroupSlugFromUrl("/g/abc123/n/boot")).toBe("/g/…/n/boot");
-  });
-
-  it("תבניות טוקן מוסרות מהטקסט החופשי + חיתוך אורך", () => {
-    const out = sanitizeDiagText(
-      "failed with Bearer abc.def-123 and key sb_secret_XYZ789 and apikey=zzz",
-      1000
-    );
-    expect(out).not.toContain("abc.def-123");
-    expect(out).not.toContain("sb_secret_XYZ789");
-    expect(out).not.toContain("zzz");
-    expect(out).toContain("[נמחק]");
-    expect(sanitizeDiagText("x".repeat(50), 10)).toHaveLength(10);
-  });
-
-  it("sanitizeDiagEntry: ‏URL בלי slug, הודעה מסוננת — גם במסלול מנהל וגם לקוח", () => {
-    const raw = {
-      kind: "error",
-      message: "boom Bearer tok123",
-      stack: "trace",
-      url: "https://kupa-poker.vercel.app/g/mysecretslug",
-      ua: "ua",
-    };
-    for (const admin of [true, false]) {
-      const e = sanitizeDiagEntry(raw, { admin });
-      expect(e.url).not.toContain("mysecretslug");
-      expect(e.message).not.toContain("tok123");
-    }
   });
 });
 

@@ -18,7 +18,6 @@ import { createBroadcaster } from "@/lib/realtime";
 import { resolveRootLanding } from "@/lib/rootLanding";
 import { getSessionWithTimeout } from "@/lib/sessionTimeout";
 import { loadConfig } from "@/lib/poker/config";
-import { reportDiag } from "@/lib/diagReport";
 import { newSlug } from "./newSlug";
 
 /* זרימת ה־boot של מסך הבעלים — חולצה מ־OwnerApp (גל 8, 8.2):
@@ -32,7 +31,6 @@ export function useGroupBoot({
   setSaveStatus,
   setGroup,
   setPhase,
-  setMessage,
   groupRef,
   broadcasterRef,
   lastLiveRef,
@@ -145,10 +143,8 @@ export function useGroupBoot({
 
       if (landing.kind === "error") {
         if (alive && !cachedRow) {
-          /* גל 6 (6.3): את טקסט השגיאה הגולמי שולחים לאבחון בלבד — המסך
-             מציג הודעה עברית נקייה עם מזהה־לקוח של האירוע, לא טקסט Postgres. */
-          reportDiag("root-landing", new Error(landing.message));
-          setMessage("האירוע נרשם באבחון");
+          /* גל 6 (6.3): המסך מציג הודעה עברית נקייה, לא את טקסט השגיאה
+             הגולמי של המסד (Postgres). */
           setPhase("error");
         }
         return;

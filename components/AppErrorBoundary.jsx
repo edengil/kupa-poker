@@ -1,15 +1,15 @@
 "use client";
 
 /* ============================================================================
-   Error Boundary סביב PokerApp — חלק מבילד האבחון הזמני (fix/diag-capture).
+   Error Boundary סביב PokerApp.
 
-   עד היום שגיאת רינדור ב־PokerApp הפילה את כל הדף בלי להשאיר עקבות.
-   כאן: השגיאה נשלחת ל־/api/diag (componentDidCatch) והמשתמש רואה מסך
-   שגיאה עם כפתור ניסיון חוזר במקום מסך שחור/לבן מת.
+   שגיאת רינדור ב־PokerApp לא מפילה את כל הדף: המשתמש רואה מסך שגיאה
+   עם כפתור ניסיון חוזר במקום מסך שחור/לבן מת. (במקור חלק מבילד האבחון
+   הזמני fix/diag-capture; בילד האבחון הוסר ב־ג.3, גבול השגיאה וה־UX
+   שלו נשארים.)
    ============================================================================ */
 
 import React from "react";
-import { reportDiag } from "@/lib/diagReport";
 
 export default class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -19,12 +19,6 @@ export default class AppErrorBoundary extends React.Component {
 
   static getDerivedStateFromError() {
     return { failed: true };
-  }
-
-  componentDidCatch(error, info) {
-    reportDiag("boundary", error, {
-      componentStack: String(info?.componentStack || "").slice(0, 1000),
-    });
   }
 
   render() {
@@ -44,7 +38,7 @@ export default class AppErrorBoundary extends React.Component {
         }}
       >
         <p style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>
-          משהו נשבר בטעינה — השגיאה נשלחה לאבחון
+          משהו נשבר בטעינה
         </p>
         <button
           type="button"

@@ -1,14 +1,16 @@
 /* ============================================================================
    גל Whapi 2 — חיזוק שרשרת ההדלקה: כשל בשטיפת botOn מהאפליקציה
-   (flushStore מחזיר false או זורק) נרשם כמשואת diag ייעודית
-   config-boton-flush-fail — לא עוד כשל שקט שמשאיר ערב בלי בוט.
+   (flushStore מחזיר false או זורק) לא זורק הלאה ולא חוסם את עדכון
+   המטמון המקומי — הכתיבה נשארת ב־pending ותנסה שוב בטעינה הבאה.
+   (עד הסרת בילד האבחון ב־ג.3 הכשל גם דווח כמשואת diag
+   ‏config-boton-flush-fail; המשואה והתראת המייל שעליה הוסרו עם הבילד.)
    ============================================================================ */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const h = vi.hoisted(() => ({
   flushResult: true,
   flushThrows: false,
-  beacons: [],
+  flushCalls: 0,
 }));
 
 vi.mock("../lib/store", () => ({
@@ -17,45 +19,39 @@ vi.mock("../lib/store", () => ({
     set: async () => true,
   },
   flushStore: async () => {
+    h.flushCalls += 1;
     if (h.flushThrows) throw new Error("network down");
     return h.flushResult;
   },
-}));
-vi.mock("../lib/diagReport.js", () => ({
-  reportBeacon: (kind, detail) => h.beacons.push({ kind, detail }),
-  reportDiag: () => {},
 }));
 
 import { setConfig, getConfig } from "../lib/poker/config.js";
 
 beforeEach(() => {
-  h.beacons = [];
   h.flushResult = true;
   h.flushThrows = false;
+  h.flushCalls = 0;
 });
 
 describe("setConfig botOn — כשל שטיפה", () => {
-  it("flush מחזיר false → משואת config-boton-flush-fail", async () => {
+  it("flush מחזיר false → בלי לזרוק, והמטמון המקומי מתעדכן כרגיל", async () => {
     h.flushResult = false;
-    await setConfig({ botOn: true });
-    expect(getConfig().botOn).toBe(true); // המטמון המקומי התעדכן כרגיל
-    expect(h.beacons).toEqual([
-      { kind: "config-boton-flush-fail", detail: expect.stringContaining("botOn=true") },
-    ]);
+    await expect(setConfig({ botOn: true })).resolves.toBeUndefined();
+    expect(getConfig().botOn).toBe(true);
+    expect(h.flushCalls).toBe(1);
   });
 
-  it("flush זורק → אותה משואה, בלי לזרוק הלאה", async () => {
+  it("flush זורק → בלי לזרוק הלאה", async () => {
     h.flushThrows = true;
     await expect(setConfig({ botOn: false })).resolves.toBeUndefined();
-    expect(h.beacons).toHaveLength(1);
-    expect(h.beacons[0].kind).toBe("config-boton-flush-fail");
+    expect(getConfig().botOn).toBe(false);
+    expect(h.flushCalls).toBe(1);
   });
 
-  it("flush מצליח → אין משואה; כתיבה בלי botOn לא שוטפת ולא מדווחת", async () => {
+  it("flush מצליח → נשטף פעם אחת; כתיבה בלי botOn לא שוטפת", async () => {
     await setConfig({ botOn: true });
-    expect(h.beacons).toHaveLength(0);
-    h.flushResult = false;
+    expect(h.flushCalls).toBe(1);
     await setConfig({ defaultBuyin: 75 });
-    expect(h.beacons).toHaveLength(0);
+    expect(h.flushCalls).toBe(1);
   });
 });
