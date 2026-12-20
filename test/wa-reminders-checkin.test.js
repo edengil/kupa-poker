@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   row: null,
   throwDb: false,
   pingWa: vi.fn(async () => true),
+  pingWaSentry: vi.fn(async () => true),
 }));
 
 vi.mock("next/server", () => ({ NextResponse: { json: (body, init) => ({ body, status: init?.status || 200 }) } }));
@@ -19,6 +20,11 @@ vi.mock("@/lib/honeybadgerCheckin", () => ({
   pingWaRemindersCheckin: h.pingWa,
   pingCronDailyCheckin: vi.fn(async () => true),
   pingHoneybadgerCheckin: vi.fn(async () => true),
+}));
+vi.mock("@/lib/sentryCheckin", () => ({
+  pingWaRemindersSentryCheckin: h.pingWaSentry,
+  pingCronDailySentryCheckin: vi.fn(async () => true),
+  pingSentryCheckin: vi.fn(async () => true),
 }));
 vi.mock("@/lib/env", () => ({
   envValue: (name) =>
@@ -65,6 +71,7 @@ describe("wa-reminders check-in gating", () => {
     const res = await GET(makeReq(false));
     expect(res.status).toBe(403);
     expect(h.pingWa).not.toHaveBeenCalled();
+    expect(h.pingWaSentry).not.toHaveBeenCalled();
   });
 
   it("ok run (no reminder needed) -> exactly one ping", async () => {
@@ -72,6 +79,8 @@ describe("wa-reminders check-in gating", () => {
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
     expect(h.pingWa).toHaveBeenCalledTimes(1);
+    /* ‏dual-ping (B4 שלב 2): אותו שער בדיוק גם ל־Sentry Crons */
+    expect(h.pingWaSentry).toHaveBeenCalledTimes(1);
   });
 
   it("internal failure (db throws) -> 500 and no ping", async () => {

@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   failMode: null, // null | "throw" | "okfalse" | "itemfail"
   backupsPartial: false,
   pingCron: vi.fn(async () => true),
+  pingCronSentry: vi.fn(async () => true),
   reportError: vi.fn(async () => {}),
 }));
 const runner = (name) => async () => {
@@ -41,6 +42,11 @@ vi.mock("@/lib/honeybadgerCheckin", () => ({
   pingCronDailyCheckin: h.pingCron,
   pingWaRemindersCheckin: vi.fn(async () => true),
   pingHoneybadgerCheckin: vi.fn(async () => true),
+}));
+vi.mock("@/lib/sentryCheckin", () => ({
+  pingCronDailySentryCheckin: h.pingCronSentry,
+  pingWaRemindersSentryCheckin: vi.fn(async () => true),
+  pingSentryCheckin: vi.fn(async () => true),
 }));
 vi.mock("@/lib/supabaseAdmin", () => ({
   getAdminSupabase: () => ({
@@ -102,6 +108,8 @@ describe("cron-daily check-in gating", () => {
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(h.pingCron).toHaveBeenCalledTimes(1);
+    /* ‏dual-ping (B4 שלב 2): אותו שער בדיוק גם ל־Sentry Crons */
+    expect(h.pingCronSentry).toHaveBeenCalledTimes(1);
   });
 
   it("ALL runners throw -> NO ping (regression: dead run must not signal alive)", async () => {
@@ -111,6 +119,7 @@ describe("cron-daily check-in gating", () => {
     const body = await res.json();
     expect(body.reports.ok).toBe(false);
     expect(h.pingCron).not.toHaveBeenCalled();
+    expect(h.pingCronSentry).not.toHaveBeenCalled();
     expect(h.reportError).toHaveBeenCalled();
   });
 

@@ -17,6 +17,7 @@ import {
 } from "@/lib/cronDailyClaim";
 import { reportError } from "@/lib/monitor";
 import { pingCronDailyCheckin } from "@/lib/honeybadgerCheckin";
+import { pingCronDailySentryCheckin } from "@/lib/sentryCheckin";
 
 /* ============================================================================
    משימה יומית אחת (Hobby מאפשר cron פעם ביום לכל ביטוי).
@@ -196,7 +197,12 @@ export async function GET(request) {
      היה מאותת "חי" בשקר. fire-and-forget ו־fail-open — כשל פינג לא
      משפיע על התשובה. החזרת ה־"דולג כי לא 08:00" שלמעלה לא מפנגת:
      רק הריצה המלאה נחשבת. */
-  if (!anyFailure) void pingCronDailyCheckin();
+  if (!anyFailure) {
+    void pingCronDailyCheckin();
+    /* ‏dual-ping ל־Sentry Crons (B4 שלב 2): אותו שער הצלחה בדיוק,
+       במקביל ל־Honeybadger, עד סוף תקופת האימות והכרעת עדן. */
+    void pingCronDailySentryCheckin();
+  }
 
   return NextResponse.json({
     ok: true,
