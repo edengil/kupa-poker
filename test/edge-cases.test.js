@@ -1,5 +1,5 @@
 /* בדיקות קצה ללוגיקת החלוקה והקופה (עודכן למודל 25.10.2026):
-   - העודף (כסף תלוי באוויר) נרשם במפורש בכיור "עודף ערב" — לא מנותב דרך עדן
+   - העודף (כסף תלוי באוויר) נרשם במפורש בכיור "עדן" (כיור השאריות, הכרעת עדן 20.12.2026; לשעבר "עודף ערב") — לא מנותב דרך עדן גיל השחקן
    - הוולידטור תופס כל חריגה: זוכה חייב לקבל מלא, חייב חייב לשלם מלא */
 import { describe, it, expect } from "vitest";
 import {
@@ -45,7 +45,7 @@ describe("1. עדן מרוויח + יש עודף — העודף מזוכה לע�
     expect(problems).toEqual([]);
     const { got, gave } = sums(transfers);
     expect(got["עדן גיל"]).toBe(130); // 100 זכייה + 30 עודף (שאריתו של אבי)
-    expect(got["עודף ערב"]).toBeUndefined();
+    expect(got["עדן"]).toBeUndefined();
     expect(transfers.filter((t) => t.residual)).toEqual([
       { from: "אבי כהן", to: "עדן גיל", amount: 30, residual: true },
     ]);
@@ -75,7 +75,7 @@ describe("2. עדן לא משתתף + יש עודף — העודף לכיור ו
     expect(allWhole(transfers)).toBe(true);
     const { got, gave } = sums(transfers);
     expect(got["אבי כהן"]).toBe(150);
-    expect(got["עודף ערב"]).toBe(30);
+    expect(got["עדן"]).toBe(30);
     expect(gave["משה לוי"]).toBe(100);
     expect(gave["דוד פרץ"]).toBe(80);
   });
@@ -150,7 +150,7 @@ describe("5. עיגול אגורות — כל ההעברות בשקלים שלמ
     expect(gave["עדן גיל"]).toBe(90);
     expect(got["דן ינקלויץ"]).toBe(60);
     expect(got["אבי כהן"]).toBe(30);
-    expect(got["עודף ערב"]).toBeUndefined();
+    expect(got["עדן"]).toBeUndefined();
     expect(transfers.filter((t) => t.residual)).toEqual([]);
     const edenExpected = expected.find((e) => e.name === "עדן גיל");
     expect(edenExpected.net).toBe(-90);
@@ -183,7 +183,7 @@ describe("6. חלוקה ידנית — עובדת עם לוגיקת הקופה �
     expect(gave["עדן גיל"]).toBe(200); // 100 ידני + 100 אוטומטי; ה־80 נספגו
     expect(got["דן ינקלויץ"]).toBe(100);
     expect(got["רוני לוי"]).toBe(100);
-    expect(got["עודף ערב"]).toBeUndefined();
+    expect(got["עדן"]).toBeUndefined();
     expect(transfers.filter((t) => t.residual)).toEqual([]);
     expect(expected.find((e) => e.name === "עדן גיל").net).toBe(-200);
     expect(problems).toEqual([]);
@@ -243,7 +243,7 @@ describe("8. זוג (עדן+אורן) עם עודף — העודף מזוכה ל
     expect(gave["עדן גיל"]).toBe(165);
     expect(gave["אורן גיל"]).toBe(100); // מלא
     expect(got["עדן גיל"]).toBe(15);
-    expect(got["עודף ערב"]).toBeUndefined();
+    expect(got["עדן"]).toBeUndefined();
     expect(expected.find((e) => e.name === "עדן גיל").net).toBe(-150);
   });
 });
