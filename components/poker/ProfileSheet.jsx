@@ -18,6 +18,8 @@ import { playerOfNightWins } from "@/lib/poker/playerOfNight";
 import { playerEmail, normalizePlayerEmail } from "@/lib/poker/emailRsvp";
 import { playerPhone, normalizePlayerPhone } from "@/lib/poker/phones";
 import { skillRatingFor, SKILL_MIN_NIGHTS } from "@/lib/poker/skillRating";
+import { playerAllTimeDelta } from "@/lib/poker/monthCompare";
+import { MoMDelta } from "./MoMDelta";
 
 /* עריכת אימייל לשחקן — מוצג רק לבעלים (פרופיל בצפייה בלבד לא מקבל onSave). */
 function EmailEditor({ current, onSave }) {
@@ -205,6 +207,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
     [db, cn, yearFilter]
   );
   const total = balance.tableNet;
+  const mom = playerAllTimeDelta(db, cn);
   const best = rows.reduce((m, r) => (r.night > (m?.night ?? -1e9) ? r : m), null);
   const worst = rows.reduce((m, r) => (r.night < (m?.night ?? 1e9) ? r : m), null);
 
@@ -371,6 +374,22 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
             <Stat label="שחקן הערב" value={`⭐ ×${potnWins}`} color={C.brass} />
           )}
         </div>
+        {mom && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 10,
+              margin: "-6px 2px 14px",
+              fontSize: 12.5,
+              color: C.dim,
+            }}
+          >
+            <span>מול אותו יום בחודש שעבר ({fmt(mom.previous)})</span>
+            <MoMDelta delta={mom.delta} />
+          </div>
+        )}
         {rivals && (rivals.bestPartner || rivals.nemesis) && (
           <div
             style={{

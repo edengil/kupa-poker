@@ -12,8 +12,10 @@ import { LastSettlementCard, SettlementHistory } from "./LastSettlementCard";
 import { latestSession } from "@/lib/lastSession";
 import { computeLeague } from "@/lib/poker/leaguePoints";
 import { seasonWrapText } from "@/lib/poker/seasonWrap";
+import { compareToLastMonth } from "@/lib/poker/monthCompare";
+import { GroupMoMLine, MoMDelta } from "./MoMDelta";
 
-function Ledger({ totals, official, readOnly = false }) {
+function Ledger({ totals, official, readOnly = false, deltas = {}, moved = null }) {
   const winners = totals.filter((t) => t.amount > 0),
     losers = totals.filter((t) => t.amount < 0),
     zeros = totals.filter((t) => t.amount === 0);
@@ -63,15 +65,18 @@ function Ledger({ totals, official, readOnly = false }) {
           }}
         />
       </div>
-      <b
-        style={{
-          color: t.amount > 0 ? C.win : t.amount < 0 ? C.loss : C.dim,
-          fontVariantNumeric: "tabular-nums",
-          fontSize: 15,
-        }}
-      >
-        {fmt(t.amount)}
-      </b>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
+        <b
+          style={{
+            color: t.amount > 0 ? C.win : t.amount < 0 ? C.loss : C.dim,
+            fontVariantNumeric: "tabular-nums",
+            fontSize: 15,
+          }}
+        >
+          {fmt(t.amount)}
+        </b>
+        <MoMDelta delta={deltas[t.name]?.delta} compact />
+      </div>
     </div>
   );
 
@@ -124,6 +129,7 @@ function Ledger({ totals, official, readOnly = false }) {
           </span>
         </div>
       )}
+      {moved && <GroupMoMLine moved={moved} />}
     </div>
   );
 }
@@ -143,6 +149,7 @@ export function TableTab({ db, commit, years, readOnly = false, scope, setScope,
     () => periodTotals(db, scope, y, mo),
     [db, scope, y, mo]
   );
+  const mom = useMemo(() => compareToLastMonth(db, scope, y, mo), [db, scope, y, mo]);
   const yearHasOfficial =
     scope === "month" && db.yearly.some((x) => yearNum(x.y) === yearNum(y) && x.official);
   const title =
@@ -233,7 +240,7 @@ export function TableTab({ db, commit, years, readOnly = false, scope, setScope,
         <Empty text="אין נתונים לתקופה הזו." />
       ) : (
         <>
-          <Ledger totals={totals} official={official} readOnly={readOnly} />
+          <Ledger totals={totals} official={official} readOnly={readOnly} deltas={mom.deltas} moved={mom.moved} />
           <p
             style={{
               color: official ? C.brass : C.dim,

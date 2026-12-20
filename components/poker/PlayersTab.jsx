@@ -8,6 +8,8 @@ import { periodTotals, yearNum } from "@/lib/poker/totals";
 import { computeSkillRatings, SKILL_MIN_NIGHTS } from "@/lib/poker/skillRating";
 import { Empty } from "./ui";
 import { ChevronLeft, Crown } from "./icons";
+import { compareToLastMonth } from "@/lib/poker/monthCompare";
+import { GroupMoMLine, MoMDelta } from "./MoMDelta";
 
 /* טאב שחקנים — חולץ מ-PokerApp.jsx כ-JSX נקי. */
 export function PlayersTab({ db, onPlayer }) {
@@ -36,6 +38,7 @@ export function PlayersTab({ db, onPlayer }) {
     () => periodTotals(db, scope, y, mo).totals,
     [db, scope, y, mo]
   );
+  const mom = useMemo(() => compareToLastMonth(db, scope, y, mo), [db, scope, y, mo]);
   const skillByName = useMemo(() => {
     const { rows } = computeSkillRatings(db);
     return new Map(rows.map((r) => [r.name, r]));
@@ -243,21 +246,32 @@ export function PlayersTab({ db, onPlayer }) {
                     </span>
                   )}
                 </span>
-                <b
+                <span
                   style={{
-                    fontSize: 16,
-                    color: t.amount >= 0 ? C.win : C.loss,
-                    fontVariantNumeric: "tabular-nums",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
+                    gap: 2,
                     minWidth: 62,
-                    textAlign: "left",
                   }}
                 >
-                  {fmt(t.amount)}
-                </b>
+                  <b
+                    style={{
+                      fontSize: 16,
+                      color: t.amount >= 0 ? C.win : C.loss,
+                      fontVariantNumeric: "tabular-nums",
+                      textAlign: "left",
+                    }}
+                  >
+                    {fmt(t.amount)}
+                  </b>
+                  <MoMDelta delta={mom.deltas[t.name]?.delta} compact />
+                </span>
                 <ChevronLeft size={16} color={C.dim} />
               </button>
             );
           })}
+          <GroupMoMLine moved={mom.moved} />
         </div>
       )}
     </div>
