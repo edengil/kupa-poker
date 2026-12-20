@@ -27,10 +27,42 @@ export interface PlayerViewRow {
   group: ViewGroup;
 }
 
-/** ג'יטונים בפועל של שחקן = (חוב − תרומת 5% לקופה) × ג'יטונים לשקל. */
+/** סכום הכניסה (בשקלים) שהכלל המתחלף חל עליו. */
+export const BUYIN_25 = 25;
+
+/**
+ * תיקון הסירוגין של כניסות ₪25 (הכרעת עדן, 20.12.2026): כניסת ₪25 עם
+ * קופה דלוקה שווה בדיוק 47.5 ג'יטונים — חצי ג'יטון לא קיים פיזית, ולכן
+ * הכניסות של אותו שחקן באותו ערב מתחלפות: הראשונה 47, השנייה 48,
+ * השלישית 47 וכן הלאה; כל זוג = 95, בדיוק כמו כניסת ₪50 אחת.
+ * המניין פר־שחקן פר־ערב ונגזר מרשימת האירועים בפועל בכל קריאה — אין
+ * מונה שמור: ביטול/עריכה שמסירים אירוע ₪25 מחשבים את הרצף מחדש
+ * מהאירועים שנשארו, בלי שום מצב נוסף לסנכרן.
+ * ההחלה היא תיקון (delta) על הנוסחה המצטברת הקיימת, לא נוסחה חדשה:
+ * בלי כניסות ₪25 התיקון הוא 0 והתוצאה זהה לקודם בייט־בבייט; גם כשהקופה
+ * כבויה (אין pot על האירוע) הנטו של ₪25 הוא 50 שלם — floor ו־ceil שווים
+ * והתיקון מתאפס מעצמו, כלומר 50 שטוח בלי סירוגין. ה־pot הכספי עצמו
+ * (5% בשקלים, savingsPot והחלוקה) לא משתנה בכלל — רק חלוקת הג'יטונים.
+ */
+export function buyin25AlternationDelta(events: LivePlayer["buyinEvents"], cps: number): number {
+  let idx = 0;
+  let delta = 0;
+  for (const e of events || []) {
+    if (r2(Number(e?.amount) || 0) !== BUYIN_25) continue;
+    const net = r2((BUYIN_25 - (Number(e?.pot) || 0)) * cps);
+    delta += (idx % 2 === 0 ? Math.floor(net) : Math.ceil(net)) - net;
+    idx++;
+  }
+  return r2(delta);
+}
+
+/** ג'יטונים בפועל של שחקן = (חוב − תרומת 5% לקופה) × ג'יטונים לשקל,
+ *  עם תיקון הסירוגין של כניסות ₪25 (ראה buyin25AlternationDelta). */
 export function playerChips(p: LivePlayer, cps: number): number {
-  const potCut = (p.buyinEvents || []).reduce((s, e) => s + (Number(e.pot) || 0), 0);
-  return Math.round(r2((+p.buyin! || 0) - potCut) * cps);
+  const events = p.buyinEvents || [];
+  const potCut = events.reduce((s, e) => s + (Number(e.pot) || 0), 0);
+  const exact = r2((+p.buyin! || 0) - potCut) * cps;
+  return Math.round(r2(exact + buyin25AlternationDelta(events, cps)));
 }
 
 /**
