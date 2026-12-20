@@ -13,6 +13,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:browserstack": "playwright test --config playwright.browserstack.config.mjs",
+    "test:browserstack:list": "playwright test --config playwright.browserstack.config.mjs --list",
     "test:all": "vitest run && playwright test",
     "lint": "eslint .",
     "format:check": "prettier --check ."
