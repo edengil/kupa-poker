@@ -109,7 +109,9 @@ const isMain =
 if (isMain) {
   const args = process.argv.slice(2);
   const summaryIdx = args.indexOf("--summary");
-  const rootArg = args.find((a, i) => !a.startsWith("--") && i !== summaryIdx + 1);
+  // באג שתוקן: כשאין --summary, ‏summaryIdx הוא ‎-1‎ ולכן summaryIdx+1 הוא 0 —
+  // התנאי הישן פסל בדיוק את ארגומנט המיקום הראשון וה־root נפל בשקט ל־cwd.
+  const rootArg = args.find((a, i) => !a.startsWith("--") && (summaryIdx === -1 || i !== summaryIdx + 1));
   const report = collectReport(rootArg ? path.resolve(rootArg) : process.cwd());
   const text = formatReport(report);
   process.stdout.write(text);
