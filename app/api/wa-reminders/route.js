@@ -3,6 +3,7 @@ import { authorizedCron } from "@/lib/cronAuth";
 import { getAdminSupabase } from "@/lib/supabaseAdmin";
 import { reportError } from "@/lib/monitor";
 import { pingWaRemindersCheckin } from "@/lib/honeybadgerCheckin";
+import { pingWaRemindersSentryCheckin } from "@/lib/sentryCheckin";
 import { envValue } from "@/lib/env";
 import { sendToGroup, maybeRemindPending, maybeRemindBitIdle } from "@/lib/whatsapp";
 import { trackWaSend } from "@/lib/wa/healthServer";
@@ -40,6 +41,9 @@ function authorized(request) {
    המתוזמנת רצה; רק כשל (500) או חסימת הרשאה לא מפנגים. fire-and-forget. */
 function pingCheckin() {
   void pingWaRemindersCheckin();
+  /* ‏dual-ping ל־Sentry Crons (B4 שלב 2): אותם אתרי קריאה בדיוק,
+     במקביל ל־Honeybadger, עד סוף תקופת האימות והכרעת עדן. */
+  void pingWaRemindersSentryCheckin();
 }
 
 export async function GET(request) {
