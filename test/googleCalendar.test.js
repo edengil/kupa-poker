@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   calendarConfigured,
   localDateTime,
   addHours,
+  removeEventAttendee,
 } from "../lib/googleCalendar.js";
 
 describe("localDateTime", () => {
@@ -21,6 +22,34 @@ describe("addHours", () => {
   });
   it("מחזיר null על קלט לא תקין", () => {
     expect(addHours("not-a-date", 4)).toBeNull();
+  });
+});
+
+describe("removeEventAttendee", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("מסיר אורח בשקט — ה־PATCH נושא sendUpdates=none", async () => {
+    vi.stubEnv("GOOGLE_CALENDAR_CLIENT_ID", "cid");
+    vi.stubEnv("GOOGLE_CALENDAR_CLIENT_SECRET", "csecret");
+    vi.stubEnv("GOOGLE_CALENDAR_REFRESH_TOKEN", "rtok");
+    const calls = [];
+    const ok = (payload) => ({ ok: true, json: async () => payload, text: async () => "" });
+    vi.stubGlobal("fetch", async (url, opts = {}) => {
+      calls.push({ url: String(url), method: opts.method || "GET" });
+      if (String(url).includes("oauth2.googleapis.com")) return ok({ access_token: "tok" });
+      if ((opts.method || "GET") === "PATCH") return ok({});
+      return ok({ attendees: [{ email: "stay@x.com" }, { email: "gone@x.com" }] });
+    });
+
+    await removeEventAttendee("evt1", "gone@x.com");
+
+    const patch = calls.find((c) => c.method === "PATCH");
+    expect(patch).toBeTruthy();
+    expect(patch.url).toContain("sendUpdates=none");
+    expect(patch.url).not.toContain("sendUpdates=all");
   });
 });
 
