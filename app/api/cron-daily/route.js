@@ -17,7 +17,7 @@ import {
 } from "@/lib/cronDailyClaim";
 import { reportError } from "@/lib/monitor";
 import { pingCronDailyCheckin } from "@/lib/honeybadgerCheckin";
-import { pingCronDailySentryCheckin } from "@/lib/sentryCheckin";
+import { pingCronDailySentryCheckinSettled } from "@/lib/sentryCheckin";
 
 /* ============================================================================
    משימה יומית אחת (Hobby מאפשר cron פעם ביום לכל ביטוי).
@@ -200,8 +200,12 @@ export async function GET(request) {
   if (!anyFailure) {
     void pingCronDailyCheckin();
     /* ‏dual-ping ל־Sentry Crons (B4 שלב 2): אותו שער הצלחה בדיוק,
-       במקביל ל־Honeybadger, עד סוף תקופת האימות והכרעת עדן. */
-    void pingCronDailySentryCheckin();
+       במקביל ל־Honeybadger, עד סוף תקופת האימות והכרעת עדן.
+       ה־Sentry ping הוא «settled» — awaited עם Sentry.flush — כי הוא
+       ההצהרה האחרונה לפני החזרת התשובה; כ־void הוא הלך לאיבוד בהקפאת
+       ה־invocation של הסרברלס והמוניטור היומי מעולם לא נוצר
+       (תיקון 21.12.2026). ה־Honeybadger נשאר fire-and-forget. */
+    await pingCronDailySentryCheckinSettled();
   }
 
   return NextResponse.json({

@@ -45,6 +45,7 @@ vi.mock("@/lib/honeybadgerCheckin", () => ({
 }));
 vi.mock("@/lib/sentryCheckin", () => ({
   pingCronDailySentryCheckin: h.pingCronSentry,
+  pingCronDailySentryCheckinSettled: h.pingCronSentry,
   pingWaRemindersSentryCheckin: vi.fn(async () => true),
   pingSentryCheckin: vi.fn(async () => true),
 }));

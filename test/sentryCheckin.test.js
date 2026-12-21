@@ -11,13 +11,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const h = vi.hoisted(() => ({
   captureCheckIn: vi.fn(() => "check-in-id-1"),
+  flush: vi.fn(async () => true),
 }));
-vi.mock("@sentry/nextjs", () => ({ captureCheckIn: h.captureCheckIn }));
+vi.mock("@sentry/nextjs", () => ({ captureCheckIn: h.captureCheckIn, flush: h.flush }));
 
 import {
   pingSentryCheckin,
   pingCronDailySentryCheckin,
   pingWaRemindersSentryCheckin,
+  pingSentryCheckinSettled,
+  pingCronDailySentryCheckinSettled,
   SENTRY_MONITOR_CRON_DAILY,
   SENTRY_MONITOR_WA_REMINDERS,
 } from "../lib/sentryCheckin.js";
@@ -28,6 +31,7 @@ const DSN = "https://public@o0.ingest.de.sentry.io/123";
 beforeEach(() => {
   vi.clearAllMocks();
   h.captureCheckIn.mockImplementation(() => "check-in-id-1");
+  h.flush.mockImplementation(async () => true);
   delete process.env.NEXT_PUBLIC_SENTRY_DSN;
 });
 afterEach(() => {
@@ -102,5 +106,59 @@ describe("pingSentryCheckin (lib/sentryCheckin)", () => {
     expect(pingSentryCheckin(SENTRY_MONITOR_CRON_DAILY, { captureCheckInImpl: injected })).toBe(true);
     expect(injected).toHaveBeenCalledTimes(1);
     expect(h.captureCheckIn).not.toHaveBeenCalled();
+  });
+});
+
+describe("pingSentryCheckinSettled (lib/sentryCheckin) — וריאנט ה־flush לנתיב היומי", () => {
+  it("is a complete no-op without a DSN (no capture, no flush)", async () => {
+    await expect(pingCronDailySentryCheckinSettled()).resolves.toBe(false);
+    expect(h.captureCheckIn).not.toHaveBeenCalled();
+    expect(h.flush).not.toHaveBeenCalled();
+  });
+
+  it("cron-daily: captures the heartbeat, then awaits flush(2000)", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_DSN = DSN;
+    await expect(pingCronDailySentryCheckinSettled()).resolves.toBe(true);
+    expect(h.captureCheckIn).toHaveBeenCalledTimes(1);
+    const [checkIn, config] = h.captureCheckIn.mock.calls[0];
+    expect(checkIn).toEqual({ monitorSlug: "kupa-cron-daily", status: "ok" });
+    expect(config).toEqual(SENTRY_MONITOR_CRON_DAILY.monitorConfig);
+    expect(h.flush).toHaveBeenCalledTimes(1);
+    expect(h.flush).toHaveBeenCalledWith(2000);
+  });
+
+  it("returns false when flush reports a delivery failure (resolves false)", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_DSN = DSN;
+    h.flush.mockImplementation(async () => false);
+    await expect(pingCronDailySentryCheckinSettled()).resolves.toBe(false);
+  });
+
+  it("never throws when flush rejects", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_DSN = DSN;
+    h.flush.mockImplementation(async () => { throw new Error("flush boom"); });
+    await expect(pingCronDailySentryCheckinSettled()).resolves.toBe(false);
+  });
+
+  it("never throws when captureCheckIn throws synchronously (flush not reached)", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_DSN = DSN;
+    h.captureCheckIn.mockImplementation(() => { throw new Error("sdk sync boom"); });
+    await expect(pingCronDailySentryCheckinSettled()).resolves.toBe(false);
+    expect(h.flush).not.toHaveBeenCalled();
+  });
+
+  it("deps injection: uses the injected capture and flush impls", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_DSN = DSN;
+    const injectedCapture = vi.fn(() => "id-y");
+    const injectedFlush = vi.fn(async () => true);
+    await expect(
+      pingSentryCheckinSettled(SENTRY_MONITOR_CRON_DAILY, {
+        captureCheckInImpl: injectedCapture,
+        flushImpl: injectedFlush,
+      }),
+    ).resolves.toBe(true);
+    expect(injectedCapture).toHaveBeenCalledTimes(1);
+    expect(injectedFlush).toHaveBeenCalledWith(2000);
+    expect(h.captureCheckIn).not.toHaveBeenCalled();
+    expect(h.flush).not.toHaveBeenCalled();
   });
 });
