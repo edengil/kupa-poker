@@ -22,7 +22,7 @@ const short = (v) => {
   const days = Math.floor(hrs / 24);
   if (days === 1) return "אתמול";
   if (days < 7) return `לפני ${days} ימים`;
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
 export default function Viewers({ supabase, online = [], groupId }) {

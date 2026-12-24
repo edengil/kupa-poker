@@ -4,6 +4,7 @@ import { getAdminSupabase } from "@/lib/supabaseAdmin";
 import { pushToTargets } from "@/lib/push";
 import { paymentPlan } from "@/lib/paymentTracking";
 import { subscriptionPlayer } from "@/lib/notifications";
+import { fmtMoney } from "@/lib/poker/format";
 import { isSettlementApproved, isAmountsApproved } from "@/lib/settlementApproval";
 import { reportError } from "@/lib/monitor";
 
@@ -43,7 +44,6 @@ async function subsForEmail(supabase, groupId, email) {
   return data || [];
 }
 
-const fmt = (v) => `${Math.round(Math.abs(Number(v) || 0)).toLocaleString("en-US")} ₪`;
 
 /**
  * POST /api/notify-transfers
@@ -123,7 +123,7 @@ export async function POST(request) {
         const playerSubs = subsByPlayer.get(name);
         if (!playerSubs?.length) continue;
         const lines = pay.map((p) =>
-          amountsApproved ? `אתה מעביר ${fmt(p.amount)} ל־${p.to}` : `יש לך העברה ל־${p.to}`
+          amountsApproved ? `אתה מעביר ${fmtMoney(p.amount)} ל־${p.to}` : `יש לך העברה ל־${p.to}`
         );
         const res = await pushToTargets(playerSubs, {
           title: "🃏 החלוקה מוכנה — קופה פוקר",
@@ -165,7 +165,7 @@ export async function POST(request) {
     }
     const res = await pushToTargets(adminSubs, {
       title: "💰 אישור תשלום — קופה פוקר",
-      body: `${payerName} אישר תשלום של ${fmt(amount)}${payeeName ? ` ל־${payeeName}` : ""}`,
+      body: `${payerName} אישר תשלום של ${fmtMoney(amount)}${payeeName ? ` ל־${payeeName}` : ""}`,
       url,
       tag: `paid-${sessionId}-${body.transferIndex ?? "x"}`,
     });

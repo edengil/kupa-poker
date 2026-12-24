@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { C } from "@/lib/poker/colors";
 import { r2 } from "@/lib/poker/helpers";
-import { fmtMoney } from "@/lib/poker/format";
+import { fmtAmount, fmtMoney } from "@/lib/poker/format";
 import { potActualFor, potRecordedFor } from "@/lib/nightShare";
 import { withoutWithdrawal } from "@/lib/poker/potEdits";
 
@@ -60,7 +60,7 @@ export function SavingsPotCard({ db, commit, isAdmin }) {
 
   const deleteWithdrawal = (originalIndex, w) => {
     const ok = confirm(
-      `לבטל את המשיכה של ${w.amount}₪ (${w.reason})? היא תימחק מההיסטוריה והיתרה תתעדכן.`
+      `לבטל את המשיכה של ${fmtAmount(w.amount)}₪ (${w.reason})? היא תימחק מההיסטוריה והיתרה תתעדכן.`
     );
     if (!ok) return;
     commit({
@@ -202,7 +202,7 @@ export function SavingsPotCard({ db, commit, isAdmin }) {
                 }}
               >
                 <span style={{ flex: 1 }}>{w.reason}</span>
-                <span style={{ color: C.cream }}>-{w.amount}₪</span>
+                <span style={{ color: C.cream }}>-{fmtAmount(w.amount)}₪</span>
                 <button
                   type="button"
                   onClick={() => deleteWithdrawal(idx, w)}

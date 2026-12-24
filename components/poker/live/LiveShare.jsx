@@ -3,6 +3,7 @@
 import { Send, X } from "../icons";
 import { ShareSheet } from "../ShareSheet";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 import { toWhatsApp, waOpen } from "@/lib/poker/helpers";
 
 /** כפתורי שליחת דוח הביט מתוך הערב החי. */
@@ -96,7 +97,7 @@ export function LiveSendPrompt({ prompt, bitReport, onDismiss }) {
             textOverflow: "ellipsis",
           }}
         >
-          {prompt.name} נכנס עוד {prompt.amt}₪
+          {prompt.name} נכנס עוד {fmtAmount(prompt.amt)}₪
         </div>
         <div style={{ fontSize: 13, color: C.dim }}>לשלוח עדכון לקבוצה?</div>
       </div>

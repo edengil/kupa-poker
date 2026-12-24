@@ -2,6 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 import { canon, DEFAULT_ALIASES } from "@/lib/poker/helpers";
 import { couplePartner } from "@/lib/paymentAccess";
 import { brassCta } from "@/lib/poker/festive";
@@ -123,7 +124,7 @@ export function TransferConfirmPopup({
                 </span>
                 {/* סכום מופיע רק כשהמנהל אישר הצגת סכומים (כלל 3) —
                     בלעדיו השורה מגיעה עם amount:‏null מהשער ב־nightConfirmations. */}
-                <b>{row.amount != null ? `${row.amount}₪ · ממתין` : "ממתין"}</b>
+                <b>{row.amount != null ? `${fmtAmount(row.amount)}₪ · ממתין` : "ממתין"}</b>
               </li>
             );
           })}

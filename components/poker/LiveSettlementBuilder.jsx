@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 import { IconBtn } from "./ui";
 import { X } from "./icons";
 import { sectionEyebrow } from "@/lib/poker/festive";
@@ -256,7 +257,7 @@ export function LiveSettlementBuilder({
       .reduce((s, [, v]) => s + ceil5(v), 0);
     if (nextTotal > (bonusCheck?.available ?? 0)) {
       setErr(
-        `סך התוספות (${nextTotal}₪) גדול ממה שזמין לך בחלוקה (${bonusCheck?.available ?? 0}₪). הקטן סכום או נקה תוספת.`
+        `סך התוספות (${fmtAmount(nextTotal)}₪) גדול ממה שזמין לך בחלוקה (${fmtAmount(bonusCheck?.available ?? 0)}₪). הקטן סכום או נקה תוספת.`
       );
       setBonusNonce((n) => n + 1);
       return;

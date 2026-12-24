@@ -2,6 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 
 /**
  * שיוך חוסר ידני של עורך החלוקה (בקשת עדן): סכום החוסר הכולל בולט,
@@ -39,7 +40,7 @@ export function ShortfallAssignPicker({
       }}
     >
       <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 6, color: C.brass }}>
-        חוסר כולל: {shortfall}₪
+        חוסר כולל: {fmtAmount(shortfall)}₪
       </div>
       <div style={{ fontSize: 13, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
         ברירת המחדל: החוסר מתחלק אוטומטית בין הזוכים. אפשר לבחור ידנית מי יישא בו וכמה —
@@ -75,7 +76,7 @@ export function ShortfallAssignPicker({
                 fontSize: 13,
               }}
             />
-            <span style={{ fontSize: 13, color: C.dim }}>₪ · זכאות {grossOf(name)}₪</span>
+            <span style={{ fontSize: 13, color: C.dim }}>₪ · זכאות {fmtAmount(grossOf(name))}₪</span>
           </div>
         ))}
       </div>
@@ -88,21 +89,21 @@ export function ShortfallAssignPicker({
         )}
         {coverage.status === "exact" && (
           <div style={{ fontSize: 13, fontWeight: 700, color: C.win }}>
-            ✓ השיוך מכסה את החוסר במלואו: {coverage.assigned}₪ מתוך {coverage.targetCover}₪
+            ✓ השיוך מכסה את החוסר במלואו: {fmtAmount(coverage.assigned)}₪ מתוך {fmtAmount(coverage.targetCover)}₪
             {coverage.targetCover !== coverage.target
-              ? ` (החוסר ${coverage.target}₪ נחתך בפועל ב־${coverage.targetCover}₪, בעיגול לחמישיות)`
+              ? ` (החוסר ${fmtAmount(coverage.target)}₪ נחתך בפועל ב־${fmtAmount(coverage.targetCover)}₪, בעיגול לחמישיות)`
               : ""}
           </div>
         )}
         {coverage.status === "partial" && (
           <div role="alert" style={{ fontSize: 13, fontWeight: 700, color: C.loss }}>
-            שויכו {coverage.assigned}₪ מתוך {coverage.targetCover}₪ — נותרו {coverage.remaining}₪
+            שויכו {fmtAmount(coverage.assigned)}₪ מתוך {fmtAmount(coverage.targetCover)}₪ — נותרו {fmtAmount(coverage.remaining)}₪
             בלי שיוך. השארית תחולק אוטומטית בין הזוכים עד שתשלימו את השיוך.
           </div>
         )}
         {coverage.status === "excess" && (
           <div role="alert" style={{ fontSize: 13, fontWeight: 700, color: C.loss }}>
-            שויכו {coverage.assigned}₪ — {coverage.excess}₪ מעבר לחוסר ({coverage.targetCover}₪).
+            שויכו {fmtAmount(coverage.assigned)}₪ — {fmtAmount(coverage.excess)}₪ מעבר לחוסר ({fmtAmount(coverage.targetCover)}₪).
             העודף מעבר לחוסר לא ייחתך — רק סכום החוסר עצמו נחתך מהזוכים; הקטינו סכום כדי לכסות בדיוק.
           </div>
         )}

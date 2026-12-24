@@ -20,7 +20,7 @@ describe("end of night — the group gets the upgraded summary, once", () => {
       { now: NIGHT_26_9.endedAt }
     );
     expect(reply).toContain("נתנאל כהן יצא עם 0 ג'יטונים · נתנאל כהן חייב 200₪");
-    expect(reply).toContain("כולם סגורים · קופה 1125₪");
+    expect(reply).toContain("כולם סגורים · קופה 1,125₪");
     expect(reply).not.toContain("כניסות מתוכם");
     expect(reply).not.toContain("27/09/2026");
     expect(reply).not.toContain("אורן גיל חייב ");

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { C, RADIUS, SEAT } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 import { dur, hhmm } from "@/lib/poker/helpers";
 import { playerChips } from "@/lib/liveView";
 
@@ -83,7 +84,7 @@ export function PokerTable({
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          {pot}₪
+          {fmtAmount(pot)}₪
         </div>
         <div style={{ fontSize: 13, color: C.dim, fontVariantNumeric: "tabular-nums" }}>
           {potChips} ג&apos;יטונים
@@ -158,7 +159,7 @@ export function PokerTable({
               {p.name}
             </span>
             <span style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
-              {+p.buyin || 0}₪
+              {fmtAmount(+p.buyin || 0)}₪
             </span>
             <span style={{ fontSize: 13, color: C.dim, fontVariantNumeric: "tabular-nums" }}>
               {chips} ג&apos;
@@ -178,7 +179,7 @@ export function PokerTable({
           pointerEvents: "none",
         }}
       >
-        {readOnly ? "צפייה בלבד" : `לחיצה על שחקן מוסיפה ${addAmt}₪`}
+        {readOnly ? "צפייה בלבד" : `לחיצה על שחקן מוסיפה ${fmtAmount(addAmt)}₪`}
       </div>
     </div>
   );

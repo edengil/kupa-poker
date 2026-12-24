@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle2 } from "../icons";
 import { C } from "@/lib/poker/colors";
 import { r2 } from "@/lib/poker/helpers";
+import { fmtAmount } from "@/lib/poker/format";
 import { brassCta, brassCtaMuted } from "@/lib/poker/festive";
 import { labelAction } from "@/lib/liveActionLog";
 
@@ -23,7 +24,7 @@ export function LiveDistributionPanel({
   onCancelGame,
 }) {
   const chipsDiff = cashSumChips - potChips;
-  const diffShekels = Math.abs(r2(chipsDiff / cps)).toLocaleString("en-US");
+  const diffShekels = fmtAmount(Math.abs(r2(chipsDiff / cps)));
   return (
     <>
       {anyCash && (

@@ -69,7 +69,7 @@ describe("G — טקסט חלוקה לקבוצה (settlementTextForSession)", ()
     const text = settlementTextForSession(approved);
     expect(text).toContain("אורן מעבירה 45 לעדן גיל");
     expect(text).toContain("דן ינקלוביץ מעביר 100 לקובי סעדה");
-    expect(text).toContain("חסרו 22.5₪");
+    expect(text).toContain("חסרו 22.50₪");
     expect(text).not.toContain("קופת חיסכון");
     /* כיור השאריות נקרא «עדן» (20.12.2026) — שם שהוא תת־מחרוזת של שם השחקן
        "עדן גיל", ולכן הבדיקה היא על נמען מדויק: שורת העברה אל "עדן" לבדו

@@ -174,7 +174,7 @@ describe("LiveDistributionPanel — השוואה נקייה חולקו/חזרו"
     expect(html).toContain("3230");
     expect(html).toContain("3135");
     expect(html).toContain("חזרו 95 ג&#x27;יטונים יותר ממה שחולקו");
-    expect(html).toContain("פער פלוס 47.5₪");
+    expect(html).toContain("פער פלוס 47.50₪");
     expect(html).not.toContain("לא תואמים לקופה");
   });
 
@@ -186,7 +186,7 @@ describe("LiveDistributionPanel — השוואה נקייה חולקו/חזרו"
   it("חוסר ג'יטונים — מנוסח כחסרים מהחלוקה", () => {
     const html = renderPanel(3000, 3135);
     expect(html).toContain("חסרים 135 ג&#x27;יטונים מהחלוקה");
-    expect(html).toContain("פער חוסר 67.5₪");
+    expect(html).toContain("פער חוסר 67.50₪");
     expect(html).not.toContain("לא תואמים לקופה");
   });
 });

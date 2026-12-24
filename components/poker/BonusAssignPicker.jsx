@@ -2,6 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 import { ceil5 } from "@/lib/settlement";
 
 /**
@@ -45,7 +46,7 @@ export function BonusAssignPicker({
       </div>
       <div style={{ fontSize: 13, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
         אפשר להוסיף סכום לשחקן על חשבונך: הסכום יורד מהחלק שלך בחלוקה ומתווסף לשחקן.
-        זמין לך מהחלוקה: {bonusCheck?.available ?? 0}₪. סכום מתעגל למעלה לכפולת־5, כמו
+        זמין לך מהחלוקה: {fmtAmount(bonusCheck?.available ?? 0)}₪. סכום מתעגל למעלה לכפולת־5, כמו
         בשאר החלוקה.
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -78,9 +79,9 @@ export function BonusAssignPicker({
               }}
             />
             <span style={{ fontSize: 13, color: C.dim }}>
-              ₪ · נטו {balanceOf(name)}₪
+              ₪ · נטו {fmtAmount(balanceOf(name))}₪
               {bonuses[name] && ceil5(bonuses[name]) !== bonuses[name]
-                ? ` · יתווספו ${ceil5(bonuses[name])}₪`
+                ? ` · יתווספו ${fmtAmount(ceil5(bonuses[name]))}₪`
                 : ""}
             </span>
           </div>
@@ -95,8 +96,8 @@ export function BonusAssignPicker({
         )}
         {hasBonuses && bonusCheck?.ok && (
           <div style={{ fontSize: 13, fontWeight: 700, color: C.win }}>
-            ✓ סך התוספות: {bonusCheck.total}₪ על חשבונך — יישארו לך{" "}
-            {bonusCheck.available - bonusCheck.total}₪ מהחלק שלך.
+            ✓ סך התוספות: {fmtAmount(bonusCheck.total)}₪ על חשבונך — יישארו לך{" "}
+            {fmtAmount(bonusCheck.available - bonusCheck.total)}₪ מהחלק שלך.
           </div>
         )}
         {over && (

@@ -98,7 +98,7 @@ export function PersonalHighlightsCard({ db, playerName, compact = false }) {
         style={{
           position: "absolute",
           top: -14,
-          left: -4,
+          insetInlineEnd: -4,
           fontSize: 72,
           color: C.brass,
           animation: "hlSpade 5s ease-in-out infinite",

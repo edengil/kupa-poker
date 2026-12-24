@@ -2,6 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 
 /**
  * רשימת התשלומים הידניים של עורך החלוקה: עריכת סכום inline וביטול אחרונה.
@@ -39,7 +40,7 @@ export function ManualPaymentsList({
           <li key={p.id}>
             {p.from} → {p.to} ·{" "}
             {p.fromSplit ? (
-              <>{p.amount}₪</>
+              <>{fmtAmount(p.amount)}₪</>
             ) : (
               <input
                 key={`${p.id}:${p.amount}:${editNonce}`}

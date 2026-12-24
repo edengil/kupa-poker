@@ -57,7 +57,7 @@ test.describe("כרטיס הערב — קופה וסימונים מהכרטיס"
     const potRow = page.getByTestId("night-confirm-pot-row");
     await expect(potRow).toBeVisible();
     await expect(potRow).toContainText("קופת חיסכון");
-    await expect(potRow).toContainText("65₪");
+    await expect(potRow).toContainText("65 ₪");
     await expect(page.getByTestId("night-confirm-pot-state")).toHaveText("ממתין");
     await expect(panel).toContainText("נסגרו 0 מתוך 4");
 
@@ -67,8 +67,8 @@ test.describe("כרטיס הערב — קופה וסימונים מהכרטיס"
     await expect(input).toHaveValue("65");
     await input.fill("80");
     await page.getByTestId("night-confirm-pot-edit-save").click();
-    await expect(potRow).toContainText("80₪");
-    await expect(potRow).toContainText("רשום: 65₪");
+    await expect(potRow).toContainText("80 ₪");
+    await expect(potRow).toContainText("רשום: 65 ₪");
     await expect(page.getByTestId("night-confirm-pot-state")).toHaveText("ממתין");
 
     /* סימון כל שורות השחקנים והקופה מהכרטיס — עד מונה מלא */
@@ -101,7 +101,7 @@ test.describe("כרטיס הערב — קופה וסימונים מהכרטיס"
     const panelAfter = page.getByTestId("latest-night-confirmations");
     await expect(panelAfter).toContainText("נסגרו 3 מתוך 4");
     await expect(page.getByTestId("night-confirm-pot-state")).toHaveText(/הופקד/);
-    await expect(page.getByTestId("night-confirm-pot-row")).toContainText("80₪");
+    await expect(page.getByTestId("night-confirm-pot-row")).toContainText("80 ₪");
   });
 
   test("העברה מסומנת נעולה לעריכה בעורך — ואחרי ביטול הסימון העריכה עוברת (החלטה 4)", async ({ page }) => {

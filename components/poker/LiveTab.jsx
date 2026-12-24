@@ -5,7 +5,7 @@ import { store, flushStore, subscribeStoreKey } from "@/lib/store";
 import { buildReport, DEFAULT_BUYIN, ENTRY } from "@/lib/report";
 import { nightSummaryText } from "@/lib/nightShare";
 import { C } from "@/lib/poker/colors";
-import { fmt } from "@/lib/poker/format";
+import { fmt, fmtAmount } from "@/lib/poker/format";
 import { r2, AL, canon, waSend, potForBuyin } from "@/lib/poker/helpers";
 import { applyTipTotalsToPlayers, canonLivePlayers, liveAlreadySaved } from "@/lib/liveMerge";
 import { pickLiveMeta } from "@/lib/liveMeta";
@@ -340,7 +340,7 @@ export function LiveTab({
     return () => clearInterval(id);
   }, [startedAt, players.length]);
   const now = new Date();
-  const dLbl = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+  const dLbl = `${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}.${now.getFullYear()}`;
   /* פעולות השחקן והקנייה חולצו ל־live/livePlayerActions (גל 8, 8.2) */
   const { addPlayer, bump, editBuyin, setField, commitCashout, rm } =
     createLivePlayerActions({
@@ -715,6 +715,7 @@ export function LiveTab({
           <label style={{ display: "block", fontSize: 13, color: C.dim, margin: "4px 0 12px" }}>
             🃏 יד הערב (לא חובה — טקסט חופשי, יישמר עם הערב ויופיע בעמוד הערב הציבורי)
             <input
+              dir="auto"
               value={handOfNight}
               onChange={(e) => setHandOfNight(e.target.value)}
               placeholder="למשל: אבי תפס סטרייט פלוש על הריבר"
@@ -735,7 +736,7 @@ export function LiveTab({
             >
               <div style={{ fontWeight: 700, marginBottom: 4 }}>🏦 קופת חיסכון מהערב — לאישורך</div>
               <div style={{ color: C.dim, fontSize: 13, marginBottom: 8 }}>
-                מחושב אוטומטית: {savingsPot}₪ (5% מהקניות) · יישמר בפועל {effectivePot(savingsPot, "")}₪ — עיגול למטה לכפולת־5. אם השדה ריק — יישמר הבפועל הזה.
+                מחושב אוטומטית: {fmtAmount(savingsPot)}₪ (5% מהקניות) · יישמר בפועל {fmtAmount(effectivePot(savingsPot, ""))}₪ — עיגול למטה לכפולת־5. אם השדה ריק — יישמר הבפועל הזה.
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <input
@@ -769,12 +770,12 @@ export function LiveTab({
               </div>
               {potDraft.trim() !== "" && (
                 <div style={{ fontSize: 13, color: C.brass, marginTop: 6 }}>
-                  יישמר בפועל: {effectivePot(savingsPot, potDraft)}₪
+                  יישמר בפועל: {fmtAmount(effectivePot(savingsPot, potDraft))}₪
                 </div>
               )}
               {potDraft.trim() !== "" && savingsPot - effectivePot(savingsPot, potDraft) > 0 && (
                 <div style={{ fontSize: 13, color: C.brass, marginTop: 4 }}>
-                  הפרש קופה אליך: +{r2(savingsPot - effectivePot(savingsPot, potDraft))}₪ — יזוכה לך בחלוקת הערב, לא ייכנס לקופה
+                  הפרש קופה אליך: +{fmtAmount(r2(savingsPot - effectivePot(savingsPot, potDraft)))}₪ — יזוכה לך בחלוקת הערב, לא ייכנס לקופה
                 </div>
               )}
             </div>

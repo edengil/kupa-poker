@@ -26,7 +26,7 @@ export const planLabel = (plan) => {
   if (!plan?.iso) return "";
   const d = new Date(plan.iso + "T12:00:00");
   const weekday = d.toLocaleDateString("he-IL", { weekday: "long" });
-  const date = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const date = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
   return `${weekday} · ${date}${plan.time ? ` · ${plan.time}` : ""}`;
 };
 
@@ -218,7 +218,7 @@ export function RsvpCard({ supabase, groupId, plan }) {
         style={{
           position: "absolute",
           top: -18,
-          left: -8,
+          insetInlineEnd: -8,
           fontSize: 88,
           color: C.brass,
           animation: "rsvpSpade 4.5s ease-in-out infinite",

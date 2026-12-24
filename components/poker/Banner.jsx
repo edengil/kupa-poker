@@ -47,7 +47,7 @@ export function Banner({ db, onPlayer, scope, setScope, y, setY, mo, setMo }) {
         style={{
           position: "absolute",
           top: -10,
-          left: 8,
+          insetInlineEnd: 8,
           fontSize: 56,
           color: C.brass,
           opacity: 0.08,

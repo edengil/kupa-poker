@@ -2,6 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 import { brassCta } from "@/lib/poker/festive";
 
 /**
@@ -51,7 +52,7 @@ export function ManualPaymentForm({
               }}
             >
               <span>{d.name}</span>
-              <b style={{ color: C.loss }}>{d.owe}₪</b>
+              <b style={{ color: C.loss }}>{fmtAmount(d.owe)}₪</b>
             </button>
           ))}
         </div>
@@ -80,7 +81,7 @@ export function ManualPaymentForm({
             >
               {creditors.map((c) => (
                 <option key={c.name} value={c.name}>
-                  {c.name} · נותר {c.due}₪
+                  {c.name} · נותר {fmtAmount(c.due)}₪
                 </option>
               ))}
             </select>

@@ -1,7 +1,7 @@
 "use client";
 
 import { C } from "@/lib/poker/colors";
-import { fmt } from "@/lib/poker/format";
+import { fmt, fmtAmount } from "@/lib/poker/format";
 
 /* לוח ריבאיים בזמן אמת — מי קנה מחדש הכי הרבה וכמה נכנס לקופה עד עכשיו. */
 export function LiveRebuysBoard({ board }) {
@@ -28,7 +28,7 @@ export function LiveRebuysBoard({ board }) {
       >
         <span style={{ color: C.dim }}>🔁 ריבאיים עד עכשיו</span>
         <b style={{ fontVariantNumeric: "tabular-nums" }}>
-          {board.totalRebuys} · בקופה {board.totalPot.toLocaleString("en-US")}₪
+          {board.totalRebuys} · בקופה {fmtAmount(board.totalPot)}₪
         </b>
       </div>
       {board.topRebuyer && (
@@ -51,7 +51,7 @@ export function LiveRebuysBoard({ board }) {
             >
               <span style={{ color: C.cream }}>{r.name}</span>
               <span style={{ fontVariantNumeric: "tabular-nums" }}>
-                {r.rebuys} ריבאיים · {r.buyin.toLocaleString("en-US")}₪
+                {r.rebuys} ריבאיים · {fmtAmount(r.buyin)}₪
               </span>
             </div>
           ))}

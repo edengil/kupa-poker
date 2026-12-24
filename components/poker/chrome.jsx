@@ -3,7 +3,7 @@
 import React from "react";
 import { EGMark } from "../Logo";
 import { C } from "@/lib/poker/colors";
-import { fmtGap } from "@/lib/poker/format";
+import { fmtAmount, fmtGap } from "@/lib/poker/format";
 import { r2 } from "@/lib/poker/helpers";
 import {
   AlertTriangle,
@@ -88,7 +88,7 @@ export function Header({ noticeCount = 0, onOpenNotices }) {
               style={{
                 position: "absolute",
                 top: -6,
-                left: -6,
+                insetInlineEnd: -6,
                 minWidth: 18,
                 height: 18,
                 padding: "0 4px",
@@ -235,13 +235,13 @@ export function BalanceMeter({ bal, pot = null }) {
         <span style={{ color: C.win }}>
           מגיע{" "}
           <b style={{ fontVariantNumeric: "tabular-nums" }}>
-            {pos.toLocaleString("en-US")}
+            {fmtAmount(pos)}
           </b>
         </span>
         <span style={{ color: C.loss }}>
           חייב{" "}
           <b style={{ fontVariantNumeric: "tabular-nums" }}>
-            {neg.toLocaleString("en-US")}
+            {fmtAmount(neg)}
           </b>
         </span>
       </div>
@@ -281,8 +281,8 @@ export function BalanceMeter({ bal, pot = null }) {
             ? `פער ${fmtGap(gap)} (עודף מגיע)`
             : showPot
               ? rest === 0
-                ? `קופת חיסכון: ${potVal.toLocaleString("en-US")}₪ (נשמרת אצל עדן גיל)`
-                : `קופת חיסכון: ${potVal.toLocaleString("en-US")}₪ (נשמרת אצל עדן גיל) · פער ${fmtGap(rest)}`
+                ? `קופת חיסכון: ${fmtAmount(potVal)}₪ (נשמרת אצל עדן גיל)`
+                : `קופת חיסכון: ${fmtAmount(potVal)}₪ (נשמרת אצל עדן גיל) · פער ${fmtGap(rest)}`
               : `פער ${fmtGap(gap)}`}
       </div>
     </div>

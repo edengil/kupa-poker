@@ -2,6 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
+import { fmtAmount } from "@/lib/poker/format";
 
 /**
  * בחירת כיווני העיגול של עורך החלוקה הידנית (עידן־קופה).
@@ -37,7 +38,7 @@ export function RoundingDirsPicker({
           const cur = dirs[name] || "auto";
           const net = finalAmountOf(name);
           const amountLabel =
-            net > 0 ? `יקבל ${net}₪` : net < 0 ? `ישלם ${-net}₪` : "סגור";
+            net > 0 ? `יקבל ${fmtAmount(net)}₪` : net < 0 ? `ישלם ${fmtAmount(-net)}₪` : "סגור";
           return (
             <div
               key={name}

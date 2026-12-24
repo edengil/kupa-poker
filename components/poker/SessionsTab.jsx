@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { C } from "@/lib/poker/colors";
-import { fmt, fmtGap } from "@/lib/poker/format";
+import { fmt, fmtAmount, fmtGap, fmtMoney } from "@/lib/poker/format";
 import { AL, canon, r2 } from "@/lib/poker/helpers";
 import { Empty, IconBtn, StatusChip } from "./ui";
 import { ChevronDown, Pencil, Share2, Trash2 } from "./icons";
@@ -444,8 +444,8 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                             </span>
                           )}
                           <span style={{ color: C.brass, fontSize: 13, marginInlineStart: 6 }}>
-                            (רשום: {potRecordedFor(s)}₪
-                            {potActualFor(s) !== potRecordedFor(s) ? ` · בפועל ${potActualFor(s)}₪` : ""})
+                            (רשום: {fmtMoney(potRecordedFor(s))}
+                            {potActualFor(s) !== potRecordedFor(s) ? ` · בפועל ${fmtMoney(potActualFor(s))}` : ""})
                           </span>
                           {potUnderfundedText(row) && (
                             <span
@@ -552,7 +552,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                             </span>
                           )}
                         </span>
-                        <b>{row.amount}₪</b>
+                        <b>{fmtMoney(row.amount)}</b>
                         <StatusChip closed={row.closed} testId="night-confirm-pot-state">
                           {potConfirmationStatusText(row)}
                         </StatusChip>
@@ -584,7 +584,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                         <span style={{ flex: 1 }}>
                           {row.from} אל {row.to}
                         </span>
-                        <b>{row.amount}₪</b>
+                        <b>{fmtMoney(row.amount)}</b>
                         <StatusChip closed={row.closed} testId={`night-confirm-state-${row.index}`}>
                           {confirmationStatusText(row)}
                         </StatusChip>
@@ -727,7 +727,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                 style={{
                   flex: 1,
                   background: C.loss,
-                  color: "#fff",
+                  color: C.feltDeep,
                   border: "none",
                   borderRadius: 10,
                   padding: "11px 12px",

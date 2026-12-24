@@ -447,7 +447,7 @@ export function LastSettlementCard({
             </>
           )}
         </span>
-        {amountsVisible ? <b>{transfer.amount}₪</b> : <b>₪•••</b>}
+        {amountsVisible ? <b>{fmtMoney(transfer.amount)}</b> : <b>₪•••</b>}
         {/* כפתור «מספר לביט» לא מוצג למקבלי פייבוקס/מזומן בלבד (כלל 11:
             עדן/אורן לעולם לא מקבלים בביט — אין להציע הוראת ביט אליהם). */}
         {amountsVisible && playerPhone(db, transfer.to) && (isAdmin || isSelf(transfer)) && !isCashOnly(transfer.to) && (
@@ -456,7 +456,7 @@ export function LastSettlementCard({
             aria-label={`העתק מספר וסכום: ${transfer.to}, ${transfer.amount} שקלים`}
             onClick={async (e) => {
               e.preventDefault();
-              const text = `להעברה בביט: ${playerPhone(db, transfer.to)} · ${transfer.amount}₪`;
+              const text = `להעברה בביט: ${playerPhone(db, transfer.to)} · ${fmtMoney(transfer.amount)}`;
               try {
                 await navigator.clipboard.writeText(text);
                 setCopiedIdx(index);

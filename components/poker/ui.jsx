@@ -86,7 +86,7 @@ export function Empty({ text }) {
         style={{
           position: "absolute",
           top: 6,
-          left: 10,
+          insetInlineEnd: 10,
           fontSize: 42,
           color: C.brass,
           opacity: 0.12,
@@ -301,7 +301,7 @@ export function Select({ value, onChange, options, label, grow }) {
           size={16}
           style={{
             position: "absolute",
-            left: 10,
+            insetInlineEnd: 10,
             top: "50%",
             transform: "translateY(-50%)",
             pointerEvents: "none",

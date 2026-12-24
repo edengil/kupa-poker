@@ -6,6 +6,7 @@ import { nightSummaryText, sessionFromLive, tipSummaryForSession } from "../nigh
 import { assignPodiumMedals } from "../podiumMedals.js";
 import { settlementAppUrl, withSettlementLink } from "../settlementInvite.js";
 import { r2, type WaLiveState, type WaPlayer } from "./state";
+import { fmtAmount } from "../poker/format.js";
 
 interface SiteCmd {
   siteUrl?: string;
@@ -35,7 +36,7 @@ export function finalSummary(
 export function allClosedNote(state: WaLiveState): string {
   const pot = r2(state.players.reduce((t, p) => t + (+p.buyin || 0), 0));
   return [
-    `✅ כולם סגורים · קופה ${pot}₪`,
+    `✅ כולם סגורים · קופה ${fmtAmount(pot)}₪`,
     "עדן — סגור את הערב באפליקציה ואשר את ההעברות.",
     "הסיכום המלא עם לינק לסימון «שולם» יישלח לקבוצה מיד אחרי זה.",
   ].join("\n");
@@ -55,7 +56,7 @@ export function snapshot(state: WaLiveState, cps: number = CPS): string {
   // רק מה שאין בדוח שמתחתיו — התאריך, השעון ומונה הכניסות כבר שם
   const rows = [
     `${ps.length} שחקנים · ${ps.length - closed.length} בשולחן · ${closed.length} סגרו`,
-    `קופה ${pot}₪ · ${r2(pot * cps)} ג'יטונים`,
+    `קופה ${fmtAmount(pot)}₪ · ${fmtAmount(r2(pot * cps))} ג'יטונים`,
   ];
   if (prepared !== null && prepared - pot / 50 <= 3)
     rows.push(`⚠️ נשארו ${r2(prepared - pot / 50)} כניסות בלבד`);
@@ -72,13 +73,13 @@ export function closingStatus(state: WaLiveState, cps: number = CPS): string {
     const net = netOf(p, cps);
     const g = (male: string, female: string): string => byGender(p.name, male, female);
     if (net === 0) return `${g("סגר", "סגרה")} באפס`;
-    return net > 0 ? `${g("מגיע", "מגיעה")} ${net}₪` : `${g("חייב", "חייבת")} ${-net}₪`;
+    return net > 0 ? `${g("מגיע", "מגיעה")} ${fmtAmount(net)}₪` : `${g("חייב", "חייבת")} ${fmtAmount(-net)}₪`;
   };
   const { winners, even, losers, open } = partitionByNet(state.players, cps);
   const closedLine = (x: { p: WaPlayer }): string =>
-    `✅ ${x.p.name} · ${byGender(x.p.name, "נכנס", "נכנסה")} ${r2(+x.p.buyin || 0)}₪ · ${byGender(x.p.name, "יצא", "יצאה")} ${r2(+x.p.cashout || 0)} ג׳ · ${netWord(x.p)}`;
+    `✅ ${x.p.name} · ${byGender(x.p.name, "נכנס", "נכנסה")} ${fmtAmount(r2(+x.p.buyin || 0))}₪ · ${byGender(x.p.name, "יצא", "יצאה")} ${r2(+x.p.cashout || 0)} ג׳ · ${netWord(x.p)}`;
   const openLine = (p: WaPlayer): string =>
-    `⏳ ${p.name} · ${byGender(p.name, "נכנס", "נכנסה")} ${r2(+p.buyin || 0)}₪`;
+    `⏳ ${p.name} · ${byGender(p.name, "נכנס", "נכנסה")} ${fmtAmount(r2(+p.buyin || 0))}₪`;
   const groups = [
     winners.map(closedLine),
     even.map(closedLine),
@@ -86,7 +87,7 @@ export function closingStatus(state: WaLiveState, cps: number = CPS): string {
     open.map(openLine),
   ].filter((g) => g.length);
   const lines = groups.flatMap((g, i) => (i ? ["", ...g] : g));
-  return [`קופה ${pot}₪ · ${r2(pot * cps)} ג'יטונים`, ...lines].join("\n");
+  return [`קופה ${fmtAmount(pot)}₪ · ${fmtAmount(r2(pot * cps))} ג'יטונים`, ...lines].join("\n");
 }
 
 /* -------------------------- חשבון סופי --------------------------

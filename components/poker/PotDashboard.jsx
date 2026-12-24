@@ -128,7 +128,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
     >
       <div style={{ fontSize: 13, color: C.dim, marginBottom: 4 }}>{label}</div>
       <div style={{ fontSize: 20, fontWeight: 800, color: accent ? C.brass : C.cream, fontVariantNumeric: "tabular-nums" }}>
-        {value}₪
+        {fmtMoney(value)}
       </div>
       {sub && <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>{sub}</div>}
     </div>
@@ -334,7 +334,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
                 ) : (
                   <span style={{ color: C.cream }}>
                     בפועל:{" "}
-                    <b style={{ fontVariantNumeric: "tabular-nums" }}>{e.actual}₪</b>{" "}
+                    <b style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(e.actual)}</b>{" "}
                     <button
                       type="button"
                       onClick={() => {
@@ -353,7 +353,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
               </div>
               {e.actual !== e.recorded && (
                 <div style={{ fontSize: 13, color: C.dim, marginTop: 4 }}>
-                  נשמרו בפועל {e.actual}₪ מתוך {e.recorded}₪ רשומים — היתרה
+                  נשמרו בפועל {fmtMoney(e.actual)} מתוך {fmtMoney(e.recorded)} רשומים — היתרה
                   הראשית עוקבת אחרי ה&quot;בפועל&quot;.
                 </div>
               )}
