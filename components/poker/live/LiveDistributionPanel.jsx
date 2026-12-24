@@ -101,7 +101,7 @@ export function LiveDistributionPanel({
         </p>
       )}
       {actionLog.length > 0 && (
-        <details style={{ marginTop: 10, color: C.dim, fontSize: 12 }}>
+        <details style={{ marginTop: 10, color: C.dim, fontSize: 13 }}>
           <summary style={{ cursor: "pointer" }}>יומן פעולות ({actionLog.length})</summary>
           <ul style={{ margin: "8px 0 0", paddingInlineStart: 18, lineHeight: 1.7 }}>
             {[...actionLog].reverse().slice(0, 8).map((a) => (
@@ -116,7 +116,7 @@ export function LiveDistributionPanel({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          fontSize: 11.5,
+          fontSize: 13,
           color: C.dim,
         }}
       >
@@ -136,7 +136,7 @@ export function LiveDistributionPanel({
                 background: "none",
                 border: "none",
                 color: C.brass,
-                fontSize: 11.5,
+                fontSize: 13,
                 cursor: "pointer",
                 textDecoration: "underline",
                 fontFamily: "inherit",
@@ -151,7 +151,7 @@ export function LiveDistributionPanel({
               background: "none",
               border: "none",
               color: C.loss,
-              fontSize: 11.5,
+              fontSize: 13,
               cursor: "pointer",
               textDecoration: "underline",
               fontFamily: "inherit",

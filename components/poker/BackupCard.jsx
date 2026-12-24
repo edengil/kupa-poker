@@ -200,7 +200,7 @@ export function BackupCard({ db, commit, groupId = null }) {
         <Download size={16} />
         גיבוי וייצוא
       </div>
-      <p style={{ fontSize: 12, color: C.dim, marginTop: 0, lineHeight: 1.6 }}>
+      <p style={{ fontSize: 13, color: C.dim, marginTop: 0, lineHeight: 1.6 }}>
         גיבוי מלא ב־JSON (כולל הגדרות וערב חי), ייבוא חזרה, או ייצוא ערבים ושחקנים לקובץ שאפשר
         לפתוח באקסל.
       </p>
@@ -253,7 +253,7 @@ export function BackupCard({ db, commit, groupId = null }) {
       {groupId && (
         <div style={{ marginTop: 14, borderTop: `1px solid ${C.line}`, paddingTop: 12 }}>
           <div style={{ fontSize: 14, marginBottom: 4 }}>צילומי גיבוי בשרת</div>
-          <p style={{ fontSize: 12, color: C.dim, marginTop: 0, lineHeight: 1.6 }}>
+          <p style={{ fontSize: 13, color: C.dim, marginTop: 0, lineHeight: 1.6 }}>
             צילום שרת נשמר גם אם הקבוצה תימחק: צילום יומי אוטומטי, צילום חובה לפני כל מחיקה,
             וצילום ידני כאן. שחזור יוצר קבוצה חדשה מהצילום.
           </p>
@@ -294,7 +294,7 @@ export function BackupCard({ db, commit, groupId = null }) {
                 >
                   <span style={{ flex: 1 }}>
                     {REASON_LABELS[s.reason] || s.reason} ·{" "}
-                    {new Date(s.created_at).toLocaleString("he-IL")}
+                    {new Date(s.created_at).toLocaleString("he-IL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}
                   </span>
                   <button
                     type="button"
@@ -310,7 +310,7 @@ export function BackupCard({ db, commit, groupId = null }) {
             </div>
           )}
           {snapshots && snapshots.length === 0 && (
-            <p style={{ fontSize: 12, color: C.dim }}>אין עדיין צילומים לקבוצה הזו.</p>
+            <p style={{ fontSize: 13, color: C.dim }}>אין עדיין צילומים לקבוצה הזו.</p>
           )}
         </div>
       )}

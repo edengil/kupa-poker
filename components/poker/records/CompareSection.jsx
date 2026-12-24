@@ -15,11 +15,11 @@ export function CompareSection({ cmp, cmpYear, setCmpYear, cmpSelection, toggleC
   <div style={sectionTitle({ margin: "12px 2px 0" })}>
     📈 השוואת שחקנים · {cmpYear === "all" ? "כל הזמנים" : cmpYear}
   </div>
-  <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 11.5, lineHeight: 1.6 }}>
-    בחרו עד {COMPARE_MAX} שחקנים וראו את מרוץ הרווח המצטבר ערב־ערב — מי עקף את מי ומתי.
+  <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 13, lineHeight: 1.6 }}>
+    בחר עד {COMPARE_MAX} שחקנים וראה את מרוץ הרווח המצטבר ערב־ערב — מי עקף את מי ומתי.
   </p>
   <label style={{ display: "block", margin: "0 2px 10px" }}>
-    <div style={{ fontSize: 12, color: C.dim, marginBottom: 5 }}>שנה להשוואה</div>
+    <div style={{ fontSize: 13, color: C.dim, marginBottom: 5 }}>שנה להשוואה</div>
     <select
       value={String(cmpYear)}
       onChange={(e) =>
@@ -58,7 +58,7 @@ export function CompareSection({ cmp, cmpYear, setCmpYear, cmpSelection, toggleC
             gap: 5,
             padding: "5px 10px",
             borderRadius: 999,
-            fontSize: 12,
+            fontSize: 13,
             fontFamily: "inherit",
             cursor: "pointer",
             border: `1px solid ${active ? SERIES_COLORS[idx % SERIES_COLORS.length] : C.line}`,
@@ -94,7 +94,7 @@ export function CompareSection({ cmp, cmpYear, setCmpYear, cmpSelection, toggleC
               display: "inline-flex",
               alignItems: "center",
               gap: 5,
-              fontSize: 12,
+              fontSize: 13,
               color: C.cream,
             }}
           >

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
-import { fmt, MONTHS } from "@/lib/poker/format";
+import { fmt, fmtAmount, MONTHS } from "@/lib/poker/format";
 import { RecordCard, recordDate as dt } from "./RecordCard";
 
 /* שיאי כל הזמנים — חולץ מ־RecordsTab. */
@@ -84,7 +84,7 @@ export function AllTimeSection({ recs }) {
   )}
   {recs.roller && recs.roller.sd > 0 && (
     <RecordCard icon="🌪️" title="רכבת ההרים — הכי תנודתי" holder={recs.roller.name}
-      value={`±${recs.roller.sd}₪`}
+      value={`±${fmtAmount(recs.roller.sd)}₪`}
       sub="כמה רחוק הוא מהממוצע של עצמו בערב טיפוסי" />
   )}
   {recs.stormyNight && recs.stormyNight.moved > 0 && (

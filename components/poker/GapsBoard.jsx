@@ -2,16 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import { C } from "@/lib/poker/colors";
-import { fmt } from "@/lib/poker/format";
+import { fmt, fmtDateHe } from "@/lib/poker/format";
 import { ChevronDown, AlertTriangle } from "./icons";
 import { buildGapsReport, DEFAULT_LARGE_GAP } from "@/lib/poker/gapsBoard.js";
 import { computeOpenDebts } from "@/lib/poker/openDebts.js";
 
 function fmtIsoHe(iso) {
   if (!iso || typeof iso !== "string") return iso || "";
-  const [y, m, d] = iso.split("-");
-  if (!y || !m || !d) return iso;
-  return `${Number(d)}.${Number(m)}.${y}`;
+  return fmtDateHe(iso);
 }
 
 /**
@@ -64,7 +62,7 @@ export function GapsBoard({ db, minAbsGap = DEFAULT_LARGE_GAP }) {
           {badge > 0 && (
             <span
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: 700,
                 color: C.feltDeep,
                 background: C.brass,
@@ -81,7 +79,7 @@ export function GapsBoard({ db, minAbsGap = DEFAULT_LARGE_GAP }) {
 
       {open && (
         <div style={{ padding: "0 14px 14px" }}>
-          <p style={{ fontSize: 12.5, color: C.dim, marginTop: 0, lineHeight: 1.55 }}>
+          <p style={{ fontSize: 13, color: C.dim, marginTop: 0, lineHeight: 1.55 }}>
             רשימה שקטה לעדכון נתונים — לא חסימה. פערים מסיכום שנתי, לילות בלי סיכום
             מהצ&apos;אט, וכינויים שכדאי ליישר.
           </p>
@@ -99,12 +97,12 @@ export function GapsBoard({ db, minAbsGap = DEFAULT_LARGE_GAP }) {
                         {fmt(d.total)}
                       </span>
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 3, lineHeight: 1.55 }}>
+                    <div style={{ fontSize: 13, color: C.dim, marginTop: 3, lineHeight: 1.55 }}>
                       {d.lines
-                        .map((l) => `${l.from} ← ${l.to} · ${fmt(l.amount)} · ערב ${fmtIsoHe(l.iso)}`)
+                        .map((l) => `${l.from} ← ${l.to} · ${fmt(l.amount)}₪ · ערב ${fmtIsoHe(l.iso)}`)
                         .join(" · ")}
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.brass, marginTop: 2 }}>
+                    <div style={{ fontSize: 13, color: C.brass, marginTop: 2 }}>
                       החוב הוותיק בן {d.ageDays} ימים · {d.nights} ערבים פתוחים
                     </div>
                   </li>
@@ -126,13 +124,13 @@ export function GapsBoard({ db, minAbsGap = DEFAULT_LARGE_GAP }) {
                         פער {fmt(p.gap)}
                       </span>
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 3 }}>
+                    <div style={{ fontSize: 13, color: C.dim, marginTop: 3 }}>
                       ערבים {fmt(p.sessionsNet)} · בטבלה {fmt(p.tableNet)}
                       {p.adjustments?.length
                         ? ` · שנים: ${p.adjustments.map((a) => a.y).join(", ")}`
                         : ""}
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>
+                    <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>
                       כדאי לעדכן סיכום שנתי או להשלים ערבים חסרים.
                     </div>
                   </li>
@@ -158,11 +156,11 @@ export function GapsBoard({ db, minAbsGap = DEFAULT_LARGE_GAP }) {
                     <li key={n.iso} style={itemStyle}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                         <b>{fmtIsoHe(n.iso)}</b>
-                        <span style={{ fontSize: 11.5, color: C.dim }}>
+                        <span style={{ fontSize: 13, color: C.dim }}>
                           {n.hasSession ? "יש ערב באפליקציה" : "רק בצ&apos;אט"}
                         </span>
                       </div>
-                      <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>
+                      <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>
                         אם יש סיכום בכתב — אפשר להזין בטאב ההזנה.
                       </div>
                     </li>
@@ -184,7 +182,7 @@ export function GapsBoard({ db, minAbsGap = DEFAULT_LARGE_GAP }) {
                         {String(a.from || "—")} ← {String(a.to || "—")}
                       </b>
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>{a.note}</div>
+                    <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>{a.note}</div>
                   </li>
                 ))}
               </ul>
@@ -201,7 +199,7 @@ function Section({ title, children }) {
     <div style={{ marginTop: 12 }}>
       <div
         style={{
-          fontSize: 12.5,
+          fontSize: 13,
           fontWeight: 700,
           color: C.cream,
           marginBottom: 6,
@@ -216,7 +214,7 @@ function Section({ title, children }) {
 
 function Quiet({ children }) {
   return (
-    <p style={{ fontSize: 12.5, color: C.dim, margin: "0 0 4px", lineHeight: 1.5 }}>{children}</p>
+    <p style={{ fontSize: 13, color: C.dim, margin: "0 0 4px", lineHeight: 1.5 }}>{children}</p>
   );
 }
 

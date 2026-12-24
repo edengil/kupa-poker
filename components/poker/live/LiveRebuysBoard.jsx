@@ -32,7 +32,7 @@ export function LiveRebuysBoard({ board }) {
         </b>
       </div>
       {board.topRebuyer && (
-        <div style={{ color: C.dim, fontSize: 12, marginBottom: active.length > 1 ? 6 : 0 }}>
+        <div style={{ color: C.dim, fontSize: 13, marginBottom: active.length > 1 ? 6 : 0 }}>
           החוזר הגדול: <b style={{ color: C.brass }}>{board.topRebuyer.name}</b> ·{" "}
           {board.topRebuyer.rebuys} ריבאיים · {fmt(board.topRebuyer.buyin)}₪ בקופה
         </div>
@@ -45,7 +45,7 @@ export function LiveRebuysBoard({ board }) {
               style={{
                 display: "flex",
                 justifyContent: "space-between",
-                fontSize: 12.5,
+                fontSize: 13,
                 color: C.dim,
               }}
             >

@@ -25,7 +25,7 @@ export function LivePlayerSetupPanel({ name, setName, addPlayer, known, players,
         <div style={{ flex: 1 }}>
           <label
             style={{
-              fontSize: 11.5,
+              fontSize: 13,
               color: C.dim,
               display: "flex",
               alignItems: "center",
@@ -36,6 +36,7 @@ export function LivePlayerSetupPanel({ name, setName, addPlayer, known, players,
             הוסף שחקן (חדש או קיים)
           </label>
           <input
+            dir="auto"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && addPlayer(name)}
@@ -77,7 +78,7 @@ export function LivePlayerSetupPanel({ name, setName, addPlayer, known, players,
                 key={k}
                 onClick={() => addPlayer(k)}
                 style={{
-                  fontSize: 12,
+                  fontSize: 13,
                   padding: "4px 10px",
                   borderRadius: 16,
                   background: C.feltDeep,
@@ -97,19 +98,19 @@ export function LivePlayerSetupPanel({ name, setName, addPlayer, known, players,
           alignItems: "center",
           gap: 8,
           marginTop: 12,
-          fontSize: 12.5,
+          fontSize: 13,
           color: C.dim,
         }}
       >
         <Coins size={14} />
         <span>1 ש&quot;ח = {cps} ג&apos;יטונים</span>
-        <div style={{ display: "flex", gap: 5, marginRight: "auto" }}>
+        <div style={{ display: "flex", gap: 5, marginInlineStart: "auto" }}>
           {[2, 4].map((v) => (
             <button
               key={v}
               onClick={() => setConfig({ chipsPerShekel: v })}
               style={{
-                fontSize: 12,
+                fontSize: 13,
                 padding: "3px 9px",
                 borderRadius: 7,
                 cursor: "pointer",

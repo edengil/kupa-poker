@@ -65,7 +65,7 @@ export function EGByline({ style }) {
       dir="ltr"
       style={{
         fontFamily: "var(--font-outfit),var(--font-rubik),system-ui,sans-serif",
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: 600,
         letterSpacing: "0.22em",
         textTransform: "uppercase",
@@ -90,7 +90,7 @@ export function EGFooter() {
       <div
         style={{
           fontFamily: "var(--font-outfit),var(--font-rubik),system-ui,sans-serif",
-          fontSize: 11.5,
+          fontSize: 13,
           fontWeight: 700,
           letterSpacing: "0.2em",
           textTransform: "uppercase",
@@ -99,10 +99,10 @@ export function EGFooter() {
       >
         Eden Gil&trade;
       </div>
-      <div style={{ fontSize: 10, color: "#9DBBAC", opacity: 0.8, marginTop: 5 }}>
+      <div style={{ fontSize: 13, color: "#9DBBAC", opacity: 0.8, marginTop: 5 }}>
         &copy; {new Date().getFullYear()} Eden Haim Gil &middot; All rights reserved
       </div>
-      <div style={{ fontSize: 10, color: "#9DBBAC", opacity: 0.65, marginTop: 4 }}>
+      <div style={{ fontSize: 13, color: "#9DBBAC", opacity: 0.65, marginTop: 4 }}>
         האפליקציה מודדת שימוש אנונימי כדי להשתפר — לא נאספים פרטים אישיים
       </div>
     </footer>

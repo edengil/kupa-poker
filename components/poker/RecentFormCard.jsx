@@ -53,7 +53,7 @@ export function RecentFormCard({ db, playerName = null, onPlayer }) {
         <div style={{ marginBottom: group ? 12 : 0 }}>
           <div
             style={{
-              fontSize: 12,
+              fontSize: 13,
               color: C.dim,
               marginBottom: 6,
               display: "flex",
@@ -78,7 +78,7 @@ export function RecentFormCard({ db, playerName = null, onPlayer }) {
               <span
                 style={{
                   marginInlineStart: 6,
-                  fontSize: 11,
+                  fontSize: 13,
                   fontWeight: 700,
                   color: personal.streakType === "win" ? C.win : C.loss,
                 }}
@@ -92,7 +92,7 @@ export function RecentFormCard({ db, playerName = null, onPlayer }) {
 
       {group && (
         <div>
-          <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>
+          <div style={{ fontSize: 13, color: C.dim, marginBottom: 6 }}>
             חם עכשיו · {group.windowN} ערבים אחרונים
             {group.fromLabel && group.toLabel
               ? ` (${group.fromLabel}–${group.toLabel})`
@@ -111,7 +111,7 @@ export function RecentFormCard({ db, playerName = null, onPlayer }) {
                     display: "flex",
                     alignItems: "center",
                     gap: 8,
-                    textAlign: "right",
+                    textAlign: "start",
                     cursor: clickable ? "pointer" : "default",
                     border: `1px solid ${C.line}`,
                     background: C.feltDeep,
@@ -122,7 +122,7 @@ export function RecentFormCard({ db, playerName = null, onPlayer }) {
                     width: "100%",
                   }}
                 >
-                  <span style={{ fontSize: 11, color: C.brass, width: 14 }}>{i + 1}</span>
+                  <span style={{ fontSize: 13, color: C.brass, width: 14 }}>{i + 1}</span>
                   <span
                     style={{
                       flex: 1,
@@ -135,7 +135,7 @@ export function RecentFormCard({ db, playerName = null, onPlayer }) {
                   >
                     {row.name}
                   </span>
-                  <span style={{ fontSize: 11, color: C.dim }}>{row.n} ערבים</span>
+                  <span style={{ fontSize: 13, color: C.dim }}>{row.n} ערבים</span>
                   <b
                     style={{
                       fontSize: 13,

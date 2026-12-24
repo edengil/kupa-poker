@@ -38,7 +38,7 @@ export function BalanceBreakdown({ db, playerName, year = null }) {
         marginBottom: 12,
       }}
     >
-      <div style={{ fontSize: 12.5, color: C.dim, marginBottom: 8, fontWeight: 600 }}>
+      <div style={{ fontSize: 13, color: C.dim, marginBottom: 8, fontWeight: 600 }}>
         איך מגיעים לנטו בטבלה{yearHint}
       </div>
 
@@ -59,7 +59,7 @@ export function BalanceBreakdown({ db, playerName, year = null }) {
           />
         ))
       ) : (
-        <div style={{ fontSize: 11.5, color: C.dim, margin: "4px 0 6px", lineHeight: 1.4 }}>
+        <div style={{ fontSize: 13, color: C.dim, margin: "4px 0 6px", lineHeight: 1.4 }}>
           אין פער מול סיכום שנתי — סכום הערבים זהה לטבלה.
         </div>
       )}
@@ -80,7 +80,7 @@ export function BalanceBreakdown({ db, playerName, year = null }) {
       </div>
 
       {hasAdj && (
-        <p style={{ fontSize: 11, color: C.dim, margin: "8px 0 0", lineHeight: 1.45 }}>
+        <p style={{ fontSize: 13, color: C.dim, margin: "8px 0 0", lineHeight: 1.45 }}>
           הסיכום השנתי הרשמי גובר על סכום הערבים. ההתאמה היא ההפרש שסוגר את הפער —
           ערבים + התאמה = מה שמופיע בסיכום השנתי / בכל הזמנים.
         </p>
@@ -113,7 +113,7 @@ function Row({ label, value, color, note, bold }) {
         </b>
       </div>
       {note && (
-        <div style={{ fontSize: 11, color: C.dim, marginTop: 2, lineHeight: 1.35 }}>{note}</div>
+        <div style={{ fontSize: 13, color: C.dim, marginTop: 2, lineHeight: 1.35 }}>{note}</div>
       )}
     </div>
   );

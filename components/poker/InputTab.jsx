@@ -113,6 +113,7 @@ export function InputTab({ db, commit, years, groupId = null }) {
         />
       </div>
       <textarea
+        dir="auto"
         value={text}
         onChange={(e) => setText(e.target.value)}
         aria-label="הדבקת סיכום הערב"
@@ -136,7 +137,7 @@ export function InputTab({ db, commit, years, groupId = null }) {
         }}
       />
       {kind === "year" && (
-        <p style={{ fontSize: 12.5, color: C.brass, marginTop: 8 }}>
+        <p style={{ fontSize: 13, color: C.brass, marginTop: 8 }}>
           מאזן שנתי גובר על סכום הערבים באותה שנה.
         </p>
       )}

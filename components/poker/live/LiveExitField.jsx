@@ -11,10 +11,10 @@ export function LiveExitField({ name, cashout, onFocus, onChange, onBlur }) {
         display: "flex",
         alignItems: "center",
         gap: 6,
-        marginRight: "auto",
+        marginInlineStart: "auto",
       }}
     >
-      <span style={{ fontSize: 11.5, color: C.dim }}>יצא (ג&apos;יטונים)</span>
+      <span style={{ fontSize: 13, color: C.dim }}>יצא (ג&apos;יטונים)</span>
       <input
         value={cashout}
         onFocus={onFocus}

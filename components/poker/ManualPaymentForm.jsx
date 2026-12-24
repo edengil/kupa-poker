@@ -30,14 +30,14 @@ export function ManualPaymentForm({
         </p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-          <div style={{ fontSize: 12, color: C.dim }}>מי שצריך לשלם — בחר כדי לשייך מקבל</div>
+          <div style={{ fontSize: 13, color: C.dim }}>מי שצריך לשלם — בחר כדי לשייך מקבל</div>
           {debtors.map((d) => (
             <button
               key={d.name}
               type="button"
               onClick={() => onSelectDebtor(d.name)}
               style={{
-                textAlign: "right",
+                textAlign: "start",
                 padding: "10px 12px",
                 borderRadius: 12,
                 border: `1px solid ${fromName === d.name ? C.brass : C.line}`,
@@ -70,7 +70,7 @@ export function ManualPaymentForm({
           }}
         >
           <div style={{ fontSize: 13, fontWeight: 600 }}>{fromName} יעביר למי?</div>
-          <label style={{ fontSize: 12, color: C.dim }}>
+          <label style={{ fontSize: 13, color: C.dim }}>
             מקבל
             <select
               aria-label="בחירת מקבל"
@@ -85,7 +85,7 @@ export function ManualPaymentForm({
               ))}
             </select>
           </label>
-          <label style={{ fontSize: 12, color: C.dim }}>
+          <label style={{ fontSize: 13, color: C.dim }}>
             סכום (₪)
             <input
               inputMode="numeric"

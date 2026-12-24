@@ -119,7 +119,7 @@ function Ledger({ totals, official, readOnly = false, deltas = {}, moved = null 
             paddingTop: 8,
             display: "flex",
             justifyContent: "space-between",
-            fontSize: 12.5,
+            fontSize: 13,
             color: official ? C.dim : sum === 0 ? C.dim : C.brass,
           }}
         >
@@ -221,7 +221,7 @@ export function TableTab({ db, commit, years, readOnly = false, scope, setScope,
                   color: C.brass,
                   borderRadius: 999,
                   padding: "6px 12px",
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: 600,
                   cursor: "pointer",
                   fontFamily: "inherit",
@@ -244,7 +244,7 @@ export function TableTab({ db, commit, years, readOnly = false, scope, setScope,
           <p
             style={{
               color: official ? C.brass : C.dim,
-              fontSize: 12.5,
+              fontSize: 13,
               marginTop: 8,
               lineHeight: 1.6,
             }}
@@ -273,7 +273,7 @@ export function TableTab({ db, commit, years, readOnly = false, scope, setScope,
           >
             🏆 ליגת נקודות {league.year}
           </h2>
-          <p style={{ color: C.dim, fontSize: 12, margin: "0 2px 10px", lineHeight: 1.6 }}>
+          <p style={{ color: C.dim, fontSize: 13, margin: "0 2px 10px", lineHeight: 1.6 }}>
             נקודות לפי מיקום בערב (10/7/5/3/1) — בלי קשר לכסף. מ־{league.nights} ערבים.
           </p>
           <div
@@ -310,7 +310,7 @@ export function TableTab({ db, commit, years, readOnly = false, scope, setScope,
                   }}
                 >
                   {r.name}
-                  <span style={{ color: C.dim, fontWeight: 400, fontSize: 12 }}>
+                  <span style={{ color: C.dim, fontWeight: 400, fontSize: 13 }}>
                     {" "}· {r.wins}× ראשון · {r.nights} ערבים
                   </span>
                 </span>

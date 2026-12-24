@@ -28,6 +28,7 @@
    ואינו מיובא. */
 
 import { r2 } from "../poker/helpers.js";
+import { fmtAmount } from "../poker/format.js";
 import { byGender } from "../gender.js";
 import { isKnownName, playerPotSum, stampBuyin, stampedEventOf } from "./buyinStamp";
 import { resolveAlias } from "./parse.js";
@@ -97,11 +98,11 @@ export function applyAdd(ctx: WaApplyCtx, cmd: WaCmd, sid: string | undefined, f
           p === existing ? grown : p,
         );
         ctx.record.push({ t: "pending", name, amount: cmd.amount, at, pendingBefore });
-        ctx.acks.push(`${name} עדיין ממתין לאישור עדן · ${grown.amount}₪`);
+        ctx.acks.push(`${name} עדיין ממתין לאישור עדן · ${fmtAmount(grown.amount)}₪`);
       } else {
         ctx.state.pendingApprovals = [...(ctx.state.pendingApprovals || []), { name, amount: cmd.amount, at }];
         ctx.record.push({ t: "pending", name, amount: cmd.amount, at, pendingBefore: null });
-        ctx.acks.push(`שחקן חדש — מחכה לאישור עדן: ${name} · ${cmd.amount}₪`);
+        ctx.acks.push(`שחקן חדש — מחכה לאישור עדן: ${name} · ${fmtAmount(cmd.amount)}₪`);
       }
       return;
     }
@@ -118,7 +119,7 @@ export function applyAdd(ctx: WaApplyCtx, cmd: WaCmd, sid: string | undefined, f
       created: true,
       ev: stampedEventOf(fresh, seated),
     });
-    ctx.acks.push(`${name} ${byGender(name, "נכנס", "נכנסה")} ב-${cmd.amount}₪`);
+    ctx.acks.push(`${name} ${byGender(name, "נכנס", "נכנסה")} ב-${fmtAmount(cmd.amount)}₪`);
     pushRebuyJoke(ctx, name, seated);
     pushOpeningProphecy(ctx, wasEmptyTable);
     pushPotMilestone(ctx, potBefore, totalTablePot(ctx));
@@ -141,7 +142,7 @@ export function applyAdd(ctx: WaApplyCtx, cmd: WaCmd, sid: string | undefined, f
     const stillPending = (ctx.state.pendingApprovals || []).some((pp) => pp.name === seatedPlayer.name);
     if (prevPending && !stillPending) {
       ctx.record.push(prevPending);
-      ctx.acks.push(`${seatedPlayer.name} כבר בשולחן · סה״כ ${seatedPlayer.buyin}₪`);
+      ctx.acks.push(`${seatedPlayer.name} כבר בשולחן · סה״כ ${fmtAmount(seatedPlayer.buyin)}₪`);
       return;
     }
   }
@@ -152,7 +153,7 @@ export function applyAdd(ctx: WaApplyCtx, cmd: WaCmd, sid: string | undefined, f
   const delta = r2((+next.buyin || 0) - (+p.buyin || 0));
   ctx.state.players[found.index] = next;
   ctx.record.push({ t: "add", name: p.name, delta, ev: stampedEventOf(p, next) });
-  ctx.acks.push(`${p.name} ${cmd.amount > 0 ? "+" : ""}${cmd.amount}₪ · סה״כ ${next.buyin}₪`);
+  ctx.acks.push(`${p.name} ${cmd.amount > 0 ? "+" : ""}${fmtAmount(cmd.amount)}₪ · סה״כ ${fmtAmount(next.buyin)}₪`);
   /* רק כשהחותמת באמת הוסיפה אירוע כניסה — הפחתה לא סופרת כניסה */
   if (stampedEventOf(p, next)) {
     pushRebuyJoke(ctx, p.name, next);

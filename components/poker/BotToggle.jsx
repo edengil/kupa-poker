@@ -42,29 +42,29 @@ export function BotToggle({ on, onChange, health = null, quota = null }) {
         <div style={{ fontSize: 13.5, fontWeight: 600, color: C.cream }}>
           בוט הוואטסאפ {on ? "פעיל" : "כבוי"}
         </div>
-        <div style={{ fontSize: 11.5, color: C.dim }}>
+        <div style={{ fontSize: 13, color: C.dim }}>
           {on ? "מגיב לפקודות בקבוצה. נכבה לבד בסוף הערב." : "נדלק לבד כשנפתח משחק, או ידנית כאן."}
         </div>
         {view?.state === "down" && (
-          <div style={{ fontSize: 11.5, color: C.loss, marginTop: 3 }}>
+          <div style={{ fontSize: 13, color: C.loss, marginTop: 3 }}>
             ⚠️ הערוץ נפל — כשל שליחה אחרון {formatAgoHe(view.lastFailAt)}
             {view.lastFailHint ? ` · ${view.lastFailHint}` : ""}
           </div>
         )}
         {view?.state === "up" && (
-          <div style={{ fontSize: 11.5, color: C.dim, marginTop: 3 }}>
+          <div style={{ fontSize: 13, color: C.dim, marginTop: 3 }}>
             הערוץ חי · שליחה אחרונה {formatAgoHe(view.lastOkAt)}
           </div>
         )}
         {view?.lastGateAt ? (
-          <div style={{ fontSize: 11.5, color: C.loss, marginTop: 3 }}>
+          <div style={{ fontSize: 13, color: C.loss, marginTop: 3 }}>
             ⚠️ פקודת כסף נבלעה בשער המסירה המאוחרת {formatAgoHe(view.lastGateAt)} — הודעה ישנה מערב שכבר נסגר, לא הוחלה
           </div>
         ) : null}
         {q ? (
           <div
             style={{
-              fontSize: 11.5,
+              fontSize: 13,
               color: q.level === "ok" ? C.dim : C.loss,
               marginTop: 3,
             }}

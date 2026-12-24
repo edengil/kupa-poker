@@ -116,7 +116,7 @@ export function RecordsTab({ db, viewerName = null, showMine = false, allowPick 
       <h2 style={{ fontSize: 17, fontWeight: 700, margin: "6px 2px 4px", color: C.cream }}>
         ♠ שיאים
       </h2>
-      <p style={{ color: C.dim, fontSize: 12, margin: "0 2px 12px" }}>
+      <p style={{ color: C.dim, fontSize: 13, margin: "0 2px 12px" }}>
         מ־{recs.totalNights} ערבים מתועדים
       </p>
       {showMine && (
@@ -127,7 +127,7 @@ export function RecordsTab({ db, viewerName = null, showMine = false, allowPick 
       )}
       {allowPick && names.length > 0 && (
         <label style={{ display: "block", margin: "0 2px 12px" }}>
-          <div style={{ fontSize: 12, color: C.dim, marginBottom: 5 }}>שיאים אישיים של שחקן</div>
+          <div style={{ fontSize: 13, color: C.dim, marginBottom: 5 }}>שיאים אישיים של שחקן</div>
           <select
             value={picked}
             onChange={(e) => setPicked(e.target.value)}
@@ -179,11 +179,11 @@ export function RecordsTab({ db, viewerName = null, showMine = false, allowPick 
                 background: C.card, border: `1px solid ${C.brass}66`,
                 borderRadius: 14, padding: "12px 14px",
               }}>
-                <div style={{ fontSize: 12, color: C.brass, fontWeight: 700, marginBottom: 6 }}>
+                <div style={{ fontSize: 13, color: C.brass, fontWeight: 700, marginBottom: 6 }}>
                   🏆 שיאים שנשברו בערב הזה
                 </div>
                 {recs.lastNight.broken.map((line, i) => (
-                  <div key={i} style={{ fontSize: 12.5, color: C.cream, lineHeight: 1.7 }}>{line}</div>
+                  <div key={i} style={{ fontSize: 13, color: C.cream, lineHeight: 1.7 }}>{line}</div>
                 ))}
               </div>
             )}

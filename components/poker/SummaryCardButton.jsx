@@ -88,7 +88,7 @@ export function SummaryCardButton({ db, scope }) {
         {busy ? "יוצר כרטיס…" : "🎴 שתף כרטיס סיכום מעוצב"}
       </button>
       {note && (
-        <p role="status" style={{ fontSize: 12, color: C.dim, margin: "6px 2px 0" }}>
+        <p role="status" style={{ fontSize: 13, color: C.dim, margin: "6px 2px 0" }}>
           {note}
         </p>
       )}

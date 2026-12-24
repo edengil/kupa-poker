@@ -85,7 +85,7 @@ function Groups({ rows }) {
         if (!list.length) return null;
         return (
           <div key={st} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-            <span style={{ fontSize: 11.5, color: STATUS_COLOR[st], fontWeight: 700, minWidth: 62 }}>
+            <span style={{ fontSize: 13, color: STATUS_COLOR[st], fontWeight: 700, minWidth: 62 }}>
               {STATUS_LABEL[st]} ({list.length})
             </span>
             {list.map((r) => (
@@ -96,7 +96,7 @@ function Groups({ rows }) {
                   border: `1px solid ${STATUS_COLOR[st]}44`,
                   borderRadius: 999,
                   padding: "3px 10px",
-                  fontSize: 12,
+                  fontSize: 13,
                   color: C.cream,
                 }}
               >
@@ -107,7 +107,7 @@ function Groups({ rows }) {
         );
       })}
       {!rows.length && (
-        <span style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.5 }}>
+        <span style={{ fontSize: 13, color: C.dim, lineHeight: 1.5 }}>
           ♠ עדיין מחכים לאישורים — תהיה הראשון?
         </span>
       )}
@@ -397,7 +397,7 @@ export function RsvpCard({ supabase, groupId, plan }) {
           borderTop: `1px solid ${C.line}`,
           paddingTop: 11,
         }}>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.dim, marginBottom: 7 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.dim, marginBottom: 7 }}>
             מי מגיע
           </div>
           <Groups rows={rows} />

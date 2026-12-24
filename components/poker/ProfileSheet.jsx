@@ -40,7 +40,7 @@ function EmailEditor({ current, onSave }) {
   };
   return (
     <div style={{ marginBottom: 14 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
         📧 אימייל לזימוני ערבים
       </div>
       <div style={{ display: "flex", gap: 6 }}>
@@ -81,10 +81,10 @@ function EmailEditor({ current, onSave }) {
         </button>
       </div>
       {invalid && (
-        <p style={{ color: C.loss, fontSize: 12, margin: "5px 0 0" }}>הכתובת לא נראית תקינה</p>
+        <p style={{ color: C.loss, fontSize: 13, margin: "5px 0 0" }}>הכתובת לא נראית תקינה</p>
       )}
       {note && !dirty && (
-        <p role="status" style={{ color: C.dim, fontSize: 12, margin: "5px 0 0" }}>
+        <p role="status" style={{ color: C.dim, fontSize: 13, margin: "5px 0 0" }}>
           {note}
         </p>
       )}
@@ -111,7 +111,7 @@ function PhoneEditor({ current, onSave }) {
   };
   return (
     <div style={{ marginBottom: 14 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
         📱 טלפון לתשלומי ביט
       </div>
       <div style={{ display: "flex", gap: 6 }}>
@@ -152,10 +152,10 @@ function PhoneEditor({ current, onSave }) {
         </button>
       </div>
       {invalid && (
-        <p style={{ color: C.loss, fontSize: 12, margin: "5px 0 0" }}>המספר לא נראה תקין</p>
+        <p style={{ color: C.loss, fontSize: 13, margin: "5px 0 0" }}>המספר לא נראה תקין</p>
       )}
       {note && !dirty && (
-        <p role="status" style={{ color: C.dim, fontSize: 12, margin: "5px 0 0" }}>
+        <p role="status" style={{ color: C.dim, fontSize: 13, margin: "5px 0 0" }}>
           {note}
         </p>
       )}
@@ -269,8 +269,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
           width: "100%",
           maxWidth: 640,
           background: C.felt,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
+          borderRadius: "20px 20px 0 0",
           border: `1px solid ${C.line}`,
           padding: "18px 16px 26px",
           maxHeight: "86vh",
@@ -341,7 +340,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
                   style={{
                     border: "none",
                     cursor: "pointer",
-                    fontSize: 12,
+                    fontSize: 13,
                     padding: "5px 10px",
                     borderRadius: 7,
                     fontWeight: active ? 700 : 500,
@@ -382,7 +381,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
               alignItems: "center",
               gap: 10,
               margin: "-6px 2px 14px",
-              fontSize: 12.5,
+              fontSize: 13,
               color: C.dim,
             }}
           >
@@ -422,7 +421,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
         )}
         {badges.length > 0 && (
           <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 12.5, color: C.dim, marginBottom: 6 }}>
+            <div style={{ fontSize: 13, color: C.dim, marginBottom: 6 }}>
               🎖️ הישגים · כל הזמנים
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -436,7 +435,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
                     color: C.cream,
                     borderRadius: 999,
                     padding: "5px 11px",
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: 600,
                   }}
                 >
@@ -448,13 +447,13 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
         )}
         {monthBadgeGroups.length > 0 && (
           <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 12.5, color: C.dim, marginBottom: 6 }}>
+            <div style={{ fontSize: 13, color: C.dim, marginBottom: 6 }}>
               🏅 שיאי חודש
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
               {monthBadgeGroups.map((g) => (
                 <div key={g.key}>
-                  <div style={{ fontSize: 11.5, color: C.dim, marginBottom: 4 }}>{g.label}</div>
+                  <div style={{ fontSize: 13, color: C.dim, marginBottom: 4 }}>{g.label}</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {g.badges.map((b) => (
                       <span
@@ -466,7 +465,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
                           color: C.cream,
                           borderRadius: 999,
                           padding: "5px 11px",
-                          fontSize: 12.5,
+                          fontSize: 13,
                           fontWeight: 600,
                         }}
                       >
@@ -492,7 +491,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
           >
             <div
               style={{
-                fontSize: 12.5,
+                fontSize: 13,
                 color: C.dim,
                 marginBottom: 6,
                 display: "flex",
@@ -515,11 +514,11 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
               : "צריך יותר מערב אחד לגרף."}
           </div>
         )}
-        <p style={{ fontSize: 11.5, color: C.dim, marginTop: 8 }}>
+        <p style={{ fontSize: 13, color: C.dim, marginTop: 8 }}>
           הגרף והרשימה למטה הם סכום ערבים בלבד. הנטו בטבלה כולל התאמה מסיכום שנתי רשמי כשיש.
         </p>
         <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 5 }}>
-          <div style={{ fontSize: 12.5, color: C.dim, padding: "0 2px 2px" }}>לפי ערב</div>
+          <div style={{ fontSize: 13, color: C.dim, padding: "0 2px 2px" }}>לפי ערב</div>
           {[...rows].reverse().map((r) => (
             <div
               key={r.iso}
@@ -549,7 +548,7 @@ export function ProfileSheet({ db, name, onClose, onSaveEmail, onSavePhone }) {
                     color: C.dim,
                     fontVariantNumeric: "tabular-nums",
                     minWidth: 52,
-                    textAlign: "left",
+                    textAlign: "end",
                   }}
                 >
                   {fmt(r.cum)}

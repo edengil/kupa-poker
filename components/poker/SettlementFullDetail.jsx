@@ -34,7 +34,7 @@ export function SettlementFullDetail({
         background: "transparent",
         color: C.dim,
         fontFamily: "inherit",
-        fontSize: 12,
+        fontSize: 13,
         textDecoration: "underline",
         cursor: canSendFullDetail ? "pointer" : "not-allowed",
         opacity: canSendFullDetail ? 1 : 0.45,

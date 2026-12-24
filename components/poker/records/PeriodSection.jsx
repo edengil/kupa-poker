@@ -21,7 +21,7 @@ export function PeriodSection({ db, periods, periodKind, setPeriodKind, effMonth
     <ScopeChip active={periodKind === "year"} onClick={() => setPeriodKind("year")}>שנתי</ScopeChip>
   </div>
   <label style={{ display: "block", margin: "0 2px 12px" }}>
-    <div style={{ fontSize: 12, color: C.dim, marginBottom: 5 }}>
+    <div style={{ fontSize: 13, color: C.dim, marginBottom: 5 }}>
       {periodKind === "month" ? "חודש" : "שנה"}
     </div>
     {periodKind === "month" ? (
@@ -72,11 +72,11 @@ export function PeriodSection({ db, periods, periodKind, setPeriodKind, effMonth
       borderRadius: 14,
       padding: "12px 14px", fontSize: 13, color: C.dim, lineHeight: 1.6,
     }}>
-      🗓️ אין ערבים מתועדים בתקופה שנבחרה — בחרו תקופה אחרת.
+      🗓️ אין ערבים מתועדים בתקופה שנבחרה — בחר תקופה אחרת.
     </div>
   ) : (
     <>
-      <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 11.5, lineHeight: 1.6 }}>
+      <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 13, lineHeight: 1.6 }}>
         כל השיאים כאן מחושבים רק מ־{scoped.nights} הערבים של {scoped.label}.
       </p>
       <SummaryCardButton

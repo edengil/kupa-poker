@@ -45,7 +45,7 @@ export function GroupMoMLine({ moved }) {
         alignItems: "center",
         gap: 10,
         marginTop: 8,
-        fontSize: 12,
+        fontSize: 13,
         color: C.dim,
       }}
     >

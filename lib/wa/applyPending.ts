@@ -20,6 +20,7 @@
    ו־resolveAlias מ־./parse.js. */
 
 import { settleLine } from "../report.js";
+import { fmtAmount } from "../poker/format.js";
 import { formatTipCompliment, KOBI, KOBI_TIP_OPENER, nextTipCompliment } from "../tipCompliments.js";
 import { byGender, isFemaleName } from "../gender.js";
 import { findInState, pickPending, stampBuyin, stampedEventOf } from "./buyinStamp";
@@ -167,7 +168,7 @@ export function applyPendingDecision(ctx: WaApplyCtx, cmd: WaCmd, sid: string | 
       ev: stampedEventOf(p, next),
     });
     if (!ctx.state.approvedNames.includes(p.name)) ctx.state.approvedNames.push(p.name);
-    ctx.acks.push(`${p.name} ${byGender(p.name, "אושר", "אושרה")} · +${item.amount}₪ · סה״כ ${next.buyin}₪`);
+    ctx.acks.push(`${p.name} ${byGender(p.name, "אושר", "אושרה")} · +${fmtAmount(item.amount)}₪ · סה״כ ${fmtAmount(next.buyin)}₪`);
     return;
   }
   const fresh = {
@@ -190,7 +191,7 @@ export function applyPendingDecision(ctx: WaApplyCtx, cmd: WaCmd, sid: string | 
     ev: stampedEventOf(fresh, seated),
   });
   ctx.acks.push(
-    `${seated.name} ${byGender(seated.name, "אושר · נכנס", "אושרה · נכנסה")} ב-${item.amount}₪`
+    `${seated.name} ${byGender(seated.name, "אושר · נכנס", "אושרה · נכנסה")} ב-${fmtAmount(item.amount)}₪`
   );
   return;
 }

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { C } from "@/lib/poker/colors";
-import { fmt } from "@/lib/poker/format";
+import { fmt, fmtMoney } from "@/lib/poker/format";
 import { r2 } from "@/lib/poker/helpers";
 import { tipShownFor } from "@/lib/liveMerge";
 import { playerTipEvents, isManualTip } from "@/lib/manualTips";
@@ -140,7 +140,7 @@ export function LivePlayerRow({
                 border: `1px solid ${C.line}`,
                 color: C.dim,
                 borderRadius: 6,
-                fontSize: 11,
+                fontSize: 13,
                 padding: "2px 6px",
                 cursor: "pointer",
                 opacity: 0.7,
@@ -160,7 +160,7 @@ export function LivePlayerRow({
                   border: `1px solid ${C.line}`,
                   color: C.cream,
                   borderRadius: 8,
-                  fontSize: 11.5,
+                  fontSize: 13,
                   padding: "4px 8px",
                   cursor: "pointer",
                   fontFamily: "inherit",
@@ -176,7 +176,7 @@ export function LivePlayerRow({
                   border: `1px solid ${C.line}`,
                   color: C.cream,
                   borderRadius: 8,
-                  fontSize: 11.5,
+                  fontSize: 13,
                   padding: "4px 8px",
                   cursor: "pointer",
                   fontFamily: "inherit",
@@ -189,7 +189,7 @@ export function LivePlayerRow({
           {fillSummaries.map((row) => (
             <span
               key={row.label}
-              style={{ fontSize: 11, color: C.dim, fontVariantNumeric: "tabular-nums" }}
+              style={{ fontSize: 13, color: C.dim, fontVariantNumeric: "tabular-nums" }}
               title={row.ats?.length ? row.ats.map((t) => formatFillBadge({ ...row, lastAt: t })).join("\n") : undefined}
             >
               {formatFillBadge(row)}
@@ -208,7 +208,7 @@ export function LivePlayerRow({
                 background: "transparent",
                 border: "none",
                 color: C.dim,
-                fontSize: 11,
+                fontSize: 13,
                 padding: 0,
                 cursor: "pointer",
                 fontFamily: "inherit",
@@ -232,7 +232,7 @@ export function LivePlayerRow({
               border: `1px solid ${C.line}`,
               color: C.dim,
               borderRadius: 6,
-              fontSize: 11,
+              fontSize: 13,
               padding: "2px 6px",
               cursor: "pointer",
               fontFamily: "inherit",
@@ -267,10 +267,10 @@ export function LivePlayerRow({
             marginBottom: 8,
           }}
         >
-          <span style={{ fontSize: 11.5, color: C.dim }}>טיפ בג&apos;יטונים:</span>
+          <span style={{ fontSize: 13, color: C.dim }}>טיפ בג&apos;יטונים:</span>
           <span
             data-testid={`live-tip-total-${p.name}`}
-            style={{ fontSize: 11.5, color: C.dim, fontVariantNumeric: "tabular-nums" }}
+            style={{ fontSize: 13, color: C.dim, fontVariantNumeric: "tabular-nums" }}
           >
             סה״כ טיפים עד כה: {tipShownFor(p, tips, A)}
           </span>
@@ -285,7 +285,7 @@ export function LivePlayerRow({
                 border: `1px solid ${C.line}`,
                 color: String(v) === tipAmt ? "#0A2B21" : C.cream,
                 borderRadius: 6,
-                fontSize: 11.5,
+                fontSize: 13,
                 padding: "3px 8px",
                 cursor: "pointer",
                 fontFamily: "inherit",
@@ -319,7 +319,7 @@ export function LivePlayerRow({
               border: `1px solid ${C.line}`,
               color: C.cream,
               borderRadius: 8,
-              fontSize: 11.5,
+              fontSize: 13,
               padding: "4px 10px",
               cursor: "pointer",
               fontFamily: "inherit",
@@ -340,7 +340,7 @@ export function LivePlayerRow({
               border: `1px solid ${C.line}`,
               color: C.dim,
               borderRadius: 8,
-              fontSize: 11.5,
+              fontSize: 13,
               padding: "4px 10px",
               cursor: "pointer",
               fontFamily: "inherit",
@@ -362,14 +362,14 @@ export function LivePlayerRow({
           }}
         >
           {playerTipEvents(tips, p.name, A).length === 0 && (
-            <span style={{ fontSize: 11.5, color: C.dim }}>
+            <span style={{ fontSize: 13, color: C.dim }}>
               אין אירועי טיפ מפורטים הערב
             </span>
           )}
           {playerTipEvents(tips, p.name, A).map((ev) => (
             <div
               key={ev.id}
-              style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}
+              style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}
             >
               <span style={{ fontVariantNumeric: "tabular-nums" }}>טיפ {ev.amount}</span>
               <span style={{ color: C.dim, fontVariantNumeric: "tabular-nums" }}>
@@ -393,7 +393,7 @@ export function LivePlayerRow({
                     border: `1px solid ${C.line}`,
                     color: C.loss,
                     borderRadius: 6,
-                    fontSize: 11,
+                    fontSize: 13,
                     padding: "2px 8px",
                     cursor: "pointer",
                     fontFamily: "inherit",
@@ -412,7 +412,7 @@ export function LivePlayerRow({
                     flexWrap: "wrap",
                   }}
                 >
-                  <span style={{ fontSize: 11.5, color: C.dim }}>
+                  <span style={{ fontSize: 13, color: C.dim }}>
                     הטיפ ירד מהיציאה — להחזיר {ev.cashDelta ?? ev.amount} ליציאה?
                   </span>
                   <button
@@ -424,7 +424,7 @@ export function LivePlayerRow({
                       border: `1px solid ${C.line}`,
                       color: C.cream,
                       borderRadius: 6,
-                      fontSize: 11,
+                      fontSize: 13,
                       padding: "2px 8px",
                       cursor: "pointer",
                       fontFamily: "inherit",
@@ -441,7 +441,7 @@ export function LivePlayerRow({
                       border: `1px solid ${C.line}`,
                       color: C.dim,
                       borderRadius: 6,
-                      fontSize: 11,
+                      fontSize: 13,
                       padding: "2px 8px",
                       cursor: "pointer",
                       fontFamily: "inherit",
@@ -483,7 +483,7 @@ export function LivePlayerRow({
                   cursor: "pointer",
                 }}
               >
-                {+p.buyin || 0}₪
+                {fmtMoney(+p.buyin || 0)}
               </div>
             ) : (
               <input
@@ -516,7 +516,7 @@ export function LivePlayerRow({
             )}
             <div
               style={{
-                fontSize: 10.5,
+                fontSize: 13,
                 color: C.dim,
                 fontVariantNumeric: "tabular-nums",
               }}

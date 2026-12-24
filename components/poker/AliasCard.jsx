@@ -64,7 +64,7 @@ export function AliasCard({ db, commit }) {
       </button>
       {open && (
         <div style={{ padding: "0 14px 14px" }}>
-          <p style={{ fontSize: 12.5, color: C.dim, marginTop: 0 }}>
+          <p style={{ fontSize: 13, color: C.dim, marginTop: 0 }}>
             למשל &quot;דו&quot; ← &quot;דן ינקלויץ&quot;. השם השמאלי יומר לימני בכל החישובים.
           </p>
           <div style={{ maxHeight: 200, overflowY: "auto" }}>
@@ -90,6 +90,7 @@ export function AliasCard({ db, commit }) {
           </div>
           <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
             <input
+              dir="auto"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
               aria-label="שם בטקסט"
@@ -98,6 +99,7 @@ export function AliasCard({ db, commit }) {
             />
             <span style={{ alignSelf: "center", color: C.dim }}>←</span>
             <input
+              dir="auto"
               value={to}
               onChange={(e) => setTo(e.target.value)}
               aria-label="שם אמיתי"

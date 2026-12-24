@@ -1,6 +1,7 @@
 "use client";
 
 import { C } from "@/lib/poker/colors";
+import { fmtAmount, fmtMoney } from "@/lib/poker/format";
 import { inputStyle } from "../ui";
 import { LiveBitShare } from "./LiveShare";
 
@@ -36,7 +37,7 @@ export function LivePotPanel({
       >
         <span style={{ color: C.dim }}>בקופה</span>
         <b style={{ fontVariantNumeric: "tabular-nums", color: C.brass, fontSize: 16, fontWeight: 800 }}>
-          {pot}₪ · {potChips} ג&apos;יטונים
+          {fmtMoney(pot)} · {fmtAmount(potChips)} ג&apos;יטונים
         </b>
       </div>
       <div
@@ -47,7 +48,7 @@ export function LivePotPanel({
           alignItems: "flex-end",
         }}
       >
-        <label style={{ flex: 1, fontSize: 11.5, color: C.dim }}>
+        <label style={{ flex: 1, fontSize: 13, color: C.dim }}>
           כניסות שהכנתי
           <input
             value={entriesCount}
@@ -65,7 +66,7 @@ export function LivePotPanel({
           style={{
             flex: 1,
             textAlign: "center",
-            fontSize: 12.5,
+            fontSize: 13,
             color: C.dim,
             paddingBottom: 9,
           }}

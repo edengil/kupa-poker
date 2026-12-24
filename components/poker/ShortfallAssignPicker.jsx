@@ -41,7 +41,7 @@ export function ShortfallAssignPicker({
       <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 6, color: C.brass }}>
         חוסר כולל: {shortfall}₪
       </div>
-      <div style={{ fontSize: 12, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
+      <div style={{ fontSize: 13, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
         ברירת המחדל: החוסר מתחלק אוטומטית בין הזוכים. אפשר לבחור ידנית מי יישא בו וכמה —
         כתבו סכום ליד שם הזוכה. סכום מתעגל למעלה לכפולת־5, כמו בשאר החלוקה. רק זוכים
         יכולים לספוג חוסר.
@@ -75,14 +75,14 @@ export function ShortfallAssignPicker({
                 fontSize: 13,
               }}
             />
-            <span style={{ fontSize: 12, color: C.dim }}>₪ · זכאות {grossOf(name)}₪</span>
+            <span style={{ fontSize: 13, color: C.dim }}>₪ · זכאות {grossOf(name)}₪</span>
           </div>
         ))}
       </div>
 
       <div data-testid="shortfall-coverage" style={{ marginTop: 10 }}>
         {coverage.status === "auto" && (
-          <div style={{ fontSize: 12, color: C.dim }}>
+          <div style={{ fontSize: 13, color: C.dim }}>
             מצב אוטומטי — אין שיוך ידני; החוסר מחולק אוטומטית.
           </div>
         )}

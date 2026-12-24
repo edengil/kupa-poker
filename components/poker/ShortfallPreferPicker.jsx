@@ -52,7 +52,7 @@ export function ShortfallPreferPicker({
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: C.brass }}>
             חוסר {shortfall}₪ — למי לשמור יותר?
           </div>
-          <div style={{ fontSize: 12, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
+          <div style={{ fontSize: 13, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
             מי שמסומן ייפגע פחות מהחוסר; השאר יישאו קודם.
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

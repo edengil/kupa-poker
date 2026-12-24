@@ -14,11 +14,11 @@ export function HeadToHeadSection({ h2h, h2hScope, setH2hScope, h2hYearOptions }
   <div style={sectionTitle({ margin: "12px 2px 0" })}>
     ⚔️ ראש בראש · {h2hScope === "all" ? "כל הזמנים" : h2hScope}
   </div>
-  <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 11.5, lineHeight: 1.6 }}>
+  <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 13, lineHeight: 1.6 }}>
     היריבויות עם הכי הרבה ערבים משותפים (מינימום 3). הנטו הוא של כל שחקן באותם ערבים.
   </p>
   <label style={{ display: "block", margin: "0 2px 12px" }}>
-    <div style={{ fontSize: 12, color: C.dim, marginBottom: 5 }}>שנה ליריבויות</div>
+    <div style={{ fontSize: 13, color: C.dim, marginBottom: 5 }}>שנה ליריבויות</div>
     <select
       value={String(h2hScope)}
       onChange={(e) =>

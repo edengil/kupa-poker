@@ -118,7 +118,7 @@ export function NotificationsSheet({ items, onClose, onMark, onVisible }) {
             <X size={20} />
           </button>
         </div>
-        <p style={{ margin: "0 0 12px", fontSize: 12.5, color: C.dim, lineHeight: 1.5 }}>
+        <p style={{ margin: "0 0 12px", fontSize: 13, color: C.dim, lineHeight: 1.5 }}>
           מייל יוצא רק אחרי שלוש כניסות בלי טיפול, פעם אחת לאותו פריט.
         </p>
         {list.length === 0 ? (

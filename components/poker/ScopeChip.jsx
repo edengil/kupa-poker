@@ -13,7 +13,7 @@ export function ScopeChip({ active, onClick, children }) {
         color: active ? C.feltDeep : C.dim,
         borderRadius: 999,
         padding: "5px 12px",
-        fontSize: 12.5,
+        fontSize: 13,
         fontWeight: active ? 700 : 500,
         cursor: "pointer",
         fontFamily: "inherit",

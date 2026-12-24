@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { C } from "@/lib/poker/colors";
 import { r2 } from "@/lib/poker/helpers";
-import { fmtGap } from "@/lib/poker/format";
+import { fmtGap, fmtMoney } from "@/lib/poker/format";
 import { potOverview, edenMoneyOverview } from "@/lib/paymentTracking";
 import { withActual, withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
 import { flushStore } from "@/lib/store";
@@ -126,11 +126,11 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
         minWidth: 100,
       }}
     >
-      <div style={{ fontSize: 11.5, color: C.dim, marginBottom: 4 }}>{label}</div>
+      <div style={{ fontSize: 13, color: C.dim, marginBottom: 4 }}>{label}</div>
       <div style={{ fontSize: 20, fontWeight: 800, color: accent ? C.brass : C.cream, fontVariantNumeric: "tabular-nums" }}>
         {value}₪
       </div>
-      {sub && <div style={{ fontSize: 11, color: C.dim, marginTop: 2 }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>{sub}</div>}
     </div>
   );
 
@@ -140,10 +140,10 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
     border: `1px solid ${C.line}`,
     borderRadius: 8,
     padding: "2px 8px",
-    fontSize: 11.5,
+    fontSize: 13,
     cursor: "pointer",
     fontFamily: "inherit",
-    marginRight: 4,
+    marginInlineStart: 4,
   };
   const inputStyle = {
     width: 80,
@@ -162,7 +162,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
     borderRadius: 8,
     padding: "6px 12px",
     minHeight: 28,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "inherit",
@@ -174,7 +174,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
     borderRadius: 8,
     padding: "6px 12px",
     minHeight: 28,
-    fontSize: 12,
+    fontSize: 13,
     cursor: "pointer",
     fontFamily: "inherit",
   };
@@ -226,7 +226,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
               <span>
                 חודש {m.month.slice(5)}/{m.month.slice(0, 4)} · {m.nights} ערבים
               </span>
-              <b style={{ color: C.cream, fontVariantNumeric: "tabular-nums" }}>{m.profit}₪</b>
+              <b style={{ color: C.cream, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(m.profit)}</b>
             </div>
           ))}
         </div>
@@ -243,7 +243,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
         {stat("נמשך", overview.withdrawn)}
       </div>
 
-      <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>
+      <div style={{ fontSize: 13, color: C.dim, lineHeight: 1.6 }}>
         הקופה היא ה־5% מהקניות של כל ערב (הסכום ה&quot;רשום&quot;) — היא נשמרת תמיד
         במלואה. &quot;בפועל&quot; הוא כמה מזומן באמת נשמר (ברירת מחדל: הרשום מעוגל
         למטה לכפולת־5); אם נשמר סכום אחר, עורכים אותו כאן. ההפרש בין הרשום
@@ -275,9 +275,9 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
                 }}
               >
                 <b style={{ fontSize: 14 }}>ערב {e.date}</b>
-                <span style={{ fontSize: 12, color: C.dim }}>
-                  אתה: {e.edenGross}₪ גולמי → משלם {e.edenPaid}₪
-                  {e.edenWon > 0 && ` · מקבל ${e.edenWon}₪`}
+                <span style={{ fontSize: 13, color: C.dim }}>
+                  אתה: {fmtMoney(e.edenGross)} גולמי → משלם {fmtMoney(e.edenPaid)}
+                  {e.edenWon > 0 && ` · מקבל ${fmtMoney(e.edenWon)}`}
                 </span>
               </div>
               <div
@@ -305,7 +305,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
                 ) : (
                   <span style={{ color: C.cream }}>
                     רשום:{" "}
-                    <b style={{ fontVariantNumeric: "tabular-nums" }}>{e.recorded}₪</b>{" "}
+                    <b style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(e.recorded)}</b>{" "}
                     <button
                       type="button"
                       onClick={() => {
@@ -352,7 +352,7 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
                 </span>
               </div>
               {e.actual !== e.recorded && (
-                <div style={{ fontSize: 11.5, color: C.dim, marginTop: 4 }}>
+                <div style={{ fontSize: 13, color: C.dim, marginTop: 4 }}>
                   נשמרו בפועל {e.actual}₪ מתוך {e.recorded}₪ רשומים — היתרה
                   הראשית עוקבת אחרי ה&quot;בפועל&quot;.
                 </div>

@@ -265,7 +265,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                         border: `1px solid ${C.line}`,
                         borderRadius: 8,
                         padding: "6px 8px",
-                        fontSize: 12,
+                        fontSize: 13,
                         fontFamily: "inherit",
                         cursor: "pointer",
                       }}
@@ -284,7 +284,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                         border: `1px solid ${C.line}`,
                         borderRadius: 8,
                         padding: "6px 8px",
-                        fontSize: 12,
+                        fontSize: 13,
                         fontFamily: "inherit",
                         cursor: "pointer",
                         opacity: s.settlementApprovedAt ? 1 : 0.5,
@@ -304,7 +304,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                     border: `1px solid ${C.line}`,
                     borderRadius: 8,
                     padding: "6px 8px",
-                    fontSize: 12,
+                    fontSize: 13,
                     fontFamily: "inherit",
                     cursor: "pointer",
                   }}
@@ -338,7 +338,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                   <span
                     key={i}
                     style={{
-                      fontSize: 12.5,
+                      fontSize: 13,
                       padding: "3px 9px",
                       borderRadius: 20,
                       background: C.feltDeep,
@@ -356,7 +356,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
             <div
               style={{
                 marginTop: 9,
-                fontSize: 12.5,
+                fontSize: 13,
                 color: gap === 0 ? C.dim : gap < 0 ? C.dim : C.brass,
               }}
             >
@@ -392,14 +392,14 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                     background: "transparent",
                     color: "inherit",
                     cursor: "pointer",
-                    textAlign: "right",
+                    textAlign: "start",
                   }}
                 >
                   <span style={{ flex: 1 }}>
                     <span style={{ display: "block", fontSize: 13, fontWeight: 800, color: C.brass }}>
                       אישורי העברה · ערב אחרון · {s.d}.{s.mo}.{s.y}
                     </span>
-                    <span style={{ display: "block", marginTop: 3, fontSize: 12.5, color: C.dim, lineHeight: 1.5 }}>
+                    <span style={{ display: "block", marginTop: 3, fontSize: 13, color: C.dim, lineHeight: 1.5 }}>
                       {view.rows.length === 0
                         ? "אין העברות — כולם סגורים."
                         : `נסגרו ${view.closedCount} מתוך ${view.rows.length}`}
@@ -439,18 +439,18 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                         <span style={{ flex: 1 }}>
                           {row.from} אל <b>{row.to}</b>
                           {row.to !== "קופת חיסכון" && (
-                            <span style={{ color: C.dim, fontSize: 11.5, marginInlineStart: 6 }}>
+                            <span style={{ color: C.dim, fontSize: 13, marginInlineStart: 6 }}>
                               (לקופת החיסכון)
                             </span>
                           )}
-                          <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
+                          <span style={{ color: C.brass, fontSize: 13, marginInlineStart: 6 }}>
                             (רשום: {potRecordedFor(s)}₪
                             {potActualFor(s) !== potRecordedFor(s) ? ` · בפועל ${potActualFor(s)}₪` : ""})
                           </span>
                           {potUnderfundedText(row) && (
                             <span
                               data-testid="night-confirm-pot-underfunded"
-                              style={{ display: "block", color: "#e5484d", fontWeight: 700, fontSize: 12, marginTop: 2 }}
+                              style={{ display: "block", color: "#e5484d", fontWeight: 700, fontSize: 13, marginTop: 2 }}
                             >
                               {potUnderfundedText(row)}
                             </span>
@@ -463,7 +463,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                                 onClick={() => openPotEdit("actual")}
                                 style={{
                                   marginInlineStart: 4,
-                                  fontSize: 10,
+                                  fontSize: 13,
                                   padding: "2px 6px",
                                   borderRadius: 6,
                                   cursor: "pointer",
@@ -481,7 +481,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                                 onClick={() => openPotEdit("recorded")}
                                 style={{
                                   marginInlineStart: 4,
-                                  fontSize: 10,
+                                  fontSize: 13,
                                   padding: "2px 6px",
                                   borderRadius: 6,
                                   cursor: "pointer",
@@ -518,7 +518,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                                 data-testid="night-confirm-pot-edit-save"
                                 onClick={savePotAmount}
                                 style={{
-                                  fontSize: 11,
+                                  fontSize: 13,
                                   padding: "6px 10px",
                                   minHeight: 26,
                                   borderRadius: 6,
@@ -536,7 +536,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                                 type="button"
                                 onClick={() => setPotEdit(null)}
                                 style={{
-                                  fontSize: 11,
+                                  fontSize: 13,
                                   padding: "6px 10px",
                                   minHeight: 26,
                                   borderRadius: 6,
@@ -596,7 +596,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                             aria-label={`בטל סימון התקבל: ${row.from} אל ${row.to}, ${row.amount} שקלים`}
                             onClick={() => unmarkReceived(row.index)}
                             style={{
-                              fontSize: 11,
+                              fontSize: 13,
                               padding: "3px 8px",
                               borderRadius: 6,
                               cursor: "pointer",
@@ -625,7 +625,7 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
                         border: `1px solid ${C.line}`,
                         borderRadius: 8,
                         padding: "6px 8px",
-                        fontSize: 12,
+                        fontSize: 13,
                         fontFamily: "inherit",
                         cursor: "pointer",
                       }}

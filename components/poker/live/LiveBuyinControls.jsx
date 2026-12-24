@@ -38,7 +38,7 @@ export function LiveBuyinControls({ savings5, onToggleSavings, addAmt, onAddAmt,
           {savings5 ? "✓ " : ""}5% לקופת החיסכון
         </button>
         {savings5 && (
-          <span style={{ color: C.brass, fontSize: 12 }}>
+          <span style={{ color: C.brass, fontSize: 13 }}>
             השחקן מקבל {Math.round((addAmt - potForBuyin(addAmt)) * cps)} ג&apos;יטונים
           </span>
         )}
@@ -71,7 +71,7 @@ export function LiveBuyinControls({ savings5, onToggleSavings, addAmt, onAddAmt,
             {u}₪
           </button>
         ))}
-        <span style={{ color: C.dim, fontSize: 12 }}>
+        <span style={{ color: C.dim, fontSize: 13 }}>
           = {addAmt * cps} ג&apos;יטונים
         </span>
       </div>

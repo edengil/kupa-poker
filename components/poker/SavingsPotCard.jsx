@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { C } from "@/lib/poker/colors";
 import { r2 } from "@/lib/poker/helpers";
+import { fmtMoney } from "@/lib/poker/format";
 import { potActualFor, potRecordedFor } from "@/lib/nightShare";
 import { withoutWithdrawal } from "@/lib/poker/potEdits";
 
@@ -84,10 +85,10 @@ export function SavingsPotCard({ db, commit, isAdmin }) {
         💰 קופת חיסכון (רק אתה רואה)
       </div>
       <div style={{ fontSize: 24, fontWeight: 800, color: C.cream, marginBottom: 4 }}>
-        {balance}₪
+        {fmtMoney(balance)}
       </div>
-      <div style={{ fontSize: 12, color: C.dim, marginBottom: 12 }}>
-        נצבר בפועל: {totalActual}₪ · נמשך: {withdrawn}₪
+      <div style={{ fontSize: 13, color: C.dim, marginBottom: 12 }}>
+        נצבר בפועל: {fmtMoney(totalActual)} · נמשך: {fmtMoney(withdrawn)}
       </div>
 
       {!showForm ? (
@@ -126,6 +127,7 @@ export function SavingsPotCard({ db, commit, isAdmin }) {
           />
           <input
             type="text"
+            dir="auto"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             aria-label="סיבת המשיכה"
@@ -179,7 +181,7 @@ export function SavingsPotCard({ db, commit, isAdmin }) {
 
       {withdrawals.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
             היסטוריית משיכות:
           </div>
           {withdrawals
@@ -190,7 +192,7 @@ export function SavingsPotCard({ db, commit, isAdmin }) {
               <div
                 key={idx}
                 style={{
-                  fontSize: 12,
+                  fontSize: 13,
                   color: C.dim,
                   padding: "4px 0",
                   borderBottom: `1px solid ${C.line}`,
@@ -205,7 +207,7 @@ export function SavingsPotCard({ db, commit, isAdmin }) {
                   type="button"
                   onClick={() => deleteWithdrawal(idx, w)}
                   style={{
-                    fontSize: 11,
+                    fontSize: 13,
                     padding: "2px 8px",
                     borderRadius: 6,
                     cursor: "pointer",

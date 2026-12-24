@@ -89,7 +89,7 @@ export function Banner({ db, onPlayer, scope, setScope, y, setY, mo, setMo }) {
                 style={{
                   border: "none",
                   cursor: "pointer",
-                  fontSize: 12,
+                  fontSize: 13,
                   padding: "5px 9px",
                   borderRadius: 7,
                   fontWeight: scope === v ? 700 : 500,
@@ -179,7 +179,7 @@ export function Banner({ db, onPlayer, scope, setScope, y, setY, mo, setMo }) {
                 >
                   <span
                     style={{
-                      fontSize: 11.5,
+                      fontSize: 13,
                       color: C.cream,
                       display: "flex",
                       alignItems: "center",
@@ -210,7 +210,7 @@ export function Banner({ db, onPlayer, scope, setScope, y, setY, mo, setMo }) {
           <div
             style={{
               marginTop: 8,
-              fontSize: 11.5,
+              fontSize: 13,
               color: C.brass,
               display: "flex",
               alignItems: "center",

@@ -79,7 +79,7 @@ export function SendSettlementLink({ session, style }) {
         {sent ? "הלינק נשלח לקבוצה" : sending ? "שולח…" : "שלח לינק חלוקה לקבוצה"}
       </button>
       {err && (
-        <p style={{ color: C.loss, fontSize: 12, margin: "6px 2px 0" }}>
+        <p style={{ color: C.loss, fontSize: 13, margin: "6px 2px 0" }}>
           {err}
           {fallback ? " — אפשר לשתף את הלינק ידנית:" : ""}
         </p>

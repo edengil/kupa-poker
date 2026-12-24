@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { C } from "@/lib/poker/colors";
 
 /* ============================================================================
    כפתור "התקן אפליקציה".
@@ -12,15 +13,6 @@ import React, { useEffect, useState } from "react";
    הרכיב גם רושם את ה-service worker (שמשמש להתראות ואין בו שום cache), כדי
    שהדפדפן יכיר באתר כניתן להתקנה.
    ============================================================================ */
-
-const C = {
-  feltDeep: "#0A2B21",
-  card: "#15493A",
-  line: "#2C6B54",
-  brass: "#D9A441",
-  cream: "#EFE7D2",
-  dim: "#9DBBAC",
-};
 
 const isStandalone = () =>
   typeof window !== "undefined" &&
@@ -102,7 +94,7 @@ export default function InstallButton() {
         <p
           style={{
             margin: "8px 2px 0",
-            fontSize: 12.5,
+            fontSize: 13,
             lineHeight: 1.7,
             color: C.dim,
             textAlign: "center",

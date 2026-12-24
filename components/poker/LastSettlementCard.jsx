@@ -6,6 +6,7 @@ import { SendSettlementLink } from "./SendSettlementLink";
 import { C } from "@/lib/poker/colors";
 import { festiveCardSoft, festiveGlow, sectionEyebrow } from "@/lib/poker/festive";
 import { settlementTextForSession, potActualFor, potRecordedFor, edenNameIn } from "@/lib/nightShare";
+import { fmtMoney } from "@/lib/poker/format";
 import { isSettlementApproved, isAmountsApproved } from "@/lib/settlementApproval";
 import { paymentPlan, markTransfer, markReceipt, markPotPaid } from "@/lib/paymentTracking";
 import { withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
@@ -72,12 +73,12 @@ function PotRow({ session, potTransfer, potPaid, potDiff, potUnderfunded, busy, 
         ) : (
           <>{potTransfer.from} מעביר אליך <b>לקופת החיסכון</b></>
         )}
-        <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
-          (רשום: {pot}₪{potActual !== pot ? ` · בפועל ${potActual}₪` : ""})
+        <span style={{ color: C.brass, fontSize: 13, marginInlineStart: 6 }}>
+          (רשום: {fmtMoney(pot)}{potActual !== pot ? ` · בפועל ${fmtMoney(potActual)}` : ""})
         </span>
         {potDiff > 0 && (
-          <span style={{ color: C.brass, fontSize: 11, marginInlineStart: 6 }}>
-            הפרש קופה אליך: +{potDiff}₪
+          <span style={{ color: C.brass, fontSize: 13, marginInlineStart: 6 }}>
+            הפרש קופה אליך: +{fmtMoney(potDiff)}
           </span>
         )}
         {/* מימון־חסר של הקופה (הכרעות 6.12.2026): שורה בולטת למנהל בלבד
@@ -88,9 +89,9 @@ function PotRow({ session, potTransfer, potPaid, potDiff, potUnderfunded, busy, 
         {potUnderfunded && (
           <span
             data-testid="pot-underfunded-note"
-            style={{ display: "block", marginTop: 3, fontSize: 12.5, fontWeight: 700, color: "#fca5a5" }}
+            style={{ display: "block", marginTop: 3, fontSize: 13, fontWeight: 700, color: "#fca5a5" }}
           >
-            הקופה מומנה חלקית: {potUnderfunded.funded}₪ מתוך {potUnderfunded.planned}₪
+            הקופה מומנה חלקית: {fmtMoney(potUnderfunded.funded)} מתוך {fmtMoney(potUnderfunded.planned)}
           </span>
         )}
         {!editingPot && (
@@ -103,7 +104,7 @@ function PotRow({ session, potTransfer, potPaid, potDiff, potUnderfunded, busy, 
             }}
             style={{
               marginInlineStart: 4,
-              fontSize: 10,
+              fontSize: 13,
               padding: "2px 6px",
               borderRadius: 6,
               cursor: "pointer",
@@ -136,7 +137,7 @@ function PotRow({ session, potTransfer, potPaid, potDiff, potUnderfunded, busy, 
               type="button"
               onClick={savePot}
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 padding: "6px 10px",
                 minHeight: 26,
                 borderRadius: 6,
@@ -153,7 +154,7 @@ function PotRow({ session, potTransfer, potPaid, potDiff, potUnderfunded, busy, 
               type="button"
               onClick={() => setEditingPot(false)}
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 padding: "6px 10px",
                 minHeight: 26,
                 borderRadius: 6,
@@ -168,7 +169,7 @@ function PotRow({ session, potTransfer, potPaid, potDiff, potUnderfunded, busy, 
           </span>
         )}
       </span>
-      <b>{potTransfer.amount}₪</b>
+      <b>{fmtMoney(potTransfer.amount)}</b>
       <StatusChip closed={!!potPaid}>{potPaid ? "נסגר" : "ממתין"}</StatusChip>
     </label>
   );
@@ -465,7 +466,7 @@ export function LastSettlementCard({
               }
             }}
             style={{
-              fontSize: 11,
+              fontSize: 13,
               padding: "3px 8px",
               borderRadius: 6,
               cursor: "pointer",
@@ -480,7 +481,7 @@ export function LastSettlementCard({
           </button>
         )}
         {edenShare != null && (
-          <span style={{ color: C.brass, fontSize: 11 }}>(חלקך: {edenShare}₪)</span>
+          <span style={{ color: C.brass, fontSize: 13 }}>(חלקך: {fmtMoney(edenShare)})</span>
         )}
         <StatusChip closed={closed}>{confirmationStatusText(statusRow)}</StatusChip>
         {statusRow?.received && mayUnmarkReceived(transfer) && (
@@ -494,7 +495,7 @@ export function LastSettlementCard({
               unmarkReceived(index);
             }}
             style={{
-              fontSize: 11,
+              fontSize: 13,
               padding: "3px 8px",
               borderRadius: 6,
               cursor: "pointer",
@@ -551,7 +552,7 @@ export function LastSettlementCard({
               background: "transparent",
               color: "inherit",
               cursor: "pointer",
-              textAlign: "right",
+              textAlign: "start",
               fontFamily: "inherit",
             }}
           >
@@ -574,7 +575,7 @@ export function LastSettlementCard({
         <p
           style={{
             margin: expanded ? "0 0 8px" : 0,
-            fontSize: 12.5,
+            fontSize: 13,
             color: C.dim,
             lineHeight: 1.5,
           }}
@@ -584,7 +585,7 @@ export function LastSettlementCard({
         {settlementVersionLabel(session) ? (
           <p
             data-testid="settlement-version"
-            style={{ margin: "0 0 8px", fontSize: 12, color: C.brass, lineHeight: 1.5 }}
+            style={{ margin: "0 0 8px", fontSize: 13, color: C.brass, lineHeight: 1.5 }}
           >
             {settlementVersionLabel(session)}
           </p>
@@ -592,7 +593,7 @@ export function LastSettlementCard({
         {expanded && (
         <>
         {canMark && (
-          <p style={{ margin: "0 0 8px", fontSize: 12.5, color: C.dim, lineHeight: 1.5 }}>
+          <p style={{ margin: "0 0 8px", fontSize: 13, color: C.dim, lineHeight: 1.5 }}>
             כל אחד מסמן רק את ההעברה שלו. זוגות מסמנים אחד לשני. המנהל מסמן הכל.
           </p>
         )}
@@ -655,7 +656,7 @@ export function LastSettlementCard({
             <>
               {mine.length > 0 && (
                 <>
-                  <div style={{ fontSize: 12, color: C.brass, marginBottom: 4, fontWeight: 700 }}>
+                  <div style={{ fontSize: 13, color: C.brass, marginBottom: 4, fontWeight: 700 }}>
                     {partner ? "ההעברות שלך ושל בן או בת הזוג" : "מה שאתה צריך להעביר"}
                   </div>
                   {mine.map(({ t, i }) => (
@@ -666,7 +667,7 @@ export function LastSettlementCard({
               {others.length > 0 && (
                 <>
                   {mine.length > 0 && (
-                    <div style={{ fontSize: 12, color: C.dim, margin: "10px 0 4px", fontWeight: 600 }}>
+                    <div style={{ fontSize: 13, color: C.dim, margin: "10px 0 4px", fontWeight: 600 }}>
                       שאר ההעברות
                     </div>
                   )}
@@ -697,7 +698,7 @@ export function LastSettlementCard({
               (או למנהל). בלעדיו הכרטיס מציג מי־מעביר־למי בלי סכומים. */}
           {amountsVisible && text.trim() && (
             <details style={{ marginTop: 8 }}>
-              <summary style={{ cursor: "pointer", color: C.dim, fontSize: 12 }}>
+              <summary style={{ cursor: "pointer", color: C.dim, fontSize: 13 }}>
                 נוסח החלוקה המלא
               </summary>
               {text}
@@ -722,7 +723,7 @@ export function LastSettlementCard({
         )}
         {potnCandidates.length > 0 && (
           <div style={{ marginTop: 10 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: C.brass, marginBottom: 6 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.brass, marginBottom: 6 }}>
               ⭐ שחקן הערב
               {potn.winner
                 ? ` · מוביל: ${potn.winner.name} (${potn.winner.count} קולות)`
@@ -733,7 +734,7 @@ export function LastSettlementCard({
                 const count = potn.counts[name] || 0;
                 const mineVote = myVote === name;
                 const style = {
-                  fontSize: 12.5,
+                  fontSize: 13,
                   padding: "5px 10px",
                   borderRadius: 999,
                   border: `1px solid ${mineVote ? C.brass : C.line}`,
@@ -764,12 +765,12 @@ export function LastSettlementCard({
               })}
             </div>
             {!canVote && !me && (
-              <div style={{ fontSize: 11.5, color: C.dim, marginTop: 5 }}>
+              <div style={{ fontSize: 13, color: C.dim, marginTop: 5 }}>
                 התחבר כדי להצביע לשחקן הערב.
               </div>
             )}
             {myVote && (
-              <div style={{ fontSize: 11.5, color: C.dim, marginTop: 5 }}>
+              <div style={{ fontSize: 13, color: C.dim, marginTop: 5 }}>
                 הצבעת ל־{myVote} — אפשר לשנות בלחיצה על שם אחר.
               </div>
             )}

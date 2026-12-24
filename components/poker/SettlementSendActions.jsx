@@ -31,7 +31,7 @@ export function SettlementSendActions({
   return (
     <>
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>תצוגה מקדימה (רק אצלך)</div>
+        <div style={{ fontSize: 13, color: C.dim, marginBottom: 6 }}>תצוגה מקדימה (רק אצלך)</div>
         <pre
           dir="rtl"
           style={{
@@ -49,7 +49,7 @@ export function SettlementSendActions({
           {settlementText}
         </pre>
         <details style={{ marginTop: 8 }} data-testid="settlement-group-preview">
-          <summary style={{ cursor: "pointer", color: C.dim, fontSize: 12 }}>
+          <summary style={{ cursor: "pointer", color: C.dim, fontSize: 13 }}>
             ההודעה שתישלח לקבוצה
           </summary>
           <pre

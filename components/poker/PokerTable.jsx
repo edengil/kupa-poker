@@ -74,7 +74,7 @@ export function PokerTable({
           pointerEvents: "none",
         }}
       >
-        <div style={{ fontSize: 11, color: C.dim, marginBottom: 2 }}>בקופה</div>
+        <div style={{ fontSize: 13, color: C.dim, marginBottom: 2 }}>בקופה</div>
         <div
           style={{
             fontSize: 21,
@@ -85,7 +85,7 @@ export function PokerTable({
         >
           {pot}₪
         </div>
-        <div style={{ fontSize: 11, color: C.dim, fontVariantNumeric: "tabular-nums" }}>
+        <div style={{ fontSize: 13, color: C.dim, fontVariantNumeric: "tabular-nums" }}>
           {potChips} ג&apos;יטונים
         </div>
         {startedAt && (
@@ -109,7 +109,7 @@ export function PokerTable({
             >
               {dur(elapsed)}
             </div>
-            <div style={{ fontSize: 10, color: C.dim }}>מ־{hhmm(startedAt)}</div>
+            <div style={{ fontSize: 13, color: C.dim }}>מ־{hhmm(startedAt)}</div>
           </div>
         )}
       </div>
@@ -147,7 +147,7 @@ export function PokerTable({
           >
             <span
               style={{
-                fontSize: 11.5,
+                fontSize: 13,
                 fontWeight: 600,
                 whiteSpace: "nowrap",
                 overflow: "hidden",
@@ -160,7 +160,7 @@ export function PokerTable({
             <span style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
               {+p.buyin || 0}₪
             </span>
-            <span style={{ fontSize: 10.5, color: C.dim, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ fontSize: 13, color: C.dim, fontVariantNumeric: "tabular-nums" }}>
               {chips} ג&apos;
             </span>
           </button>
@@ -173,7 +173,7 @@ export function PokerTable({
           left: 0,
           right: 0,
           textAlign: "center",
-          fontSize: 10.5,
+          fontSize: 13,
           color: C.dim,
           pointerEvents: "none",
         }}

@@ -252,7 +252,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
           fontWeight: 600,
           cursor: "pointer",
           marginBottom: 12,
-          textAlign: "right",
+          textAlign: "start",
           lineHeight: 1.45,
         }}
       >
@@ -287,7 +287,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
               <input type="time" value={time} aria-label="שעת הערב"
                 onChange={(e) => setTime(e.target.value)} style={{ ...field, flex: 1 }} />
             </div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.dim, marginBottom: 6 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.dim, marginBottom: 6 }}>
               מיקום
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
@@ -300,7 +300,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                     border: `1px solid ${location === h.text ? C.brass : C.line}`,
                     background: location === h.text ? `${C.brass}22` : "transparent",
                     color: location === h.text ? C.brass : C.dim,
-                    fontFamily: "inherit", fontSize: 12, cursor: "pointer",
+                    fontFamily: "inherit", fontSize: 13, cursor: "pointer",
                   }}
                 >
                   📍 {h.label}
@@ -308,16 +308,18 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
               ))}
             </div>
             <input
+              dir="auto"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               aria-label="מיקום הערב"
               placeholder="כתובת / מיקום — לא חובה"
               style={{ ...field, width: "100%", boxSizing: "border-box", marginBottom: 10 }}
             />
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.dim, marginBottom: 6 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.dim, marginBottom: 6 }}>
               הערות
             </div>
             <textarea
+              dir="auto"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               aria-label="הערות לערב"
@@ -362,20 +364,20 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
               <button onClick={startEdit} style={{
                 padding: "6px 12px", borderRadius: 8, border: `1px solid ${C.line}`,
                 background: "transparent", color: C.cream, fontFamily: "inherit",
-                fontSize: 12, cursor: "pointer",
+                fontSize: 13, cursor: "pointer",
               }}>
                 עריכה
               </button>
               <button onClick={clear} style={{
                 padding: "6px 12px", borderRadius: 8, border: "none",
                 background: "transparent", color: C.dim, fontFamily: "inherit",
-                fontSize: 12, cursor: "pointer",
+                fontSize: 13, cursor: "pointer",
               }}>
                 בטל
               </button>
             </div>
             {display.location && (
-              <div style={{ fontSize: 12.5, color: C.cream, marginBottom: display.note ? 4 : 8, opacity: 0.92, lineHeight: 1.45 }}>
+              <div style={{ fontSize: 13, color: C.cream, marginBottom: display.note ? 4 : 8, opacity: 0.92, lineHeight: 1.45 }}>
                 <div>📍 {display.location}</div>
                 {wazeUrl && (
                   <a
@@ -391,7 +393,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                       background: `${C.brass}18`,
                       color: C.brass,
                       fontWeight: 700,
-                      fontSize: 12.5,
+                      fontSize: 13,
                       textDecoration: "none",
                     }}
                   >
@@ -402,7 +404,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
             )}
             {display.note && (
               <div style={{
-                fontSize: 12.5,
+                fontSize: 13,
                 color: C.brass,
                 marginBottom: 8,
                 background: `${C.brass}14`,
@@ -417,7 +419,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
             )}
             {hype?.text && (
               <div style={{
-                fontSize: 12.5,
+                fontSize: 13,
                 color: C.cream,
                 marginBottom: 8,
                 background: `${C.win}12`,
@@ -430,17 +432,17 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
               </div>
             )}
             {sendStatus === "sending" && (
-              <div style={{ fontSize: 12, color: C.dim, marginBottom: 8 }}>שולח הזמנה לקבוצה…</div>
+              <div style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>שולח הזמנה לקבוצה…</div>
             )}
             {sendStatus === "sent" && (
-              <div style={{ fontSize: 12, color: C.win, marginBottom: 8, fontWeight: 600 }}>
+              <div style={{ fontSize: 13, color: C.win, marginBottom: 8, fontWeight: 600 }}>
                 נשלח לקבוצת הוואטסאפ
               </div>
             )}
             {sendStatus === "error" && (
               <div
                 style={{
-                  fontSize: 12,
+                  fontSize: 13,
                   color: C.loss,
                   marginBottom: 8,
                   background: `${C.loss}14`,
@@ -495,7 +497,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                         background: "transparent",
                         color: copied ? C.win : C.cream,
                         fontFamily: "inherit",
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: 600,
                         cursor: "pointer",
                         display: "flex",
@@ -527,7 +529,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                     background: C.brass,
                     color: C.feltDeep,
                     fontFamily: "inherit",
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -548,7 +550,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                   background: C.feltDeep,
                   color: C.cream,
                   fontFamily: "inherit",
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
@@ -558,7 +560,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
             )}
             {typeof renderRsvps === "function" && renderRsvps(plan.iso)}
             {inviteNote && (
-              <p role="status" style={{ fontSize: 12, color: C.dim, margin: "10px 2px 0", lineHeight: 1.5 }}>
+              <p role="status" style={{ fontSize: 13, color: C.dim, margin: "10px 2px 0", lineHeight: 1.5 }}>
                 {inviteNote}
               </p>
             )}
@@ -573,14 +575,14 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                 gap: 4,
                 padding: "3px 9px",
                 borderRadius: 999,
-                fontSize: 11.5,
+                fontSize: 13,
                 border: `1px solid ${r.answer === "yes" ? C.brass : C.line}`,
                 color: r.answer === "yes" ? C.brass : r.answer === "no" ? C.loss : C.dim,
                 background: C.feltDeep,
               });
               return (
                 <div style={{ marginTop: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: C.dim, marginBottom: 6 }}>
                     📧 זימוני אימייל
                   </div>
                   {invited.length > 0 && (
@@ -594,7 +596,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                     </div>
                   )}
                   {missing.length > 0 && (
-                    <p style={{ fontSize: 12, color: C.dim, margin: "6px 0 0", lineHeight: 1.5 }}>
+                    <p style={{ fontSize: 13, color: C.dim, margin: "6px 0 0", lineHeight: 1.5 }}>
                       בלי אימייל שמור: {missing.map((r) => r.name).join(", ")} — אפשר להוסיף בפרופיל השחקן
                     </p>
                   )}
@@ -603,13 +605,14 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                       <button
                         type="button"
                         onClick={() => { setImportOpen(!importOpen); setImportResult(null); }}
-                        style={{ background: "none", border: `1px solid ${C.line}`, color: C.brass, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}
+                        style={{ background: "none", border: `1px solid ${C.line}`, color: C.brass, borderRadius: 8, padding: "6px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}
                       >
                         {importOpen ? "סגור ייבוא ▴" : "📥 ייבוא אימיילים ▾"}
                       </button>
                       {importOpen && (
                         <div style={{ marginTop: 8 }}>
                           <textarea
+                            dir="auto"
                             value={importText}
                             onChange={(e) => setImportText(e.target.value)}
                             aria-label="ייבוא אימיילים של שחקנים"
@@ -626,7 +629,7 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                             {importing ? "שומר…" : "שמור אימיילים"}
                           </button>
                           {importResult && (
-                            <p style={{ fontSize: 12, color: C.dim, margin: "6px 0 0", lineHeight: 1.6 }}>
+                            <p style={{ fontSize: 13, color: C.dim, margin: "6px 0 0", lineHeight: 1.6 }}>
                               נשמרו {importResult.saved} אימיילים
                               {importResult.sent ? ` · נשלחו ${importResult.sent} זימונים` : ""}
                               {importResult.sendError ? " · השליחה נכשלה — נסו לשמור את הערב שוב" : ""}
@@ -646,22 +649,22 @@ export function PlanCard({ db, commit, renderRsvps, onPlanShared }) {
                       <div style={{ marginTop: 8 }}>
                         <a
                           href="/api/calendar/auth"
-                          style={{ display: "inline-block", background: C.brass, color: C.feltDeep, border: "none", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, textDecoration: "none", fontFamily: "inherit", marginBottom: 6 }}
+                          style={{ display: "inline-block", background: C.brass, color: C.feltDeep, border: "none", borderRadius: 8, padding: "6px 12px", fontSize: 13, fontWeight: 700, textDecoration: "none", fontFamily: "inherit", marginBottom: 6 }}
                         >
                           🔗 חבר יומן גוגל
                         </a>
-                        <p style={{ fontSize: 11, color: C.dim, margin: "0 0 8px", lineHeight: 1.5 }}>
+                        <p style={{ fontSize: 13, color: C.dim, margin: "0 0 8px", lineHeight: 1.5 }}>
                           חיבור חד-פעמי — אחריו כל ערב ייצור אוטומטית אירוע ביומן עם זימונים
                         </p>
                         <a
                           href={calUrl}
                           target="_blank"
                           rel="noreferrer"
-                          style={{ display: "inline-block", background: "none", border: `1px solid ${C.line}`, color: C.brass, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, textDecoration: "none", fontFamily: "inherit" }}
+                          style={{ display: "inline-block", background: "none", border: `1px solid ${C.line}`, color: C.brass, borderRadius: 8, padding: "6px 12px", fontSize: 13, fontWeight: 700, textDecoration: "none", fontFamily: "inherit" }}
                         >
                           📅 זימון ביומן גוגל
                         </a>
-                        <p style={{ fontSize: 11, color: C.dim, margin: "4px 0 0", lineHeight: 1.5 }}>
+                        <p style={{ fontSize: 13, color: C.dim, margin: "4px 0 0", lineHeight: 1.5 }}>
                           פותח אירוע ביומן עם {withEmail.length} השחקנים כאורחים — גוגל תשלח להם זימון כשתשמרו את האירוע
                         </p>
                       </div>

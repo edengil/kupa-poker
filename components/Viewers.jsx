@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { C } from "@/lib/poker/colors";
 
 /* ============================================================================
    מי צופה בקבוצה.
@@ -9,16 +10,6 @@ import React, { useEffect, useState } from "react";
    לכל הדף) ויומן הכניסות (מי נכנס מתי, גם אם סגר מזמן). הפאנל סגור
    כברירת מחדל כדי לא לגנוב מקום מהטבלה עצמה.
    ============================================================================ */
-
-const C = {
-  card: "#15493A",
-  cardHi: "#1B5644",
-  line: "#2C6B54",
-  brass: "#D9A441",
-  cream: "#EFE7D2",
-  dim: "#9DBBAC",
-  win: "#5BC38C",
-};
 
 const short = (v) => {
   if (!v) return "";
@@ -91,7 +82,7 @@ export default function Viewers({ supabase, online = [], groupId }) {
           border: "none",
           cursor: "pointer",
           fontFamily: "inherit",
-          textAlign: "right",
+          textAlign: "start",
         }}
       >
         <span
@@ -108,7 +99,7 @@ export default function Viewers({ supabase, online = [], groupId }) {
         <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: C.cream }}>
           {online.length ? `${online.length} צופים עכשיו` : "אף אחד לא צופה"}
         </span>
-        <span style={{ fontSize: 12, color: C.dim }}>{open ? "סגור" : "יומן"}</span>
+        <span style={{ fontSize: 13, color: C.dim }}>{open ? "סגור" : "יומן"}</span>
       </button>
 
       {online.length > 0 && (
@@ -121,7 +112,7 @@ export default function Viewers({ supabase, online = [], groupId }) {
                 border: `1px solid ${C.win}55`,
                 borderRadius: 999,
                 padding: "4px 10px",
-                fontSize: 12.5,
+                fontSize: 13,
                 color: C.cream,
               }}
             >
@@ -134,7 +125,7 @@ export default function Viewers({ supabase, online = [], groupId }) {
       {open && (
         <div style={{ borderTop: `1px solid ${C.line}`, padding: "4px 13px 11px" }}>
           {!log.length ? (
-            <p style={{ color: C.dim, fontSize: 12.5, margin: "10px 0" }}>אף אחד עוד לא פתח את הלינק.</p>
+            <p style={{ color: C.dim, fontSize: 13, margin: "10px 0" }}>אף אחד עוד לא פתח את הלינק.</p>
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {log.map((p) => (
@@ -151,10 +142,10 @@ export default function Viewers({ supabase, online = [], groupId }) {
                   <span style={{ flex: 1, fontSize: 13.5, color: C.cream }}>
                     {label(p)}
                     {onlineIds.has(p.user_id) && (
-                      <span style={{ color: C.win, fontSize: 11, marginInlineStart: 6 }}>● עכשיו</span>
+                      <span style={{ color: C.win, fontSize: 13, marginInlineStart: 6 }}>● עכשיו</span>
                     )}
                   </span>
-                  <span style={{ fontSize: 11.5, color: C.dim }}>
+                  <span style={{ fontSize: 13, color: C.dim }}>
                     {p.count} כניסות · {short(p.at)}
                   </span>
                 </li>

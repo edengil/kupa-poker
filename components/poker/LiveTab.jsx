@@ -553,7 +553,7 @@ export function LiveTab({
           }}
         >
           <div style={{ fontWeight: 700, marginBottom: 4 }}>⏸️ משחק מושעה — נשמר כמו שהוא</div>
-          <div style={{ color: C.dim, fontSize: 12.5, marginBottom: 8 }}>
+          <div style={{ color: C.dim, fontSize: 13, marginBottom: 8 }}>
             המשחק היה פתוח 6 שעות בלי פעילות, אז כלב־השמירה השעה אותו ושמר את כל הנתונים.
             {suspendedLive.suspendedAt
               ? ` הושעה ב־${new Date(suspendedLive.suspendedAt).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}.`
@@ -573,7 +573,7 @@ export function LiveTab({
               type="button"
               onClick={() => resumeSuspended({ restartClock: true })}
               style={{
-                fontSize: 12.5,
+                fontSize: 13,
                 padding: "6px 14px",
                 borderRadius: 8,
                 cursor: "pointer",
@@ -590,7 +590,7 @@ export function LiveTab({
               type="button"
               onClick={() => resumeSuspended({ restartClock: false })}
               style={{
-                fontSize: 12.5,
+                fontSize: 13,
                 padding: "6px 14px",
                 borderRadius: 8,
                 cursor: "pointer",
@@ -603,7 +603,7 @@ export function LiveTab({
               🏁 סגירת ערב מהנתונים השמורים
             </button>
           </div>
-          <div style={{ color: C.dim, fontSize: 12, marginTop: 6 }}>
+          <div style={{ color: C.dim, fontSize: 13, marginTop: 6 }}>
             «סגירת ערב» מחזירה את הנתונים לשולחן — משלימים יציאות וסוגרים ב«סיום ערב» כרגיל.
           </div>
         </div>
@@ -653,7 +653,7 @@ export function LiveTab({
           />
 
           {livePace && (
-            <div style={{ fontSize: 12.5, color: C.dim, textAlign: "center", margin: "6px 0 2px" }}>
+            <div style={{ fontSize: 13, color: C.dim, textAlign: "center", margin: "6px 0 2px" }}>
               ⏱ קצב הערב: {livePace.actionsPerHour} פעולות לשעה
               {livePace.projectedEnd
                 ? ` · סיום משוער ${formatClock(livePace.projectedEnd)}`
@@ -712,7 +712,7 @@ export function LiveTab({
           />
           <LiveRebuysBoard board={rebuyBoard} />
 
-          <label style={{ display: "block", fontSize: 12, color: C.dim, margin: "4px 0 12px" }}>
+          <label style={{ display: "block", fontSize: 13, color: C.dim, margin: "4px 0 12px" }}>
             🃏 יד הערב (לא חובה — טקסט חופשי, יישמר עם הערב ויופיע בעמוד הערב הציבורי)
             <input
               value={handOfNight}
@@ -734,7 +734,7 @@ export function LiveTab({
               }}
             >
               <div style={{ fontWeight: 700, marginBottom: 4 }}>🏦 קופת חיסכון מהערב — לאישורך</div>
-              <div style={{ color: C.dim, fontSize: 12.5, marginBottom: 8 }}>
+              <div style={{ color: C.dim, fontSize: 13, marginBottom: 8 }}>
                 מחושב אוטומטית: {savingsPot}₪ (5% מהקניות) · יישמר בפועל {effectivePot(savingsPot, "")}₪ — עיגול למטה לכפולת־5. אם השדה ריק — יישמר הבפועל הזה.
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -753,7 +753,7 @@ export function LiveTab({
                     type="button"
                     onClick={() => setPotDraft("")}
                     style={{
-                      fontSize: 11.5,
+                      fontSize: 13,
                       padding: "4px 10px",
                       borderRadius: 7,
                       cursor: "pointer",
@@ -768,12 +768,12 @@ export function LiveTab({
                 )}
               </div>
               {potDraft.trim() !== "" && (
-                <div style={{ fontSize: 12.5, color: C.brass, marginTop: 6 }}>
+                <div style={{ fontSize: 13, color: C.brass, marginTop: 6 }}>
                   יישמר בפועל: {effectivePot(savingsPot, potDraft)}₪
                 </div>
               )}
               {potDraft.trim() !== "" && savingsPot - effectivePot(savingsPot, potDraft) > 0 && (
-                <div style={{ fontSize: 12.5, color: C.brass, marginTop: 4 }}>
+                <div style={{ fontSize: 13, color: C.brass, marginTop: 4 }}>
                   הפרש קופה אליך: +{r2(savingsPot - effectivePot(savingsPot, potDraft))}₪ — יזוכה לך בחלוקת הערב, לא ייכנס לקופה
                 </div>
               )}

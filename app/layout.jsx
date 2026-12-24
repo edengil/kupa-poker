@@ -60,7 +60,7 @@ export default function RootLayout({ children }) {
           html,body{margin:0;padding:0;background:#0A2B21;-webkit-text-size-adjust:100%;}
           /* באייפון (PWA) התוכן נמתח עד מתחת לשעון — הריווח מחזיר אותו למקום */
           body{padding-top:env(safe-area-inset-top);}
-          body{font-family:var(--font-rubik),system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;}
+          body{font-family:var(--font-rubik),system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.7;}
           *{-webkit-tap-highlight-color:transparent;}
         `,
           }}

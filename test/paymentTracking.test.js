@@ -161,7 +161,7 @@ describe("payment tracking", () => {
   it("uses the saved chip ratio and original date", () => {
     const custom = { ...session, cps: 4, entries: [{ name: "א", amount: 25, buyin: 50, chips: 300 }, { name: "ב", amount: -25, buyin: 50, chips: 100 }] };
     expect(paymentPlan(custom).transfers[0].amount).toBe(25);
-    expect(settlementTextForSession(custom, { manager: true })).toContain("26/07/2026");
+    expect(settlementTextForSession(custom, { manager: true })).toContain("26.07.2026");
     expect(settlementTextForSession(custom, { manager: true })).toContain("25");
   });
 });

@@ -18,7 +18,7 @@ export function ManualPaymentsList({
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ fontSize: 12, color: C.dim }}>נרשם ידנית</div>
+        <div style={{ fontSize: 13, color: C.dim }}>נרשם ידנית</div>
         <button
           type="button"
           onClick={onUndoLastManual}
@@ -26,7 +26,7 @@ export function ManualPaymentsList({
             background: "none",
             border: "none",
             color: C.brass,
-            fontSize: 12,
+            fontSize: 13,
             cursor: "pointer",
             fontFamily: "inherit",
           }}
@@ -67,7 +67,7 @@ export function ManualPaymentsList({
           </li>
         ))}
       </ul>
-      <div style={{ fontSize: 11, color: C.dim, marginTop: 4 }}>
+      <div style={{ fontSize: 13, color: C.dim, marginTop: 4 }}>
         אפשר לשנות סכום של העברה רשומה — הקלידו סכום חדש בשדה והיתרות יתעדכנו.
       </div>
     </div>

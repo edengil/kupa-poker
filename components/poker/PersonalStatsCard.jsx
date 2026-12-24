@@ -58,7 +58,7 @@ export function PersonalStatsCard({ db, playerName, compact = false, title, year
           >
             <span style={{ fontSize: 18, lineHeight: 1.2, flex: "0 0 auto" }}>{row.icon}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, color: C.dim }}>{row.title}</div>
+              <div style={{ fontSize: 13, color: C.dim }}>{row.title}</div>
               <div
                 style={{
                   fontSize: 13.5,
@@ -70,7 +70,7 @@ export function PersonalStatsCard({ db, playerName, compact = false, title, year
                 {row.detail}
               </div>
               {row.note && (
-                <div style={{ fontSize: 11, color: C.dim, marginTop: 2, lineHeight: 1.4 }}>
+                <div style={{ fontSize: 13, color: C.dim, marginTop: 2, lineHeight: 1.4 }}>
                   {row.note}
                 </div>
               )}

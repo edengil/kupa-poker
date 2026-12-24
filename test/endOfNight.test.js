@@ -50,7 +50,7 @@ describe("end of night — the group gets the upgraded summary, once", () => {
       startedAt: NIGHT_26_9.startedAt,
       now: NIGHT_26_9.endedAt,
     });
-    expect(text.startsWith("26/09/2026")).toBe(true);
+    expect(text.startsWith("26.09.2026")).toBe(true);
     expect(nightDateParts(NIGHT_26_9.startedAt, NIGHT_26_9.endedAt)).toEqual({
       d: 26,
       mo: 9,

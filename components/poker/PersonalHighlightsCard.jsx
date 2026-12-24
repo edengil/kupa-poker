@@ -122,7 +122,6 @@ export function PersonalHighlightsCard({ db, playerName, compact = false }) {
             fontSize: compact ? 15 : 16.5,
             fontWeight: 800,
             color: C.cream,
-            letterSpacing: "-0.02em",
           }}
         >
           {you} על הפודיום · {playerName}
@@ -157,12 +156,12 @@ export function PersonalHighlightsCard({ db, playerName, compact = false }) {
                   {it.title}
                 </div>
                 {it.detail && (
-                  <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{it.detail}</div>
+                  <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>{it.detail}</div>
                 )}
               </div>
               <span
                 style={{
-                  fontSize: 11,
+                  fontSize: 13,
                   fontWeight: 800,
                   color: PLACE_TONE[it.place] || C.brass,
                   flex: "0 0 auto",
@@ -175,7 +174,7 @@ export function PersonalHighlightsCard({ db, playerName, compact = false }) {
         </div>
 
         {compact && items.length > shown.length && (
-          <p style={{ margin: "9px 2px 0", fontSize: 11.5, color: C.dim }}>
+          <p style={{ margin: "9px 2px 0", fontSize: 13, color: C.dim }}>
             ועוד {items.length - shown.length} בטאב השיאים ← שלי
           </p>
         )}

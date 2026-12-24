@@ -43,7 +43,7 @@ export function BonusAssignPicker({
       <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 6, color: C.brass }}>
         תוספת משלך לשחקן
       </div>
-      <div style={{ fontSize: 12, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
+      <div style={{ fontSize: 13, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
         אפשר להוסיף סכום לשחקן על חשבונך: הסכום יורד מהחלק שלך בחלוקה ומתווסף לשחקן.
         זמין לך מהחלוקה: {bonusCheck?.available ?? 0}₪. סכום מתעגל למעלה לכפולת־5, כמו
         בשאר החלוקה.
@@ -77,7 +77,7 @@ export function BonusAssignPicker({
                 fontSize: 13,
               }}
             />
-            <span style={{ fontSize: 12, color: C.dim }}>
+            <span style={{ fontSize: 13, color: C.dim }}>
               ₪ · נטו {balanceOf(name)}₪
               {bonuses[name] && ceil5(bonuses[name]) !== bonuses[name]
                 ? ` · יתווספו ${ceil5(bonuses[name])}₪`
@@ -89,7 +89,7 @@ export function BonusAssignPicker({
 
       <div data-testid="bonus-status" style={{ marginTop: 10 }}>
         {!hasBonuses && (
-          <div style={{ fontSize: 12, color: C.dim }}>
+          <div style={{ fontSize: 13, color: C.dim }}>
             אין תוספות — החלוקה רגילה, בלי כסף נוסף ממך.
           </div>
         )}

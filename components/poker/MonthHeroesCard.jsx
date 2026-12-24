@@ -23,7 +23,7 @@ function HeroCell({ kind, row, onPlayer }) {
       style={{
         flex: 1,
         minWidth: 0,
-        textAlign: "right",
+        textAlign: "start",
         cursor: clickable ? "pointer" : "default",
         border: `1px solid ${isHero ? C.brass + "66" : C.line}`,
         background: C.feltDeep,
@@ -35,7 +35,7 @@ function HeroCell({ kind, row, onPlayer }) {
     >
       <div
         style={{
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: 700,
           color: isHero ? C.brass : C.dim,
           marginBottom: 4,
@@ -101,7 +101,7 @@ export function MonthHeroesCard({ db, onPlayer, y, mo }) {
         <HeroCell kind="flop" row={data.flop} onPlayer={onPlayer} />
       </div>
       {rolling?.hero && (
-        <div style={{ fontSize: 12.5, color: C.dim, marginTop: 9, lineHeight: 1.55 }}>
+        <div style={{ fontSize: 13, color: C.dim, marginTop: 9, lineHeight: 1.55 }}>
           👑 אלוף {rolling.label}:{" "}
           <b style={{ color: C.cream }}>{rolling.hero.name}</b>{" "}
           <span style={{ color: C.win, fontVariantNumeric: "tabular-nums" }}>{fmt(rolling.hero.amount)}</span>

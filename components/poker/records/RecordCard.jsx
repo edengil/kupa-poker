@@ -19,14 +19,14 @@ export function RecordCard({ icon, title, holder, value, tone, sub, runner, thir
   }}>
     <span style={{ fontSize: 26, flex: "0 0 auto" }}>{icon}</span>
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ fontSize: 12, color: C.dim }}>{title}</div>
+      <div style={{ fontSize: 13, color: C.dim }}>{title}</div>
       <div style={{ fontSize: 15.5, fontWeight: 700, color: C.cream }}>{holder}</div>
-      {sub && <div style={{ fontSize: 11.5, color: C.dim }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 13, color: C.dim }}>{sub}</div>}
       {runner && (
-        <div style={{ fontSize: 11.5, color: C.dim, marginTop: 3 }}>🥈 {runner}</div>
+        <div style={{ fontSize: 13, color: C.dim, marginTop: 3 }}>🥈 {runner}</div>
       )}
       {third && (
-        <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>🥉 {third}</div>
+        <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>🥉 {third}</div>
       )}
     </div>
     <b style={{
@@ -39,7 +39,7 @@ export function RecordCard({ icon, title, holder, value, tone, sub, runner, thir
   );
 }
 
-/** תאריך שיא בפורמט d.m.yy. */
+/** תאריך שיא בפורמט DD.MM.YYYY. */
 export function recordDate(r) {
-  return `${r.d}.${r.mo}.${String(r.y).slice(2)}`;
+  return `${String(r.d).padStart(2, "0")}.${String(r.mo).padStart(2, "0")}.${r.y}`;
 }

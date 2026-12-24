@@ -40,7 +40,7 @@ export function LiveBitShare({ onSendUpdate, onPreview }) {
           border: `1px solid ${C.line}`,
           background: "transparent",
           color: C.dim,
-          fontSize: 12.5,
+          fontSize: 13,
           cursor: "pointer",
         }}
       >
@@ -98,7 +98,7 @@ export function LiveSendPrompt({ prompt, bitReport, onDismiss }) {
         >
           {prompt.name} נכנס עוד {prompt.amt}₪
         </div>
-        <div style={{ fontSize: 11.5, color: C.dim }}>לשלוח עדכון לקבוצה?</div>
+        <div style={{ fontSize: 13, color: C.dim }}>לשלוח עדכון לקבוצה?</div>
       </div>
       <button
         onClick={() => {

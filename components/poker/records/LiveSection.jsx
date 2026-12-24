@@ -6,6 +6,7 @@ import { sectionTitle } from "@/lib/poker/festive";
 import { formatPaymentDelay } from "@/lib/poker/paymentSpeed";
 import { formatSurvivalMs } from "@/lib/poker/bustRecords";
 import { RecordCard } from "./RecordCard";
+import { fmtAmount } from "@/lib/poker/format";
 
 /* תשלום מהיר, תנודתיות, אמינות הגעה ושיאי יציאה מערבי לייב — חולץ מ־RecordsTab. */
 export function LiveSection({ recs, paymentSpeed, attendance, busts }) {
@@ -33,7 +34,7 @@ export function LiveSection({ recs, paymentSpeed, attendance, busts }) {
   )}
   {recs.rollingRoller && (
     <RecordCard icon="🎢" title="תנודתיות · 30 הימים האחרונים" holder={recs.rollingRoller.name}
-      value={`±${recs.rollingRoller.sd}₪`}
+      value={`±${fmtAmount(recs.rollingRoller.sd)}₪`}
       sub={`${recs.rollingRoller.nights} ערבים בחלון המתגלגל`} />
   )}
   {attendance.enough && attendance.mostReliable ? (

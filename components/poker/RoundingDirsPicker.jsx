@@ -27,7 +27,7 @@ export function RoundingDirsPicker({
       <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: C.cream }}>
         כיוון עיגול — הסכום שכל שחקן מעביר בפועל
       </div>
-      <div style={{ fontSize: 12, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
+      <div style={{ fontSize: 13, color: C.dim, marginBottom: 8, lineHeight: 1.45 }}>
         «אוטומטי» הוא הכלל הרגיל. «למעלה» — הסכום מתעגל כלפי מעלה: זוכה מקבל יותר, חייב
         משלם יותר. «למטה» — הסכום מתעגל כלפי מטה: זוכה מקבל פחות, חייב משלם פחות. ההפרש
         נספג בשארית שלך.
@@ -74,7 +74,7 @@ export function RoundingDirsPicker({
                         background: on ? `${C.brass}33` : C.feltDeep,
                         color: C.cream,
                         fontFamily: "inherit",
-                        fontSize: 12,
+                        fontSize: 13,
                         cursor: "pointer",
                       }}
                     >
@@ -83,7 +83,7 @@ export function RoundingDirsPicker({
                   );
                 })}
               </div>
-              <span style={{ fontSize: 12, color: C.dim }}>{amountLabel}</span>
+              <span style={{ fontSize: 13, color: C.dim }}>{amountLabel}</span>
             </div>
           );
         })}

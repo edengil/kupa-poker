@@ -254,7 +254,7 @@ describe("נראות — שורת «הפרש קופה אליך» בכרטיס ה
     /* רינדור־שרת מפצל צמתי טקסט בהערות SSR — מנרמלים לפני הבדיקה */
     const html = renderAdmin().replace(/<!-- -->/g, "");
     expect(html).toContain("הפרש קופה אליך");
-    expect(html).toContain("+12.5₪");
+    expect(html).toContain("+12.50 ₪");
   });
 
   it("בלי עריכה (אין שדה בפועל) — אין שורה", () => {

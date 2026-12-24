@@ -389,7 +389,7 @@ export default function OwnerApp({ hosts } = {}) {
       <Splash tone="error">
         {/* גל 6 (6.3): הודעה עברית נקייה + מזהה אירוע לאבחון — בלי טקסט מסד. */}
         לא הצלחנו לטעון את הקבוצה כרגע. נסו שוב בעוד רגע.
-        {message ? <div style={{ fontSize: 12.5, opacity: 0.75, marginTop: 8 }}>מזהה אירוע: {message}</div> : null}
+        {message ? <div style={{ fontSize: 13, opacity: 0.75, marginTop: 8 }}>מזהה אירוע: {message}</div> : null}
         {/* פריט 1.4: מסך השגיאה הוא מסך נסה־שוב — כשל חולף בנחיתת השורש
             לא יוצר קבוצה ולא תוקע את המשתמש; רענון מנסה את ההכרעה מחדש. */}
         <div>

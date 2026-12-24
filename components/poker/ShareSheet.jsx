@@ -106,8 +106,7 @@ export function ShareSheet({
           width: "100%",
           maxWidth: 640,
           background: `linear-gradient(180deg, ${C.cardHi} 0%, ${C.felt} 40%, ${C.feltDeep} 100%)`,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
+          borderRadius: "20px 20px 0 0",
           border: `1px solid ${C.brass}55`,
           boxShadow: `0 -8px 32px ${C.feltDeep}88`,
           padding: "18px 16px 26px",
@@ -141,7 +140,7 @@ export function ShareSheet({
         >
           <div>
             <div style={{ ...sectionEyebrow, marginBottom: 3 }}>
-              <span style={{ fontSize: 12 }}>♠</span>
+              <span style={{ fontSize: 13 }}>♠</span>
               שיתוף
             </div>
             <b style={{ fontSize: 16, color: C.cream }}>{title}</b>
@@ -174,6 +173,7 @@ export function ShareSheet({
 
         <textarea
           readOnly
+          dir="auto"
           value={body}
           aria-label="טקסט לשיתוף"
           rows={Math.min(16, body.split("\n").length + 1)}
@@ -194,7 +194,7 @@ export function ShareSheet({
         />
 
         {err && (
-          <p style={{ color: C.loss, fontSize: 12.5, margin: "8px 2px 0" }}>
+          <p style={{ color: C.loss, fontSize: 13, margin: "8px 2px 0" }}>
             {err}
             {quotaFallback
               ? " — לחץ «שתף מהמכשיר» למטה כדי לשלוח לקבוצה בלי הבוט."

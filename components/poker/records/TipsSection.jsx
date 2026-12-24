@@ -14,7 +14,7 @@ export function TipsSection({ recs }) {
   <div style={sectionTitle({ margin: "12px 2px 0" })}>
     💸 שיאי טיפים
   </div>
-  <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 11.5, lineHeight: 1.6 }}>
+  <p style={{ margin: "0 2px 8px", color: C.dim, fontSize: 13, lineHeight: 1.6 }}>
     כל כרטיס מודד משהו אחר: &quot;טיפ בודד&quot; הוא פעולה אחת, &quot;ג&apos;יטוני טיפ בערב&quot; הוא סכום כל הטיפים של אותו שחקן באותו ערב.
   </p>
   {!recs.tips ? (

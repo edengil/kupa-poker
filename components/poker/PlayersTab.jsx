@@ -140,17 +140,17 @@ export function PlayersTab({ db, onPlayer }) {
           </select>
         )}
       </div>
-      <p style={{ color: C.dim, fontSize: 12, margin: "0 2px 12px" }}>{sub}</p>
+      <p style={{ color: C.dim, fontSize: 13, margin: "0 2px 12px" }}>{sub}</p>
       <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-        <input type="search" aria-label="חיפוש שחקן" placeholder="חיפוש שחקן…" value={query} onChange={(e) => setQuery(e.target.value)} style={{ ...sel, flex: 1, minWidth: 140, borderRadius: 10 }} />
+        <input type="search" dir="auto" aria-label="חיפוש שחקן" placeholder="חיפוש שחקן…" value={query} onChange={(e) => setQuery(e.target.value)} style={{ ...sel, flex: 1, minWidth: 140, borderRadius: 10 }} />
         <select aria-label="מיון שחקנים" value={sort} onChange={(e) => setSort(e.target.value)} style={sel}>
           <option value="balance">לפי מאזן</option>
           <option value="attendance">לפי נוכחות</option>
           <option value="name">לפי שם</option>
         </select>
       </div>
-      <p role="status" style={{ fontSize: 12, color: C.dim }}>{visibleTotals.length} שחקנים</p>
-      <p style={{ fontSize: 12, color: C.dim, margin: "0 0 12px", lineHeight: 1.5 }}>
+      <p role="status" style={{ fontSize: 13, color: C.dim }}>{visibleTotals.length} שחקנים</p>
+      <p style={{ fontSize: 13, color: C.dim, margin: "0 0 12px", lineHeight: 1.5 }}>
         🎯 דירוג מיומנות: כל ערב הוא ראש־בראש מול כל היושבים בשולחן לפי הנטו. נכנסים לטבלה אחרי {SKILL_MIN_NIGHTS} ערבים.
       </p>
       {!visibleTotals.length ? (
@@ -166,7 +166,7 @@ export function PlayersTab({ db, onPlayer }) {
                 key={t.name}
                 onClick={() => onPlayer(t.name)}
                 style={{
-                  textAlign: "right",
+                  textAlign: "start",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -208,7 +208,7 @@ export function PlayersTab({ db, onPlayer }) {
                       <span
                         title={`דירוג מיומנות ${Math.round(sk.rating)} · מקום ${sk.rank} · ${sk.nights} ערבים`}
                         style={{
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: 700,
                           color: C.feltDeep,
                           background: C.brass,
@@ -228,7 +228,7 @@ export function PlayersTab({ db, onPlayer }) {
                     flexDirection: "column",
                     alignItems: "flex-end",
                     gap: 1,
-                    fontSize: 11,
+                    fontSize: 13,
                     color: C.dim,
                     lineHeight: 1.35,
                   }}
@@ -260,7 +260,7 @@ export function PlayersTab({ db, onPlayer }) {
                       fontSize: 16,
                       color: t.amount >= 0 ? C.win : C.loss,
                       fontVariantNumeric: "tabular-nums",
-                      textAlign: "left",
+                      textAlign: "end",
                     }}
                   >
                     {fmt(t.amount)}

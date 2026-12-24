@@ -119,7 +119,7 @@ export function SessionEditSheet({ db, session, commit, onClose }) {
           rows={10}
           aria-label="עריכת טקסט הערב"
           data-testid="session-edit-text"
-          dir="rtl"
+          dir="auto"
           style={{
             width: "100%",
             resize: "vertical",

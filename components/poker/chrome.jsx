@@ -53,13 +53,12 @@ export function Header({ noticeCount = 0, onOpenNotices }) {
             margin: 0,
             fontSize: 23,
             fontWeight: 800,
-            letterSpacing: "-.5px",
             color: C.cream,
           }}
         >
           קופה <span style={{ color: C.brass }}>—</span> פוקר
         </h1>
-        <p style={{ margin: "3px 0 0", fontSize: 12, color: C.dim }}>
+        <p style={{ margin: "3px 0 0", fontSize: 13, color: C.dim }}>
           ♠ מאזן חי · שיתוף בווטסאפ
         </p>
       </div>
@@ -96,7 +95,7 @@ export function Header({ noticeCount = 0, onOpenNotices }) {
                 borderRadius: 9,
                 background: C.brass,
                 color: C.feltDeep,
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: 800,
                 lineHeight: "18px",
               }}
@@ -181,7 +180,7 @@ export function TabBar({ tab, setTab, n, readOnly = false, hasStats = false, isA
                 background: on ? C.brass : "transparent",
                 color: on ? C.feltDeep : C.dim,
                 fontWeight: on ? 700 : 500,
-                fontSize: 11,
+                fontSize: 13,
               }}
             >
               <Icon size={19} />
@@ -260,7 +259,7 @@ export function BalanceMeter({ bal, pot = null }) {
           style={{
             width: `${(neg / total) * 50}%`,
             background: C.loss,
-            marginRight: "auto",
+            marginInlineStart: "auto",
           }}
         />
       </div>

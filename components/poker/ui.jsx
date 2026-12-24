@@ -47,7 +47,7 @@ export function StatusChip({ closed, children, testId }) {
       data-testid={testId}
       style={{
         flexShrink: 0,
-        fontSize: 11.5,
+        fontSize: 13,
         fontWeight: 700,
         lineHeight: 1.4,
         color,
@@ -144,7 +144,7 @@ export function Tag({ children }) {
     <span
       style={{
         color: C.brass,
-        fontSize: 11,
+        fontSize: 13,
         border: `1px solid ${C.brassSoft}`,
         borderRadius: 6,
         padding: "1px 5px",
@@ -206,8 +206,7 @@ export function GroupLabel({ children }) {
   return (
     <div
       style={{
-        fontSize: 11.5,
-        letterSpacing: 1,
+        fontSize: 13,
         color: C.dim,
         padding: "6px 4px 2px",
       }}
@@ -230,7 +229,7 @@ export function Stat({ label, value, color }) {
         textAlign: "center",
       }}
     >
-      <div style={{ fontSize: 10.5, color: C.dim, marginBottom: 3 }}>{label}</div>
+      <div style={{ fontSize: 13, color: C.dim, marginBottom: 3 }}>{label}</div>
       <div
         style={{
           fontSize: 14.5,
@@ -273,7 +272,7 @@ export function Select({ value, onChange, options, label, grow }) {
         flex: grow ? 1 : "0 0 auto",
       }}
     >
-      <label htmlFor={id} style={{ fontSize: 11.5, color: C.dim }}>{label}</label>
+      <label htmlFor={id} style={{ fontSize: 13, color: C.dim }}>{label}</label>
       <div style={{ position: "relative" }}>
         <select
           id={id}
@@ -286,7 +285,7 @@ export function Select({ value, onChange, options, label, grow }) {
             color: C.cream,
             border: `1px solid ${C.line}`,
             borderRadius: 10,
-            padding: "10px 32px 10px 12px",
+            padding: "10px 12px 10px 32px",
             fontSize: 16,
             fontFamily: "inherit",
             cursor: "pointer",

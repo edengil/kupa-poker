@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { C } from "@/lib/poker/colors";
 
 /* ============================================================================
    טאב "צפיות" — למנהל בלבד.
@@ -10,17 +11,6 @@ import React, { useEffect, useMemo, useState } from "react";
    ורצף הטאבים שנצפו. הנוכחות החיה מגיעה מ-OwnerApp כ-prop — מנוי אחד לכל
    הדף; מנוי שני לאותו ערוץ מפיל את ספריית ה-realtime.
    ============================================================================ */
-
-const C = {
-  feltDeep: "#0A2B21",
-  card: "#15493A",
-  cardHi: "#1B5644",
-  line: "#2C6B54",
-  brass: "#D9A441",
-  cream: "#EFE7D2",
-  dim: "#9DBBAC",
-  win: "#5BC38C",
-};
 
 const TAB_LABEL = {
   table: "טבלה",
@@ -37,7 +27,7 @@ const fmtTime = (v) =>
 
 const fmtDate = (v) => {
   const d = new Date(v);
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
 function fmtDur(ms) {
@@ -168,7 +158,7 @@ export default function ViewerStats({ supabase, online = [], groupId }) {
       <h2 style={{ fontSize: 17, fontWeight: 700, margin: "6px 2px 4px", color: C.cream }}>
         צפיות
       </h2>
-      <p style={{ color: C.dim, fontSize: 12, margin: "0 2px 12px" }}>
+      <p style={{ color: C.dim, fontSize: 13, margin: "0 2px 12px" }}>
         {online.length
           ? `${online.length} צופים ברגע זה · ${totalVisits} כניסות ביומן`
           : `${totalVisits} כניסות ביומן`}
@@ -184,7 +174,7 @@ export default function ViewerStats({ supabase, online = [], groupId }) {
                 border: `1px solid ${C.win}55`,
                 borderRadius: 999,
                 padding: "4px 10px",
-                fontSize: 12.5,
+                fontSize: 13,
                 color: C.cream,
               }}
             >
@@ -240,30 +230,30 @@ export default function ViewerStats({ supabase, online = [], groupId }) {
                     border: "none",
                     cursor: "pointer",
                     fontFamily: "inherit",
-                    textAlign: "right",
+                    textAlign: "start",
                   }}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14.5, fontWeight: 600, color: C.cream }}>
                       {label(p)}
                       {onlineIds.has(p.userId) && (
-                        <span style={{ color: C.win, fontSize: 11, marginInlineStart: 6 }}>
+                        <span style={{ color: C.win, fontSize: 13, marginInlineStart: 6 }}>
                           ● צופה עכשיו
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>
+                    <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>
                       {p.visits.length} כניסות · סה״כ {fmtDur(p.totalMs)}
                       {avgMs != null ? ` · ממוצע ${fmtDur(avgMs)}` : ""}
                       {devices ? ` · ${devices}` : ""}
                     </div>
                     {topTabs && (
-                      <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>
+                      <div style={{ fontSize: 13, color: C.dim, marginTop: 2 }}>
                         בעיקר: {topTabs}
                       </div>
                     )}
                   </div>
-                  <span style={{ fontSize: 11.5, color: C.dim, flex: "0 0 auto" }}>
+                  <span style={{ fontSize: 13, color: C.dim, flex: "0 0 auto" }}>
                     {ago(p.visits[0].at)}
                   </span>
                 </button>
@@ -281,7 +271,7 @@ export default function ViewerStats({ supabase, online = [], groupId }) {
                           style={{
                             padding: "8px 0",
                             borderBottom: `1px solid ${C.line}44`,
-                            fontSize: 12.5,
+                            fontSize: 13,
                           }}
                         >
                           <div style={{ display: "flex", justifyContent: "space-between", color: C.cream }}>
@@ -292,7 +282,7 @@ export default function ViewerStats({ supabase, online = [], groupId }) {
                             <span style={{ color: C.dim }}>{fmtDur(v.left_at ? visitMs(v) : null)}</span>
                           </div>
                           {(seq || dev) && (
-                            <div style={{ color: C.dim, marginTop: 3, fontSize: 11.5 }}>
+                            <div style={{ color: C.dim, marginTop: 3, fontSize: 13 }}>
                               {dev ? `${dev}${seq ? " · " : ""}` : ""}
                               {seq ? `צפה ב: ${seq}` : ""}
                             </div>
@@ -301,7 +291,7 @@ export default function ViewerStats({ supabase, online = [], groupId }) {
                       );
                     })}
                     {p.visits.length > 20 && (
-                      <p style={{ color: C.dim, fontSize: 11.5, margin: "8px 0 0" }}>
+                      <p style={{ color: C.dim, fontSize: 13, margin: "8px 0 0" }}>
                         מוצגות 20 הכניסות האחרונות מתוך {p.visits.length}.
                       </p>
                     )}

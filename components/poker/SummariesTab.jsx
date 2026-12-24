@@ -53,7 +53,7 @@ export function SummariesTab({ db }) {
   return (
     <div style={{ padding: "4px 2px 20px" }}>
       <div style={sectionTitle({ margin: "12px 2px 0" })}>🃏 סיכומים</div>
-      <p style={{ margin: "0 2px 10px", color: C.dim, fontSize: 12.5, lineHeight: 1.6 }}>
+      <p style={{ margin: "0 2px 10px", color: C.dim, fontSize: 13, lineHeight: 1.6 }}>
         כרטיסיות מעוצבות לתקופות שהסתיימו — אפשר לשתף כל אחת כתמונה.
       </p>
       <div style={{ display: "flex", gap: 6, margin: "0 2px 14px", flexWrap: "wrap" }}>

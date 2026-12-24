@@ -149,7 +149,7 @@ export function ShareBar({ slug, groupId, supabase, onSignOut, onSlugChange }) {
             יציאה
           </button>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", fontSize: 12, color: C.dim }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", fontSize: 13, color: C.dim }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
             <input type="checkbox" checked={shareHistory} onChange={toggleHistory} style={{ accentColor: C.brass }} />
             שתף גם היסטוריה לצופים
@@ -163,7 +163,7 @@ export function ShareBar({ slug, groupId, supabase, onSignOut, onSlugChange }) {
               background: "none",
               border: "none",
               color: C.loss,
-              fontSize: 12,
+              fontSize: 13,
               cursor: busy ? "wait" : "pointer",
               textDecoration: "underline",
               fontFamily: "inherit",

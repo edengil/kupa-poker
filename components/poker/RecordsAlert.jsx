@@ -71,7 +71,7 @@ export function RecordsAlert({ lines, onDismiss }) {
           </button>
         )}
       </div>
-      <ul style={{ margin: 0, padding: "0 16px 0 0", fontSize: 13, lineHeight: 1.55 }}>
+      <ul style={{ margin: 0, padding: 0, paddingInlineStart: 16, fontSize: 13, lineHeight: 1.55 }}>
         {cleaned.map((line) => (
           <li key={line} style={{ marginBottom: 4 }}>
             {line}
