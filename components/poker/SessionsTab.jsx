@@ -20,7 +20,7 @@ import {
   potUnderfundedText,
 } from "@/lib/nightConfirmations";
 import { markTransfer, markReceipt, markPotPaid } from "@/lib/paymentTracking";
-import { withActual, withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
+import { withActual, withRecordedPot, potEditBlockReason, potActualEditWarning } from "@/lib/poker/potEdits";
 import { withSettlementApproval } from "@/lib/settlementApproval";
 import { flushStore } from "@/lib/store";
 import { allTransfersPaid } from "@/lib/settlementClosed";
@@ -175,6 +175,12 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
     if (!Number.isFinite(v) || v < 0) {
       alert("סכום לא תקין");
       return;
+    }
+    /* אזהרת התנגשות עם תשלום ידני לקופה (באג 1.1.2027): רק בעריכת
+       «בפועל» — «בפועל» מתחת לתשלום השמור שובר את טעינת החלוקה הידנית. */
+    if (potEdit === "actual") {
+      const warning = potActualEditWarning(latestSession, v);
+      if (warning && !window.confirm(warning)) return;
     }
     /* Pot Boost: "רשום" רק דרך withRecordedPot, "בפועל" דרך withActual
        (שניהם הקפאה־מודעים). B6 (סבב תיקון): כשה־onPotEdit מחווט
