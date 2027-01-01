@@ -19,13 +19,35 @@
     {
       "kind": "quarter",
       "y": 2026,
+      "q": 4,
+      "key": "2026-Q4",
+      "label": "רבעון 4 · 2026"
+    },
+    {
+      "kind": "quarter",
+      "y": 2026,
       "q": 3,
       "key": "2026-Q3",
       "label": "רבעון 3 · 2026"
     }
   ],
-  "halves": [],
-  "years": [],
+  "halves": [
+    {
+      "kind": "half",
+      "y": 2026,
+      "h": 2,
+      "key": "2026-H2",
+      "label": "חציון 2 · 2026"
+    }
+  ],
+  "years": [
+    {
+      "kind": "year",
+      "y": 2026,
+      "key": "2026",
+      "label": "2026"
+    }
+  ],
   "totals": {
     "month 2026-9": {
       "totals": [
