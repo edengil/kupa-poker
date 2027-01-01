@@ -5,7 +5,7 @@ import { C } from "@/lib/poker/colors";
 import { r2 } from "@/lib/poker/helpers";
 import { fmtGap, fmtMoney } from "@/lib/poker/format";
 import { potOverview, edenMoneyOverview } from "@/lib/paymentTracking";
-import { withActual, withRecordedPot, potEditBlockReason } from "@/lib/poker/potEdits";
+import { withActual, withRecordedPot, potEditBlockReason, potActualEditWarning } from "@/lib/poker/potEdits";
 import { flushStore } from "@/lib/store";
 
 /**
@@ -93,6 +93,11 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
       alert("סכום לא תקין");
       return;
     }
+    /* אזהרת התנגשות עם תשלום ידני לקופה (באג 1.1.2027): «בפועל» מתחת
+       לתשלום השמור שובר את טעינת החלוקה הידנית — מזהירים לפני השמירה. */
+    const editedSession = db.sessions.find((s) => s.id === sessionId);
+    const warning = editedSession ? potActualEditWarning(editedSession, v) : null;
+    if (warning && !window.confirm(warning)) return;
     if (!commit) return;
     /* B6 (סבב תיקון): גם עריכת "בפועל" רצה דרך CAS כשהוא מחווט. */
     if (typeof onPotEdit === "function") {

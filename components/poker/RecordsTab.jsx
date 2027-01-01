@@ -34,15 +34,23 @@ export function RecordsTab({ db, viewerName = null, showMine = false, allowPick 
   const [picked, setPicked] = useState("");
   const recs = useMemo(() => computeRecords(db), [db]);
   const currentYear = new Date().getFullYear();
-  const [h2hScope, setH2hScope] = useState(currentYear); // שנה ליריבויות, או "all"
+  const h2hYears = useMemo(() => headToHeadYears(db), [db]);
+  const [h2hScope, setH2hScope] = useState(null); // שנה ליריבויות, או "all"; null = ברירת מחדל
+  /* ברירת המחדל: השנה הנוכחית אם יש בה ערבים, אחרת השנה האחרונה עם ערבים
+     (אותו דפוס כמו effPeriodYear למטה) — שלא ייפתח על שנה ריקה בינואר. */
+  const effH2hScope =
+    h2hScope != null
+      ? h2hScope
+      : h2hYears.includes(currentYear)
+        ? currentYear
+        : h2hYears[0] ?? currentYear;
   const h2h = useMemo(
-    () => computeHeadToHead(db, h2hScope === "all" ? {} : { year: h2hScope }),
-    [db, h2hScope]
+    () => computeHeadToHead(db, effH2hScope === "all" ? {} : { year: effH2hScope }),
+    [db, effH2hScope]
   );
   const h2hYearOptions = useMemo(() => {
-    const ys = headToHeadYears(db);
-    return ys.includes(currentYear) ? ys : [currentYear, ...ys];
-  }, [db, currentYear]);
+    return h2hYears.includes(currentYear) ? h2hYears : [currentYear, ...h2hYears];
+  }, [h2hYears, currentYear]);
   /* שיאים לפי תקופה: חודש נבחר או שנה נבחרת (ברירת מחדל — התקופה האחרונה עם ערבים) */
   const periods = useMemo(() => recordPeriods(db), [db]);
   const [periodKind, setPeriodKind] = useState("month"); // "month" | "year"
@@ -66,7 +74,15 @@ export function RecordsTab({ db, viewerName = null, showMine = false, allowPick 
   const busts = useMemo(() => computeBustRecords(db), [db]);
   const attendance = useMemo(() => computeAttendance(db), [db]);
   /* השוואת שחקנים: עד 4 קווי מצטבר על ציר אחד; ברירת מחדל — שני המובילים במאזן */
-  const [cmpYear, setCmpYear] = useState(currentYear);
+  const [cmpYear, setCmpYear] = useState(null); // שנה להשוואה, או "all"; null = ברירת מחדל
+  /* ברירת המחדל: השנה הנוכחית אם יש בה ערבים, אחרת השנה האחרונה עם ערבים
+     (אותו דפוס כמו effPeriodYear למעלה) — שלא ייפתח על שנה ריקה בינואר. */
+  const effCmpYear =
+    cmpYear != null
+      ? cmpYear
+      : periods.years.includes(currentYear)
+        ? currentYear
+        : periods.years[0] ?? currentYear;
   const [cmpPicked, setCmpPicked] = useState(null);
   const cmpDefault = useMemo(() => {
     const totals = periodTotals(db, "all").totals;
@@ -74,8 +90,8 @@ export function RecordsTab({ db, viewerName = null, showMine = false, allowPick 
   }, [db]);
   const cmpSelection = cmpPicked ?? cmpDefault;
   const cmp = useMemo(
-    () => compareSeries(db, cmpSelection, cmpYear === "all" ? {} : { year: cmpYear }),
-    [db, cmpSelection, cmpYear]
+    () => compareSeries(db, cmpSelection, effCmpYear === "all" ? {} : { year: effCmpYear }),
+    [db, cmpSelection, effCmpYear]
   );
   const toggleCmpPlayer = (name) => {
     const cur = cmpPicked ?? cmpDefault;
@@ -213,8 +229,8 @@ export function RecordsTab({ db, viewerName = null, showMine = false, allowPick 
 
         <PeriodSection db={db} periods={periods} periodKind={periodKind} setPeriodKind={setPeriodKind} effMonthKey={effMonthKey} setPeriodMonthKey={setPeriodMonthKey} effPeriodYear={effPeriodYear} setPeriodYear={setPeriodYear} scoped={scoped} />
         <LiveSection recs={recs} paymentSpeed={paymentSpeed} attendance={attendance} busts={busts} />
-        <HeadToHeadSection h2h={h2h} h2hScope={h2hScope} setH2hScope={setH2hScope} h2hYearOptions={h2hYearOptions} />
-        <CompareSection cmp={cmp} cmpYear={cmpYear} setCmpYear={setCmpYear} cmpSelection={cmpSelection} toggleCmpPlayer={toggleCmpPlayer} names={names} h2hYearOptions={h2hYearOptions} />
+        <HeadToHeadSection h2h={h2h} h2hScope={effH2hScope} setH2hScope={setH2hScope} h2hYearOptions={h2hYearOptions} />
+        <CompareSection cmp={cmp} cmpYear={effCmpYear} setCmpYear={setCmpYear} cmpSelection={cmpSelection} toggleCmpPlayer={toggleCmpPlayer} names={names} h2hYearOptions={h2hYearOptions} />
         <TipsSection recs={recs} />
         <AllTimeSection recs={recs} />
         <ExtraSection recs={recs} />

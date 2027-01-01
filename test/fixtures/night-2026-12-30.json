@@ -1,0 +1,473 @@
+{
+ "d": 30,
+ "y": 2026,
+ "id": "live_1798674044315",
+ "mo": 12,
+ "cps": 2,
+ "iso": "2026-12-30",
+ "tips": [
+  {
+   "at": 1798658019770,
+   "name": "אופיר סנה",
+   "amount": 5
+  },
+  {
+   "at": 1798660838027,
+   "name": "אופיר סנה",
+   "amount": 10
+  },
+  {
+   "at": 1798662148416,
+   "name": "איתן אלרועי",
+   "amount": 15
+  },
+  {
+   "at": 1798663056973,
+   "name": "איתן אלרועי",
+   "amount": 10
+  },
+  {
+   "at": 1798664075981,
+   "name": "אופיר סנה",
+   "amount": 10
+  },
+  {
+   "at": 1798668191006,
+   "name": "אופיר סנה",
+   "amount": 5
+  },
+  {
+   "at": 1798668378463,
+   "name": "עדן גיל",
+   "amount": 20
+  }
+ ],
+ "endedAt": 1798674044312,
+ "entries": [
+  {
+   "name": "קובי סעדה",
+   "buyin": 100,
+   "chips": 0,
+   "amount": -100,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1798657094953,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1798660874502,
+     "pot": 2.5,
+     "sid": "OiIkIFn.1RMBTA-wuQBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "עדן גיל",
+   "buyin": 150,
+   "chips": 1110,
+   "amount": 405,
+   "tipsGiven": 20,
+   "buyinEvents": [
+    {
+     "at": 1798657096200,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1798660886908,
+     "pot": 2.5,
+     "sid": "Ou017qWGZao_eA-wt8Bq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1798662528830,
+     "pot": 2.5,
+     "sid": "OoQYFdEKvq2DGQ-woUBq52IkyiLVA:0",
+     "total": 150,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "אורן גיל",
+   "buyin": 150,
+   "chips": 0,
+   "amount": -150,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1798657097225,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1798662148416,
+     "pot": 2.5,
+     "sid": "Oj2nEeQbv07aMA-wicBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1798669284670,
+     "pot": 2.5,
+     "sid": "Oujb7RvWduEUZQ-wsIBq52IkyiLVA:0",
+     "total": 150,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "דור לירז",
+   "buyin": 150,
+   "chips": 230,
+   "amount": -35,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1798657098015,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1798659227517,
+     "pot": 2.5,
+     "sid": "OmmFMKRmZwgGgg-wp4Bq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1798666655553,
+     "pot": 2.5,
+     "sid": "OviWwWiZVhm6dg-wrIBq52IkyiLVA:1",
+     "total": 150,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "אופיר סנה",
+   "buyin": 50,
+   "chips": 700,
+   "amount": 300,
+   "tipsGiven": 30,
+   "buyinEvents": [
+    {
+     "at": 1798657099083,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "מייקי",
+   "buyin": 300,
+   "chips": 120,
+   "amount": -240,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1798657113272,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1798657757848,
+     "pot": 2.5,
+     "sid": "OnXZLf0T3.S13g-wtQBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1798660395894,
+     "pot": 5,
+     "sid": "Om67sR8p_lUDQQ-wi4Bq52IkyiLVA:0",
+     "total": 200,
+     "amount": 100
+    },
+    {
+     "at": 1798663333666,
+     "pot": 5,
+     "sid": "OoCG8Or9ByzOjQ-whEBq52IkyiLVA:0",
+     "total": 300,
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "name": "איתן אלרועי",
+   "buyin": 100,
+   "chips": 0,
+   "amount": -100,
+   "tipsGiven": 25,
+   "buyinEvents": [
+    {
+     "at": 1798658019769,
+     "pot": 2.5,
+     "sid": "OgXCOg.axrx2zQ-wuEBq52IkyiLVA:0",
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1798661660571,
+     "pot": 2.5,
+     "sid": "OuQPieQbbCY_bA-wvkBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "נתנאל כהן",
+   "buyin": 100,
+   "chips": 0,
+   "amount": -100,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1798659460745,
+     "pot": 2.5,
+     "sid": "Ol0aMGhodzvtpw-wuQBq52IkyiLVA:0",
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1798660838026,
+     "pot": 2.5,
+     "sid": "OlgJZeUhMQdezw-wsEBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    }
+   ]
+  }
+ ],
+ "location": "אצל אופיר סנה · לויתן 4, נתניה · קומה 15, דירה 1503 · קוד בניין #4770#",
+ "payments": {
+  "paid": {
+   "0": true,
+   "1": true,
+   "2": true,
+   "3": true,
+   "4": true,
+   "5": true,
+   "6": true,
+   "7": true
+  },
+  "plan": "[{\"from\":\"אורן גיל\",\"to\":\"עדן גיל\",\"amount\":150,\"manual\":true},{\"from\":\"איתן אלרועי\",\"to\":\"עדן גיל\",\"amount\":100,\"manual\":true},{\"from\":\"נתנאל כהן\",\"to\":\"עדן גיל\",\"amount\":100,\"manual\":true},{\"from\":\"מייקי\",\"to\":\"עדן גיל\",\"amount\":35,\"manual\":true},{\"from\":\"מייקי\",\"to\":\"קופת חיסכון\",\"amount\":55,\"manual\":true},{\"from\":\"מייקי\",\"to\":\"אופיר סנה\",\"amount\":150,\"manual\":true},{\"from\":\"קובי סעדה\",\"to\":\"אופיר סנה\",\"amount\":100,\"manual\":true},{\"from\":\"דור לירז\",\"to\":\"אופיר סנה\",\"amount\":35,\"manual\":true}]",
+  "potPaid": true,
+  "received": {},
+  "confirmations": [
+   {
+    "at": "2026-12-30T23:45:23.671Z",
+    "by": "עדן גיל",
+    "index": 0,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:45:26.863Z",
+    "by": "עדן גיל",
+    "index": 2,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:45:28.569Z",
+    "by": "עדן גיל",
+    "index": 1,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:45:34.072Z",
+    "by": "עדן גיל",
+    "pot": true,
+    "index": -1,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:45:49.983Z",
+    "by": "עדן גיל",
+    "index": 7,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:45:51.937Z",
+    "by": "עדן גיל",
+    "index": 6,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:45:54.217Z",
+    "by": "עדן גיל",
+    "index": 5,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:47:00.564Z",
+    "by": "עדן גיל",
+    "index": 3,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-30T23:47:02.628Z",
+    "by": "עדן גיל",
+    "index": 4,
+    "action": "paid"
+   }
+  ]
+ },
+ "savings5": true,
+ "actionLog": [
+  {
+   "t": "seat",
+   "at": 1798657094953,
+   "id": "a_1798657094953_qgnwl",
+   "name": "קובי סעדה",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1798657096200,
+   "id": "a_1798657096200_ws9ck",
+   "name": "עדן גיל",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1798657097225,
+   "id": "a_1798657097225_06obf",
+   "name": "אורן גיל",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1798657098015,
+   "id": "a_1798657098015_ccinr",
+   "name": "דור לירז",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1798657099083,
+   "id": "a_1798657099083_ynt8h",
+   "name": "אופיר סנה",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1798657113272,
+   "id": "a_1798657113272_keru1",
+   "name": "מייקי",
+   "amount": 50
+  },
+  {
+   "t": "cashout",
+   "at": 1798674025540,
+   "id": "a_1798674025540_0cdbp",
+   "name": "קובי סעדה",
+   "chips": "0",
+   "before": ""
+  },
+  {
+   "t": "cashout",
+   "at": 1798674030395,
+   "id": "a_1798674030395_gqgwx",
+   "name": "אורן גיל",
+   "chips": "0",
+   "before": ""
+  }
+ ],
+ "startedAt": 1798657094953,
+ "attendance": {
+  "rsvp": {
+   "no": [],
+   "yes": [],
+   "maybe": []
+  },
+  "actual": [
+   "קובי סעדה",
+   "עדן גיל",
+   "אורן גיל",
+   "דור לירז",
+   "אופיר סנה",
+   "מייקי",
+   "איתן אלרועי",
+   "נתנאל כהן"
+  ],
+  "capturedAt": "2026-12-30T23:40:44.314Z"
+ },
+ "savingsPot": 50,
+ "manualSettlement": {
+  "basis": "[2,[{\"name\":\"קובי סעדה\",\"buyin\":100,\"cashout\":\"0\"},{\"name\":\"עדן גיל\",\"buyin\":150,\"cashout\":\"1110\"},{\"name\":\"אורן גיל\",\"buyin\":150,\"cashout\":\"0\"},{\"name\":\"דור לירז\",\"buyin\":150,\"cashout\":\"230\"},{\"name\":\"אופיר סנה\",\"buyin\":50,\"cashout\":\"700\"},{\"name\":\"מייקי\",\"buyin\":300,\"cashout\":\"120\"},{\"name\":\"איתן אלרועי\",\"buyin\":100,\"cashout\":\"0\"},{\"name\":\"נתנאל כהן\",\"buyin\":100,\"cashout\":\"0\"}]]",
+  "frozenPot": 55,
+  "shortfall": {
+   "עדן גיל": 20,
+   "אופיר סנה": 15
+  },
+  "frozenReal": true,
+  "frozenActual": 50,
+  "roundingDirs": {},
+  "manualPayments": [
+   {
+    "id": "a555ddc4-b99f-4a00-9cb4-dad3a5d891a2",
+    "to": "עדן גיל",
+    "from": "אורן גיל",
+    "amount": 150
+   },
+   {
+    "id": "5f362b14-73a9-4bd2-ba37-9be049913bc7",
+    "to": "עדן גיל",
+    "from": "איתן אלרועי",
+    "amount": 100
+   },
+   {
+    "id": "f3c47ae4-fa77-41dc-b355-0b604b61ef5b",
+    "to": "עדן גיל",
+    "from": "נתנאל כהן",
+    "amount": 100
+   },
+   {
+    "id": "fe6e6f36-4124-4a2f-91e6-e51143a6d5d4",
+    "to": "עדן גיל",
+    "from": "מייקי",
+    "amount": 35
+   },
+   {
+    "id": "08ff2b91-4469-430c-b59d-8542011a85e8",
+    "to": "קופת חיסכון",
+    "from": "מייקי",
+    "amount": 55
+   },
+   {
+    "id": "14922db6-7ad4-4f3c-a31b-76563398fe29",
+    "to": "אופיר סנה",
+    "from": "מייקי",
+    "amount": 150
+   },
+   {
+    "id": "1ad9c7d1-eeef-40fc-bbf8-219657fed542",
+    "to": "אופיר סנה",
+    "from": "קובי סעדה",
+    "amount": 100
+   },
+   {
+    "id": "ba54f102-5d41-46c4-8bbe-7bb6d10f5b1c",
+    "to": "אופיר סנה",
+    "from": "דור לירז",
+    "amount": 35
+   }
+  ],
+  "preferCreditors": [],
+  "settlementVersion": 19,
+  "settlementUpdatedAt": "2026-12-30T23:43:21.356Z"
+ },
+ "savingsPotActual": 50
+}

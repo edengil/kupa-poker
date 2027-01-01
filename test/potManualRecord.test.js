@@ -89,13 +89,21 @@ describe("saveManualPayments — תשלום ידני לקופה נשמר מקצ�
     const resolved = savedSettlement(PLAYERS, 2, saved.manualSettlement, POT_OPTS);
     const manualPot = resolved.transfers.find((t) => t.manual && t.to === POT_SINK_NAME);
     expect(manualPot).toEqual(expect.objectContaining({ from: "עדן גיל", amount: 25 }));
-    // בתוכנית: ההעברה הידנית לקופה נוכחת, ואין בעיית ולידציה על הקופה עצמה.
-    // (בעיות הוולידטור על זוכים בערב ידני בלי מפת חוסר קפואה הן התנהגות
-    // קיימת גם לתשלומים בין שחקנים — לא חלק מהבאג הזה.)
+    // בתוכנית: ההעברה הידנית לקופה נוכחת כשורת הקופה (potTransfer), ואין
+    // בעיית ולידציה על הקופה עצמה. (בעיות הוולידטור על זוכים בערב ידני
+    // בלי מפת חוסר קפואה הן התנהגות קיימת גם לתשלומים בין שחקנים — לא
+    // חלק מהבאג הזה.)
+    // תיקון באג 1.1.2027: פעם השורה ישבה בתוך transfers כשורת שחקן (בלי
+    // דגל pot) — בדיוק השורש של שורת הקופה הכפולה בערב 30.12.2026. הצורה
+    // הקנונית: שורת קופה נפרדת, מסומנת pot, ולא ברשימת השחקנים.
     const plan = paymentPlan(saved);
-    expect(plan.transfers).toContainEqual(
-      expect.objectContaining({ from: "עדן גיל", to: POT_SINK_NAME, amount: 25, manual: true })
+    expect(plan.transfers.some((t) => t.to === POT_SINK_NAME)).toBe(false);
+    /* שורת הקופה המאוחדת: הידני (25) + רגל המנוע (25) = מלוא הקופה (50),
+       ממוזגים לשורה קנונית אחת — התרומה הידנית בתוכה דרך fromSplit. */
+    expect(plan.potTransfer).toEqual(
+      expect.objectContaining({ to: POT_SINK_NAME, amount: 50, pot: true })
     );
+    expect(plan.potTransfer.fromSplit).toEqual({ "עדן גיל": 50 });
     expect(plan.problems.some((p) => p.includes(POT_SINK_NAME))).toBe(false);
   });
 });
