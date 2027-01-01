@@ -94,6 +94,19 @@ export async function POST(request) {
       }
       const amountsApproved = isAmountsApproved(session);
       const plan = paymentPlan(session);
+      /* חלוקה ידנית שבורה (manualError פעיל): התוכנית המוגשת היא
+         תוכנית־רפאים מחושבת־מחדש, לא החלוקה שהמנהל שמר — לא שולחים
+         ממנה הוראות תשלום לשחקנים. המנהל מקבל שגיאה ברורה ומתקן
+         בעורך החלוקה (ממצא ציד־באגים 1). */
+      if (plan.manualError) {
+        return NextResponse.json(
+          {
+            error:
+              "החלוקה הידנית של הערב לא נטענה — לא נשלחו התראות לשחקנים. תקנו בעורך החלוקה ונסו שוב.",
+          },
+          { status: 409 }
+        );
+      }
       // העברות פנימיות לקופה/לעודף לא נחשפות לשחקנים — הקופה פרטית למנהל.
       const open = plan.transfers.filter(
         (t, i) => !t.pot && !t.residual && !plan.paid[i] && !plan.received[i]
