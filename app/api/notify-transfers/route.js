@@ -5,7 +5,7 @@ import { pushToTargets } from "@/lib/push";
 import { paymentPlan } from "@/lib/paymentTracking";
 import { subscriptionPlayer } from "@/lib/notifications";
 import { fmtMoney } from "@/lib/poker/format";
-import { isSettlementApproved, isAmountsApproved } from "@/lib/settlementApproval";
+import { isSettlementApproved } from "@/lib/settlementApproval";
 import { reportError } from "@/lib/monitor";
 
 export const dynamic = "force-dynamic";
@@ -51,8 +51,11 @@ async function subsForEmail(supabase, groupId, email) {
  *         transferIndex?, payerName?, amount?, payeeName? }
  *
  * - settlement: שולח לכל שחקן פוש אישי רק על העברות שעליו לבצע (כלל 7),
- *   ורק אחרי אישורי כלל 3 — צפייה, וסכומים להצגת סכום
- * - paid: שחקן אישר תשלום — מתריע למנהל (המשתמש המחובר)
+ *   ורק אחרי אישור הצפייה של כלל 3. בלי סכומים אף פעם (הכרעת עדן
+ *   1.1.2027 — בהתראות לשחקנים לא מופיעים סכומים כלל; אישור הסכומים
+ *   של כלל 3 חל על תצוגת החלוקה, לא על התראות)
+ * - paid: שחקן אישר תשלום — מתריע למנהל (המשתמש המחובר), עם הסכום
+ *   (התראת מנהל — לא חלק מהכרעת בלי־הסכומים לשחקנים)
  */
 export async function POST(request) {
   const user = await userFromRequest(request);
@@ -87,12 +90,12 @@ export async function POST(request) {
 
   try {
     if (action === "settlement") {
-      /* שערי כלל 3 (25.11.2026): לפני אישור צפייה של המנהל לא יוצא שום
-         פוש חלוקה לשחקנים; סכומים — רק אחרי אישור סכומים נפרד. */
+      /* שער כלל 3 (25.11.2026): לפני אישור צפייה של המנהל לא יוצא שום
+         פוש חלוקה לשחקנים. (אישור הסכומים הנפרד לא שער כאן יותר —
+         הכרעת עדן 1.1.2027: פוש לשחקן בלי סכום תמיד.) */
       if (!isSettlementApproved(session)) {
         return NextResponse.json({ ok: true, sent: 0, skipped: "not approved" });
       }
-      const amountsApproved = isAmountsApproved(session);
       const plan = paymentPlan(session);
       /* חלוקה ידנית שבורה (manualError פעיל): התוכנית המוגשת היא
          תוכנית־רפאים מחושבת־מחדש, לא החלוקה שהמנהל שמר — לא שולחים
@@ -113,8 +116,9 @@ export async function POST(request) {
       );
       if (!open.length) return NextResponse.json({ ok: true, sent: 0, skipped: "all paid" });
 
-      /* כלל 7 המתוקן (25.11.2026): שחקן מותרע רק על העברות שעליו לבצע
-         בעצמו — לא על כסף שמגיע אליו — ובלי הסכום אלא אם אושרו סכומים. */
+      /* כלל 7 המתוקן (25.11.2026) + הכרעת עדן 1.1.2027: שחקן מותרע רק
+         על העברות שעליו לבצע בעצמו — לא על כסף שמגיע אליו — ותמיד
+         בלי הסכום. */
       const perPlayer = new Map();
       for (const t of open) {
         const idx = plan.transfers.indexOf(t);
@@ -135,9 +139,7 @@ export async function POST(request) {
       for (const [name, { pay }] of perPlayer) {
         const playerSubs = subsByPlayer.get(name);
         if (!playerSubs?.length) continue;
-        const lines = pay.map((p) =>
-          amountsApproved ? `אתה מעביר ${fmtMoney(p.amount)} ל־${p.to}` : `יש לך העברה ל־${p.to}`
-        );
+        const lines = pay.map((p) => `יש לך העברה ל־${p.to}`);
         const res = await pushToTargets(playerSubs, {
           title: "🃏 החלוקה מוכנה — קופה פוקר",
           body: lines.join("\n"),

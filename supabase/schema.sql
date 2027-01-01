@@ -330,10 +330,11 @@ grant all privileges on table public.group_snapshots to service_role;
 -- ---------------------------------------------------------------------------
 -- פרטיות קופה (גלים 1–2, 7): הקרנת צופה אחת לכל הפונקציות הציבוריות.
 -- הגדרות הפונקציות בבלוק הזה הן הגרסאות הסופיות בשרשרת המיגרציות:
--- project_payments_for_viewer — 202610300001; ‏strip_buyin_event_sids —
--- 202610300002; ‏public_group — 202610300003; ‏project_session_for_viewer
--- — 202610300004; ‏filter_shared_group_data — 202611090001 (גל 7, 7.3:
--- גוף נקי מעל project_session_for_viewer, בלי הסרה כפולה, וענף
+-- project_payments_for_viewer — 202701010001 (סינון potAllocation);
+-- ‏strip_buyin_event_sids — 202610300002; ‏public_group — 202610300003;
+-- ‏project_session_for_viewer — 202701010001 (סינון שורת הכיור
+-- מ־manualPayments); ‏filter_shared_group_data — 202611090001 (גל 7,
+-- 7.3: גוף נקי מעל project_session_for_viewer, בלי הסרה כפולה, וענף
 -- ה־shareHistory=false עובר דרך project ולכן גם בלי sid).
 -- ---------------------------------------------------------------------------
 
@@ -365,6 +366,8 @@ revoke all on function public.strip_buyin_event_sids(jsonb) from public, anon, a
 
 -- הקרנת תשלומי ערב לצופה: שורת הקופה יוצאת ממחרוזת התוכנית והסימונים
 -- ממופים מחדש לקואורדינטות המוקרנות; potPaid מוסר מהתגובה (באחסון נשמר).
+-- גם שורת potAllocation יוצאת (הכרעת עדן 1.1.2027 — סגירה הגנתית זהה
+-- ל־JS ב־projectPaymentsForViewer, מיגרציה 202701010001).
 create or replace function public.project_payments_for_viewer(p_payments jsonb)
 returns jsonb
 language plpgsql
@@ -407,7 +410,8 @@ begin
   for i in 0 .. jsonb_array_length(plan_arr) - 1 loop
     elem := plan_arr->i;
     if coalesce(elem->>'pot', 'false') = 'true'
-       or coalesce(elem->>'residual', 'false') = 'true' then
+       or coalesce(elem->>'residual', 'false') = 'true'
+       or coalesce(elem->>'potAllocation', 'false') = 'true' then
       has_pot := true;
     else
       idx_map := jsonb_set(idx_map, array[i::text], to_jsonb(jsonb_array_length(kept)), true);
@@ -457,7 +461,9 @@ revoke all on function public.project_payments_for_viewer(jsonb) from public, an
 -- הקרנת ערב בודד לצופה: בלי שדות קופה, בלי coupleFills, בלי סימוני
 -- הקפאה (frozenActual/frozenReal/frozenAuto/frozenPot/frozenLeg), בלי
 -- potUnderfunded (אינדיקציית מימון־החסר של הקופה, הכרעות 6.12.2026 —
--- מיגרציה 202612060001), עם הסרת sid מאירועי הקנייה.
+-- מיגרציה 202612060001), עם הסרת sid מאירועי הקנייה, ובלי שורת
+-- תשלום הקופה בתוך manualPayments (הכרעת עדן 1.1.2027 — מיגרציה
+-- 202701010001; הרשימה עצמה נשארת, רק שורת הכיור מסוננת).
 create or replace function public.project_session_for_viewer(p_sess jsonb)
 returns jsonb
 language plpgsql
@@ -473,6 +479,20 @@ begin
   out := p_sess - 'savingsPot' - 'savingsPotActual' - 'coupleFills' - 'potUnderfunded';
   if out ? 'manualSettlement' and jsonb_typeof(out->'manualSettlement') = 'object' then
     out := jsonb_set(out, '{manualSettlement}', (out->'manualSettlement') - 'frozenActual' - 'frozenReal' - 'frozenAuto' - 'frozenPot' - 'frozenLeg' - 'potUnderfunded', true);
+    -- שורת תשלום הקופה בתוך manualPayments (הכרעת עדן 1.1.2027):
+    -- שורה שיעדה כיור הקופה (to = 'קופת חיסכון' — POT_SINK_NAME
+    -- ב־lib/manualSettlement.js — או עם דגל pot) חושפת לצופה מי
+    -- מימן את הקופה ובאיזה סכום מלא; היא מסוננת כאן בדיוק כמו
+    -- ב־JS (manualPaymentsForViewer ב־lib/viewerProjection.js).
+    -- תשלומי שחקן־לשחקן נשארים כפי שהם.
+    if jsonb_typeof(out->'manualSettlement'->'manualPayments') = 'array' then
+      out := jsonb_set(out, '{manualSettlement,manualPayments}', coalesce((
+        select jsonb_agg(elem order by ord)
+        from jsonb_array_elements(out->'manualSettlement'->'manualPayments') with ordinality as t(elem, ord)
+        where not (coalesce(elem->>'to', '') = 'קופת חיסכון'
+                   or coalesce(elem->>'pot', 'false') = 'true')
+      ), '[]'::jsonb), true);
+    end if;
   end if;
   -- שער כלל 3 (25.11.2026): ערב בלי settlementApprovedAt — הצופה לא מקבל
   -- את תוכנית החלוקה בכלל. (קובץ בלבד — לא הוחל על המסד החי בגל הזה.)

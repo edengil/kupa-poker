@@ -43,6 +43,7 @@ const CHAIN = [
   "202610300004_wave2_frozen_flags_privacy.sql",
   "202611090001_wave7_viewer_projection_unified.sql",
   "202612060001_pot_underfunded_frozenleg_viewer_privacy.sql",
+  "202701010001_manualpayments_pot_sink_viewer_privacy.sql",
 ];
 
 /* פיקסצ'רה עשיר — manualSettlement מלא (חוסר + כל סימוני ההקפאה),
@@ -90,8 +91,16 @@ function richData() {
           frozenActual: 70, frozenReal: true, frozenAuto: false,
           /* מפתחות הכרעות 6.12.2026: frozenLeg (דלף לצופה עד התיקון) +
              potUnderfunded בתוך manualSettlement — חייבים להיות מוסרים
-             בהקרנה, וה־manualSettlement המוקרן נשאר {shortfall, note}. */
+             בהקרנה, וה־manualSettlement המוקרן נשאר {shortfall, note}
+             + manualPayments מסוננים (השורה הבאה). */
           frozenLeg: 65, potUnderfunded: { funded: 40, planned: 500 },
+          /* הכרעת עדן 1.1.2027: שורת תשלום הקופה בתוך manualPayments
+             (מייקי ← קופת חיסכון) היא נתון מנהל ומסוננת מההקרנה בשני
+             הצדדים; תשלום שחקן־לשחקן (קובי ← דן) נשאר כפי שהוא. */
+          manualPayments: [
+            { from: "מייקי", to: "קופת חיסכון", amount: 55 },
+            { from: "קובי סעדה", to: "דן ינקלויץ", amount: 70 },
+          ],
         },
         payments: {
           /* תוכנית שמורה = מחרוזת (fingerprint), כמו באחסון האמיתי —
@@ -102,6 +111,11 @@ function richData() {
             { from: "עדן גיל", to: "קופה", amount: 93, pot: true },
             { from: "עדן גיל", to: "אורן גיל", amount: 285, residual: true },
             { from: "קובי סעדה", to: "דן ינקלויץ", amount: 70, manual: true },
+            /* שורת potAllocation בתוכנית שמורה (הכרעת עדן 1.1.2027):
+               אין נתיב כתיבה שמכניס אותה היום — נעילה הגנתית: אם
+               היא שם, היא מסוננת מההקרנה בשני הצדדים, ואירוע האישור
+               שמצביע עליה נופל יחד איתה. */
+            { from: "מייקי", to: "עדן גיל", amount: 5, potAllocation: true },
           ]),
           paid: { "0": true, "2": true, "3": true },
           received: { "2": true },
@@ -109,6 +123,7 @@ function richData() {
             { index: 2, action: "paid", by: "אורן גיל", at: "2026-11-08T00:00:00.000Z" },
             { index: -1, action: "received", by: "עדן גיל", pot: true, at: "2026-11-08T00:00:00.000Z" },
             { index: 3, action: "paid", by: "קובי סעדה", at: "2026-11-08T01:00:00.000Z" },
+            { index: 4, action: "paid", by: "מייקי", at: "2026-11-08T02:00:00.000Z" },
           ],
           potPaid: true,
         },
@@ -251,7 +266,12 @@ describe("wave7 7.3 — הקרנת צופה SQL↔JS", () => {
     canonEq(sql.live, js.live);
     /* והערב העשיר אכן מוקרן כמצופה, לא רק זהה בין הצדדים: */
     const night = js.data.sessions.find((s) => s.id === "rich-night");
-    expect(night.manualSettlement).toEqual({ shortfall: { "אורן גיל": 13 }, note: "סוכם בטלפון" });
+    expect(night.manualSettlement).toEqual({
+      shortfall: { "אורן גיל": 13 },
+      note: "סוכם בטלפון",
+      /* שורת הכיור (מייקי ← קופת חיסכון, 55) מסוננת; שחקן־לשחקן נשאר. */
+      manualPayments: [{ from: "קובי סעדה", to: "דן ינקלויץ", amount: 70 }],
+    });
     expect(night.payments.potPaid).toBeUndefined();
     expect(night.entries[0].buyinEvents).toEqual([
       { amount: 550, at: 1700000000000, total: 550, pot: 27.5 },

@@ -365,7 +365,10 @@ describe("התראות (כלל 7)", () => {
     expect(eden.some((i) => /30/.test(i.body))).toBe(true);
   });
 
-  it("עם אישור סכומים — הסכום מופיע בפריט של המשלם עצמו", () => {
+  it("עם אישור סכומים — הסכום עדיין לא מופיע בפריט של המשלם (הכרעת עדן 1.1.2027)", () => {
+    /* עד ההכרעה, אישור הסכומים לערב (כלל 3) הציג את הסכום גם בפריט
+       השחקן. מעכשיו: בהתראות לשחקנים אין סכומים כלל — אישור הסכומים
+       חל על תצוגת החלוקה באפליקציה בלבד. פריטי המנהל נשארים מלאים. */
     const approvedDb = {
       ...db,
       sessions: [{
@@ -377,7 +380,8 @@ describe("התראות (כלל 7)", () => {
     const items = collectNotices(approvedDb, new Date(2026, 8, 25, 12));
     const payer = noticesForViewer(items, "אופיר סנה").filter((i) => i.kind === "transfer");
     expect(payer).toHaveLength(1);
-    expect(payer[0].body).toMatch(/30/);
+    expect(payer[0].body).not.toMatch(/30/);
+    expect(payer[0].body).not.toContain("₪");
   });
 });
 

@@ -152,7 +152,7 @@ describe("buildPaymentReminderText", () => {
     expect(text).not.toMatch(/→/);
   });
 
-  it("rule 3: named payer lines hide amounts until amounts are approved, show them after", () => {
+  it("הכרעת עדן 1.1.2027: named payer lines never show amounts — even after amounts approval", () => {
     const stats = { א: { medianHours: 5, samples: 3 } };
     const s = session();
     const hidden = buildPaymentReminderText(s, unpaidTransfers(s), {
@@ -163,6 +163,8 @@ describe("buildPaymentReminderText", () => {
     expect(hidden).toContain("• א ← ב");
     expect(hidden).not.toContain("100₪");
 
+    /* אישור סכומים לערב (כלל 3) כבר לא משפיע על התזכורת: בהתראות
+       לשחקנים אין סכומים כלל. הטקסט עם האישור זהה לטקסט בלעדיו. */
     const approved = {
       ...s,
       settlementAmountsApprovedAt: "2026-09-15T01:00:00.000Z",
@@ -172,7 +174,9 @@ describe("buildPaymentReminderText", () => {
       slug: "kupa",
       paymentStats: stats,
     });
-    expect(shown).toContain("• א ← ב · 100₪");
+    expect(shown).toContain("• א ← ב");
+    expect(shown).not.toContain("100");
+    expect(shown).not.toContain("₪");
   });
 });
 

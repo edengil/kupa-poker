@@ -87,7 +87,12 @@ describe("in-app notices", () => {
     expect(titles).toContain("סיכום רבעון 4 · 2025");
     expect(titles).toContain("סיכום חצי שנה · יולי–דצמבר 2025");
     expect(titles).toContain("סיכום שנת 2025");
-    expect(items.find((item) => item.title === "סיכום דצמבר 2025").body).toContain("+40");
+    /* הכרעת עדן 1.1.2027: גם גוף הסיכום לשחקן בלי הסכום — הנטו
+       מחכה באפליקציה, ההתראה לא נושאת אותו. */
+    const summaryBody = items.find((item) => item.title === "סיכום דצמבר 2025").body;
+    expect(summaryBody).not.toContain("+40");
+    expect(summaryBody).not.toContain("₪");
+    expect(summaryBody).toContain("באפליקציה");
   });
 
   it("reports a broken record, a win streak, and an upcoming night", () => {
