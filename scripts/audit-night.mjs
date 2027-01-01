@@ -10,7 +10,9 @@
  *   1. בתוכנית המוגשת יש בדיוק שורת קופה אחת (בערב עם קופה), והיא
  *      תואמת את התשלום הידני השמור לקופה — מממן וסכום.
  *   2. התשלום השמור לקופה (ידני, או שורת הקופה בתוכנית השמורה) מול
- *      סכום ה«בפועל» של הקופה — פער הוא חריגה (מקרה 30.12: 55 מול 50).
+ *      סכום ה«בפועל» של הקופה — פער הוא חריגה, אלא אם הוא מוסבר במלואו
+ *      על ידי הפרשת הורדת־הקופה הנגזרת של ה־resolver (הכרעת עדן
+ *      1.1.2027: מקרה 30.12 — 55 שולם, 50 לקופה, 5 הפרשה שלו).
  *   3. עקביות חוסר (ערבי חלוקה ידנית בלבד): סך מפת החוסר השמורה מול
  *      החוסר שהתוכנית נבנתה עליו, וחיתוך שמור על שחקן שאינו זוכה.
  *   4. בעיות שהתוכנית המוגשת עצמה מדווחת (plan.problems — למשל חלוקה
@@ -130,6 +132,11 @@ export function auditSession(session) {
     anomalies.push(`[תוכנית] resolveSettlement נכשל: ${e.message}`);
   }
 
+  /* הפרשת הורדת־הקופה הנגזרת של ה־resolver (הכרעת עדן 1.1.2027): חלק
+     מהתשלום השמור לקופה שהופרש לעדן כשהוריד את הקופה אחרי הביצוע.
+     פער תשלום↔«בפועל» שמוסבר במלואו על ידה אינו חריגה (§1, §2). */
+  const allocation = r2(resolved?.potAllocation?.amount || 0);
+
   /* תשלום ידני שמור לקופה (אם קיים) — האמת השמורה של §1 ו־§2. */
   const manualPotPayments = (session.manualSettlement?.manualPayments || []).filter(
     (p) => p && p.to === POT_SINK_NAME
@@ -168,9 +175,15 @@ export function auditSession(session) {
     }
     if (manualPotPayments.length && servedPotRows.length) {
       const servedSum = r2(servedPotRows.reduce((s, t) => s + (+t.amount || 0), 0));
-      if (Math.abs(servedSum - manualPotSum) > EPS) {
+      /* שתי צורות הגשה תקינות: התוכנית השמורה כמות שהיא (התשלום המלא),
+         או החישוב החי המפוצל (התשלום פחות ההפרשה הנגזרת לעדן). */
+      const splitSum = r2(manualPotSum - allocation);
+      if (
+        Math.abs(servedSum - manualPotSum) > EPS &&
+        Math.abs(servedSum - splitSum) > EPS
+      ) {
         anomalies.push(
-          `[קופה] שורת הקופה המוגשת (${fmt(servedSum)} ₪) אינה תואמת את התשלום הידני השמור לקופה (${fmt(manualPotSum)} ₪)`
+          `[קופה] שורת הקופה המוגשת (${fmt(servedSum)} ₪) אינה תואמת את התשלום הידני השמור לקופה (${fmt(manualPotSum)} ₪${allocation > 0 ? `, או ${fmt(splitSum)} ₪ אחרי הפרשה של ${fmt(allocation)} ₪ לעדן` : ""})`
         );
       }
       if (
@@ -203,16 +216,19 @@ export function auditSession(session) {
     }
   }
 
-  /* §2 — התשלום השמור לקופה מול ה«בפועל». */
-  if (hasPot && storedPotPayment !== null && Math.abs(storedPotPayment - actual) > EPS) {
+  /* §2 — התשלום השמור לקופה מול ה«בפועל»: פער שמוסבר במלואו על ידי
+     הפרשת הורדת־הקופה הנגזרת (הכרעת עדן 1.1.2027) אינו חריגה; רק
+     החלק הלא־מוסבר מדוגל. */
+  if (hasPot && storedPotPayment !== null && Math.abs(storedPotPayment - allocation - actual) > EPS) {
     const who =
       manualPotPayments.length === 1
         ? ` (${manualPotPayments[0].from})`
         : manualPotPayments.length > 1
           ? ` (${manualPotPayments.length} תשלומים ידניים)`
           : "";
+    const unexplained = Math.abs(storedPotPayment - allocation - actual);
     anomalies.push(
-      `[קופה] התשלום השמור לקופה${who} הוא ${fmt(storedPotPayment)} ₪, אבל סכום ה«בפועל» של הקופה הוא ${fmt(actual)} ₪ — פער ${fmt(Math.abs(storedPotPayment - actual))} ₪`
+      `[קופה] התשלום השמור לקופה${who} הוא ${fmt(storedPotPayment)} ₪, אבל סכום ה«בפועל» של הקופה הוא ${fmt(actual)} ₪ — פער לא־מוסבר של ${fmt(unexplained)} ₪${allocation > 0 ? ` (מתוכו ${fmt(allocation)} ₪ הופרשו לעדן בהורדת הקופה)` : ""}`
     );
   }
 

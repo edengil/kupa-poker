@@ -1,0 +1,648 @@
+{
+ "d": 15,
+ "y": 2026,
+ "id": "live_1797378443102",
+ "mo": 12,
+ "cps": 2,
+ "iso": "2026-12-15",
+ "tips": [
+  {
+   "at": 1797366563637,
+   "name": "עדן גיל",
+   "amount": 10
+  },
+  {
+   "at": 1797367200416,
+   "name": "עדן גיל",
+   "amount": 10
+  },
+  {
+   "at": 1797367766158,
+   "name": "דן ינקלויץ",
+   "amount": 5
+  },
+  {
+   "at": 1797369031034,
+   "name": "עדן גיל",
+   "amount": 10
+  },
+  {
+   "at": 1797371455515,
+   "name": "דן ינקלויץ",
+   "amount": 5
+  }
+ ],
+ "endedAt": 1797378443100,
+ "entries": [
+  {
+   "name": "קובי סעדה",
+   "buyin": 300,
+   "chips": 0,
+   "amount": -300,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1797361443273,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1797362840589,
+     "pot": 2.5,
+     "sid": "Oq8TbTWdvVxNZA-wk0Bq52IkyiLVA:1",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1797364414896,
+     "pot": 2.5,
+     "sid": "OqKrFuD0hcMsFg-wjABq52IkyiLVA:1",
+     "total": 150,
+     "amount": 50
+    },
+    {
+     "at": 1797365479023,
+     "pot": 2.5,
+     "sid": "Op_SvVhnDOVvdA-wuYBq52IkyiLVA:0",
+     "total": 200,
+     "amount": 50
+    },
+    {
+     "at": 1797365883846,
+     "pot": 2.5,
+     "sid": "OiNqMyfrRqaU9w-wsUBq52IkyiLVA:1",
+     "total": 250,
+     "amount": 50
+    },
+    {
+     "at": 1797366563637,
+     "pot": 2.5,
+     "sid": "Oqwqg.W1YOwCWw-wloBq52IkyiLVA:1",
+     "total": 300,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "עדן גיל",
+   "buyin": 50,
+   "chips": 830,
+   "amount": 365,
+   "tipsGiven": 30,
+   "buyinEvents": [
+    {
+     "at": 1797361444009,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "אורן גיל",
+   "buyin": 325,
+   "chips": 30,
+   "amount": -310,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1797361444690,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1797362550226,
+     "pot": 2.5,
+     "sid": "OlmwlVwmMYz9hw-wuIBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1797365790251,
+     "pot": 2.5,
+     "sid": "OkHd9VYa5v7tVg-wlQBq52IkyiLVA:0",
+     "total": 150,
+     "amount": 50
+    },
+    {
+     "at": 1797368861292,
+     "pot": 2.5,
+     "sid": "Oq6LbwQyhEBNzQ-wuUBq52IkyiLVA:0",
+     "total": 200,
+     "amount": 50
+    },
+    {
+     "at": 1797370301086,
+     "pot": 2.5,
+     "sid": "OjUQteKlVsjzSg-wqQBq52IkyiLVA:1",
+     "total": 250,
+     "amount": 50
+    },
+    {
+     "at": 1797373681560,
+     "pot": 1.25,
+     "sid": "Osqc9F2smIUdrA-wpkBq52IkyiLVA:0",
+     "total": 275,
+     "amount": 25
+    },
+    {
+     "at": 1797374658993,
+     "pot": 1.25,
+     "sid": "Opf.nj60F0ekyA-wvMBq52IkyiLVA:0",
+     "total": 300,
+     "amount": 25
+    },
+    {
+     "at": 1797375234278,
+     "pot": 1.25,
+     "sid": "OliWcyMf8dsBng-wooBq52IkyiLVA:0",
+     "total": 325,
+     "amount": 25
+    }
+   ]
+  },
+  {
+   "name": "דור לירז",
+   "buyin": 200,
+   "chips": 0,
+   "amount": -200,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1797361445727,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1797365808033,
+     "pot": 2.5,
+     "sid": "OlePn6nhXuR2MA-wvIBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1797366743465,
+     "pot": 2.5,
+     "sid": "OomiZP_GCV10Kw-wscBq52IkyiLVA:0",
+     "total": 150,
+     "amount": 50
+    },
+    {
+     "at": 1797368419217,
+     "pot": 2.5,
+     "sid": "OmfCYaY_DDGRcg-woIBq52IkyiLVA:0",
+     "total": 200,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "עדן לירז",
+   "buyin": 150,
+   "chips": 0,
+   "amount": -150,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1797361448801,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1797362840589,
+     "pot": 2.5,
+     "sid": "Oq8TbTWdvVxNZA-wk0Bq52IkyiLVA:2",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1797368843988,
+     "pot": 2.5,
+     "sid": "Ou0.2gTGa7Bw8g-wgcBq52IkyiLVA:0",
+     "total": 150,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "ירין מלאך",
+   "buyin": 475,
+   "chips": 0,
+   "amount": -475,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1797361450322,
+     "pot": 2.5,
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1797362014571,
+     "pot": 2.5,
+     "sid": "Os.hPVpLwHZXuw-wqsBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1797364414896,
+     "pot": 2.5,
+     "sid": "OqKrFuD0hcMsFg-wjABq52IkyiLVA:0",
+     "total": 150,
+     "amount": 50
+    },
+    {
+     "at": 1797365431667,
+     "pot": 2.5,
+     "sid": "OqppArZ4oYtSbg-wpkBq52IkyiLVA:0",
+     "total": 200,
+     "amount": 50
+    },
+    {
+     "at": 1797368501516,
+     "pot": 2.5,
+     "sid": "Om6WX66SKy2ZOA-wt0Bq52IkyiLVA:1",
+     "total": 250,
+     "amount": 50
+    },
+    {
+     "at": 1797370244643,
+     "pot": 2.5,
+     "sid": "Oh56k0b2sUnjLQ-wtYBq52IkyiLVA:0",
+     "total": 300,
+     "amount": 50
+    },
+    {
+     "at": 1797370678682,
+     "pot": 2.5,
+     "sid": "OkaR.XfKzapedA-wkIBq52IkyiLVA:0",
+     "total": 350,
+     "amount": 50
+    },
+    {
+     "at": 1797371049119,
+     "pot": 2.5,
+     "sid": "OmfEv.Fpg1d_OA-wtEBq52IkyiLVA:1",
+     "total": 400,
+     "amount": 50
+    },
+    {
+     "at": 1797373206648,
+     "pot": 1.25,
+     "sid": "OhZ7ilHNbXYwog-wqUBq52IkyiLVA:0",
+     "total": 425,
+     "amount": 25
+    },
+    {
+     "at": 1797373691457,
+     "pot": 2.5,
+     "sid": "Om17zsGxjLKeqg-wtoBq52IkyiLVA:0",
+     "total": 475,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "איציק תפילין",
+   "buyin": 100,
+   "chips": 90,
+   "amount": -55,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1797362014571,
+     "pot": 2.5,
+     "sid": "Os.hPVpLwHZXuw-wqsBq52IkyiLVA:1",
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1797367773728,
+     "pot": 2.5,
+     "sid": "Oj7EJfXprh6Wfw-wlUBq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "דוד בני גיל",
+   "buyin": 200,
+   "chips": 1000,
+   "amount": 300,
+   "tipsGiven": 0,
+   "buyinEvents": [
+    {
+     "at": 1797362840589,
+     "pot": 2.5,
+     "sid": "Oq8TbTWdvVxNZA-wk0Bq52IkyiLVA:0",
+     "total": 50,
+     "amount": 50
+    },
+    {
+     "at": 1797363211716,
+     "pot": 2.5,
+     "sid": "Oie8O5563G.i7Q-wj0Bq52IkyiLVA:0",
+     "total": 100,
+     "amount": 50
+    },
+    {
+     "at": 1797368843988,
+     "pot": 2.5,
+     "sid": "Ou0.2gTGa7Bw8g-wgcBq52IkyiLVA:1",
+     "total": 150,
+     "amount": 50
+    },
+    {
+     "at": 1797371049119,
+     "pot": 2.5,
+     "sid": "OmfEv.Fpg1d_OA-wtEBq52IkyiLVA:0",
+     "total": 200,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "name": "דן ינקלויץ",
+   "buyin": 50,
+   "chips": 1690,
+   "amount": 795,
+   "tipsGiven": 10,
+   "buyinEvents": [
+    {
+     "at": 1797363935072,
+     "pot": 2.5,
+     "sid": "OpF50Na260dpBw-wpQBq52IkyiLVA:0",
+     "total": 50,
+     "amount": 50
+    }
+   ]
+  }
+ ],
+ "location": "אצל עדן · לויתן 4, נתניה · קומה 23, דירה 2303 · קוד בניין #4770#",
+ "payments": {
+  "paid": {
+   "0": true,
+   "1": true,
+   "2": true,
+   "3": true,
+   "4": true,
+   "5": true,
+   "6": true,
+   "7": true,
+   "8": true,
+   "9": true
+  },
+  "plan": "[{\"from\":\"אורן גיל\",\"to\":\"עדן גיל\",\"amount\":310,\"manual\":true},{\"from\":\"עדן לירז\",\"to\":\"עדן גיל\",\"amount\":55,\"manual\":true},{\"from\":\"עדן לירז\",\"to\":\"קופת חיסכון\",\"amount\":90,\"manual\":true},{\"from\":\"דור לירז\",\"to\":\"דוד בני גיל\",\"amount\":200,\"manual\":true},{\"from\":\"קובי סעדה\",\"to\":\"דוד בני גיל\",\"amount\":85,\"manual\":true},{\"from\":\"קובי סעדה\",\"to\":\"דן ינקלויץ\",\"amount\":215,\"manual\":true},{\"from\":\"ירין מלאך\",\"to\":\"דן ינקלויץ\",\"amount\":475,\"manual\":true},{\"from\":\"איציק תפילין\",\"to\":\"דן ינקלויץ\",\"amount\":45,\"manual\":true},{\"from\":\"איציק תפילין\",\"to\":\"דוד בני גיל\",\"amount\":10,\"manual\":true},{\"from\":\"עדן לירז\",\"to\":\"דוד בני גיל\",\"amount\":5,\"manual\":true}]",
+  "potPaid": true,
+  "received": {},
+  "confirmations": [
+   {
+    "at": "2026-12-15T23:58:46.934Z",
+    "by": "עדן גיל",
+    "index": 0,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:13.857Z",
+    "by": "עדן גיל",
+    "index": 1,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:14.722Z",
+    "by": "עדן גיל",
+    "index": 3,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:16.255Z",
+    "by": "עדן גיל",
+    "index": 2,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:17.604Z",
+    "by": "עדן גיל",
+    "index": 4,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:18.839Z",
+    "by": "עדן גיל",
+    "index": 5,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:20.301Z",
+    "by": "עדן גיל",
+    "index": 6,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:23.206Z",
+    "by": "עדן גיל",
+    "pot": true,
+    "index": -1,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:25.193Z",
+    "by": "עדן גיל",
+    "index": 9,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:26.658Z",
+    "by": "עדן גיל",
+    "index": 8,
+    "action": "paid"
+   },
+   {
+    "at": "2026-12-16T00:04:28.049Z",
+    "by": "עדן גיל",
+    "index": 7,
+    "action": "paid"
+   }
+  ]
+ },
+ "savings5": true,
+ "actionLog": [
+  {
+   "t": "seat",
+   "at": 1797361443273,
+   "id": "a_1797361443273_8f3kt",
+   "name": "קובי סעדה",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1797361444010,
+   "id": "a_1797361444010_6b8ry",
+   "name": "עדן גיל",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1797361444691,
+   "id": "a_1797361444691_o2atk",
+   "name": "אורן גיל",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1797361445727,
+   "id": "a_1797361445727_br8ie",
+   "name": "דור לירז",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1797361448801,
+   "id": "a_1797361448801_1tza4",
+   "name": "עדן לירז",
+   "amount": 50
+  },
+  {
+   "t": "seat",
+   "at": 1797361450322,
+   "id": "a_1797361450322_ehsfl",
+   "name": "ירין מלאך",
+   "amount": 50
+  },
+  {
+   "t": "cashout",
+   "at": 1797378389885,
+   "id": "a_1797378389885_dynx6",
+   "name": "דוד בני גיל",
+   "chips": "1000",
+   "before": "1020"
+  },
+  {
+   "t": "cashout",
+   "at": 1797378437667,
+   "id": "a_1797378437666_rag1n",
+   "name": "אורן גיל",
+   "chips": "030",
+   "before": "0"
+  }
+ ],
+ "startedAt": 1797361443273,
+ "attendance": {
+  "rsvp": {
+   "no": [],
+   "yes": [],
+   "maybe": []
+  },
+  "actual": [
+   "קובי סעדה",
+   "עדן גיל",
+   "אורן גיל",
+   "דור לירז",
+   "עדן לירז",
+   "ירין מלאך",
+   "איציק תפילין",
+   "דוד בני גיל",
+   "דן ינקלויץ"
+  ],
+  "capturedAt": "2026-12-15T23:47:23.102Z"
+ },
+ "savingsPot": 60,
+ "manualSettlement": {
+  "basis": "[2,[{\"name\":\"קובי סעדה\",\"buyin\":300,\"cashout\":\"0\"},{\"name\":\"עדן גיל\",\"buyin\":50,\"cashout\":\"830\"},{\"name\":\"אורן גיל\",\"buyin\":325,\"cashout\":\"30\"},{\"name\":\"דור לירז\",\"buyin\":200,\"cashout\":\"0\"},{\"name\":\"עדן לירז\",\"buyin\":150,\"cashout\":\"0\"},{\"name\":\"ירין מלאך\",\"buyin\":475,\"cashout\":\"0\"},{\"name\":\"איציק תפילין\",\"buyin\":100,\"cashout\":\"90\"},{\"name\":\"דוד בני גיל\",\"buyin\":200,\"cashout\":\"1000\"},{\"name\":\"דן ינקלויץ\",\"buyin\":50,\"cashout\":\"1690\"}]]",
+  "frozenLeg": 90,
+  "frozenPot": 92.5,
+  "shortfall": {
+   "דן ינקלויץ": 60
+  },
+  "frozenReal": true,
+  "frozenActual": 60,
+  "roundingDirs": {
+   "עדן גיל": "up",
+   "אורן גיל": "up",
+   "דור לירז": "down",
+   "עדן לירז": "down",
+   "ירין מלאך": "down",
+   "קובי סעדה": "down",
+   "דן ינקלויץ": "down",
+   "דוד בני גיל": "down",
+   "איציק תפילין": "down"
+  },
+  "manualPayments": [
+   {
+    "id": "e241f887-9b01-4d6b-9f3e-c333e85db450",
+    "to": "עדן גיל",
+    "from": "אורן גיל",
+    "amount": 310
+   },
+   {
+    "id": "800dc983-69ac-48ff-a37b-a12ec8152816",
+    "to": "עדן גיל",
+    "from": "עדן לירז",
+    "amount": 55
+   },
+   {
+    "id": "94327951-19b2-46ff-91e9-638c45c6cd88",
+    "to": "קופת חיסכון",
+    "from": "עדן לירז",
+    "amount": 90
+   },
+   {
+    "id": "8f2d6b55-abc9-45c7-bc54-c70633b2115f",
+    "to": "דוד בני גיל",
+    "from": "דור לירז",
+    "amount": 200
+   },
+   {
+    "id": "8eb388b6-dc0c-4aab-8b95-df2c70f1ddba",
+    "to": "דוד בני גיל",
+    "from": "קובי סעדה",
+    "amount": 85
+   },
+   {
+    "id": "e7fb7213-dc10-4791-8954-6376e4fbd98d",
+    "to": "דן ינקלויץ",
+    "from": "קובי סעדה",
+    "amount": 215
+   },
+   {
+    "id": "41070a39-472f-46e4-9548-1644471c3479",
+    "to": "דן ינקלויץ",
+    "from": "ירין מלאך",
+    "amount": 475
+   },
+   {
+    "id": "906c1194-9ce7-4a5b-af15-aeb9a7edbbde",
+    "to": "דן ינקלויץ",
+    "from": "איציק תפילין",
+    "amount": 45
+   },
+   {
+    "id": "9df33c16-7544-4b1d-b4d5-3c3ba0c82080",
+    "to": "דוד בני גיל",
+    "from": "איציק תפילין",
+    "amount": 10
+   },
+   {
+    "id": "89cd8539-969d-4363-8c9f-aea32d2f09b1",
+    "to": "דוד בני גיל",
+    "from": "עדן לירז",
+    "amount": 5
+   }
+  ],
+  "preferCreditors": [
+   "עדן גיל",
+   "דוד בני גיל"
+  ],
+  "settlementVersion": 33,
+  "settlementUpdatedAt": "2026-12-16T00:03:59.584Z"
+ },
+ "savingsPotActual": 60,
+ "playerOfNightVotes": {
+  "עדן גיל": "דן ינקלויץ"
+ }
+}

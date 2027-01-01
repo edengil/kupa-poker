@@ -176,8 +176,9 @@ export function SessionsTab({ db, commit, isAdmin, viewerName = null, readOnly =
       alert("סכום לא תקין");
       return;
     }
-    /* אזהרת התנגשות עם תשלום ידני לקופה (באג 1.1.2027): רק בעריכת
-       «בפועל» — «בפועל» מתחת לתשלום השמור שובר את טעינת החלוקה הידנית. */
+    /* הודעה אינפורמטיבית על תשלום ידני לקופה (הכרעת עדן 1.1.2027):
+       רק בעריכת «בפועל» — «בפועל» מתחת לתשלום השמור כבר לא שובר כלום;
+       ההפרש יירשם כהפרשה שלו, ואומרים לו את זה לפני השמירה. */
     if (potEdit === "actual") {
       const warning = potActualEditWarning(latestSession, v);
       if (warning && !window.confirm(warning)) return;

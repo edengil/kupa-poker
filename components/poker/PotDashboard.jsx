@@ -93,8 +93,9 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
       alert("סכום לא תקין");
       return;
     }
-    /* אזהרת התנגשות עם תשלום ידני לקופה (באג 1.1.2027): «בפועל» מתחת
-       לתשלום השמור שובר את טעינת החלוקה הידנית — מזהירים לפני השמירה. */
+    /* הודעה אינפורמטיבית על תשלום ידני לקופה (הכרעת עדן 1.1.2027):
+       «בפועל» מתחת לתשלום השמור כבר לא שובר כלום — ההפרש יירשם
+       כהפרשה שלו; אומרים לו את זה לפני השמירה. */
     const editedSession = db.sessions.find((s) => s.id === sessionId);
     const warning = editedSession ? potActualEditWarning(editedSession, v) : null;
     if (warning && !window.confirm(warning)) return;
@@ -246,6 +247,8 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
         {stat("הופקד סה״כ", overview.totalActual, "מההפקדות בפועל בלבד")}
         {stat("נרשם סה״כ", overview.totalRecorded, "ה־5% הרשמי מכל הערבים")}
         {stat("נמשך", overview.withdrawn)}
+        {overview.totalPotAllocations > 0 &&
+          stat("הופרש אליך מהקופה", overview.totalPotAllocations, "הורדות קופה אחרי חלוקה — ההפרש נרשם כהפרשה שלך")}
       </div>
 
       <div style={{ fontSize: 13, color: C.dim, lineHeight: 1.6 }}>
@@ -360,6 +363,13 @@ export function PotDashboard({ db, commit, isAdmin, readOnly = false, onPotEdit 
                 <div style={{ fontSize: 13, color: C.dim, marginTop: 4 }}>
                   נשמרו בפועל {fmtMoney(e.actual)} מתוך {fmtMoney(e.recorded)} רשומים — היתרה
                   הראשית עוקבת אחרי ה&quot;בפועל&quot;.
+                </div>
+              )}
+              {e.potAllocation > 0 && (
+                <div style={{ fontSize: 13, color: C.dim, marginTop: 4 }}>
+                  הופרשו אליך {fmtMoney(e.potAllocation)} מהקופה
+                  {e.potAllocationFrom ? ` (מהתשלום של ${e.potAllocationFrom})` : ""} — תשלום
+                  הקופה השמור היה גבוה מהסכום הסופי, וההפרש נרשם כהפרשה שלך.
                 </div>
               )}
             </div>

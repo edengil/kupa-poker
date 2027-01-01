@@ -12,9 +12,12 @@
    3. טקסט החלוקה לקבוצה לא כולל את שורת הקופה.
    4. תשלום ידני לקופה ב־resolver נושא דגל pot (אין יותר שורות כיור
       לא־מסומנות בתוכניות חדשות).
-   5. כשאין שורת קופה שמורה והחישוב־מחדש ב־manualError — הנושא המשוחזר
-      הוא עדן, לעולם לא שחקן מתוכנית־הרפאים.
-   6. עריכת «בפועל» מתחת לתשלום ידני לקופה מייצרת אזהרה בנקודת העריכה. */
+   5. כשאין שורת קופה שמורה — הנושא המשוחזר מהחישוב החי האמיתי
+      (ומערב שבאמת נכשל — לעולם לא שחקן מתוכנית־הרפאים; ראו נעילת
+      26.12 בקובץ ההפרשה).
+   6. עריכת «בפועל» מתחת לתשלום ידני לקופה מייצרת הודעה בנקודת
+      העריכה — מאז הכרעת ההפרשה (1.1.2027) נוסח אינפורמטיבי: ההפרש
+      יירשם כהפרשה של עדן, לא אזהרת שבירה. */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { paymentPlan } from "../lib/paymentPlanCore.js";
@@ -62,9 +65,14 @@ describe("ערב 30.12.2026 — שורת הקופה של התשלום הידני
     expect(text).toContain("דור לירז מעביר 35 לאופיר סנה");
   });
 
-  it("הבאנר על החלוקה הידנית שלא נטענה נשאר — הוא אמת על הנתונים, לא הבאג", () => {
+  it("אין יותר באנר חלוקה־שלא־נטענה — הורדת הקופה נגזרת כהפרשה (הכרעת עדן 1.1.2027)", () => {
+    /* עד הכרעת עדן הטסט הזה נעל את הבאנר כ"אמת על הנתונים". מעכשיו
+       הפער 55↔50 הוא הפרשה מכוונת שלו: החלוקה נטענת, אין בעיה, וההפרש
+       (5 ₪ ממייקי) מדווח כ־potAllocation. רגרסיית ההתנהגות המלאה —
+       test/potDrawdownAllocation.test.js. */
     const plan = paymentPlan(session);
-    expect(plan.problems.some((p) => p.includes("החלוקה הידנית לא נטענה"))).toBe(true);
+    expect(plan.problems.some((p) => p.includes("החלוקה הידנית לא נטענה"))).toBe(false);
+    expect(plan.potAllocation).toEqual({ amount: 5, from: "מייקי" });
   });
 });
 
@@ -96,7 +104,13 @@ describe("התיקון בשורש — resolver ומסלול חי", () => {
 });
 
 describe("הגנת השחזור — manualError לא מספק נושא", () => {
-  it("אין שורת קופה בתוכנית השמורה + חישוב נכשל → הנושא המשוחזר הוא עדן", () => {
+  it("אין שורת קופה בתוכנית השמורה → הנושא המשוחזר הוא מממן הקופה האמיתי מהחישוב החי", () => {
+    /* נוסח קודם של הטסט נעל נפילה לעדן כי החישוב החי נכשל אז ב־
+       manualError והחזיר תוכנית־רפאים. מאז הכרעת ההפרשה (1.1.2027)
+       החישוב על הערב הזה מצליח, ושורת הקופה המשוחזרת לוקחת את הנושא
+       האמיתי מרגל הקופה החיה — מייקי, בסכום ה«בפועל» הנוכחי (50).
+       הנפילה לעדן נשארת לערבים שהחישוב עליהם באמת נכשל — נעול על
+       fixture 26.12 ב־test/potDrawdownAllocation.test.js. */
     const stored = JSON.parse(session.payments.plan).filter((t) => t.to !== POT_SINK_NAME);
     const noPotRow = {
       ...session,
@@ -109,15 +123,20 @@ describe("הגנת השחזור — manualError לא מספק נושא", () => {
     };
     const plan = paymentPlan(noPotRow);
     expect(plan.potTransfer).toEqual(
-      expect.objectContaining({ from: "עדן גיל", to: POT_SINK_NAME, amount: 50, pot: true })
+      expect.objectContaining({ from: "מייקי", to: POT_SINK_NAME, amount: 50, pot: true })
     );
   });
 });
 
-describe("אזהרת עריכת «בפועל» מתחת לתשלום ידני לקופה", () => {
-  it("«בפועל» 50 מתחת לתשלום 55 → אזהרה; 55 ומעלה → אין אזהרה", () => {
+describe("הודעת עריכת «בפועל» מתחת לתשלום ידני לקופה", () => {
+  it("«בפועל» 50 מתחת לתשלום 55 → הודעת הפרשה אינפורמטיבית; 55 ומעלה → אין הודעה", () => {
     const warning = potActualEditWarning(session, 50);
     expect(warning).toContain("55");
+    /* הנוסח החדש (הכרעת עדן 1.1.2027): ההפרש (5 ₪) יירשם כהפרשה שלו,
+       והחלוקה ממשיכה להיטען — לא אזהרת שבירה. */
+    expect(warning).toContain("הפרשה");
+    expect(warning).toContain("5");
+    expect(warning).not.toContain("תפסיק להיטען");
     expect(potActualEditWarning(session, 55)).toBeNull();
     expect(potActualEditWarning(session, 60)).toBeNull();
     expect(potActualEditWarning(session, 0)).toBeNull();
