@@ -20,7 +20,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@amplitude/analytics-browser": "^2.50.1",
+    "@amplitude/analytics-browser": "^2.55.3",
     "@configcat/sdk": "^1.1.0",
     "@honeybadger-io/js": "^6.17.4",
     "@sentry/nextjs": "^11.30.0",
